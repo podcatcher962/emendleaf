@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<!--
+  Emendleaf - a light reading companion (single-file HTML, bilingual zh / en)
+  Copyright (c) 2026 永远的兰兰 (Lanlan Eternal)
+  Released under the MIT License. Keep this copyright notice and the licence
+  notice in all copies or substantial portions of the Software.
+  本软件以 MIT 许可发布；复制、修改或再分发时请务必保留以上版权与署名声明。
+-->
+<html lang="zh-CN" data-theme="paper" data-font="serif" data-hl="1" data-mode="paged" data-lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Emendleaf · 轻量辅助阅读器</title>
+<style>
+/*__CSS__*/
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div class="brand" title="Emendleaf"><span class="leaf"></span>Emendleaf</div>
+    <div id="bookTitle" class="book-title" data-i18n="未打开书籍">未打开书籍</div>
+    <nav id="nav" class="nav" aria-label="阅读辅助" data-i18n-aria="阅读辅助">
+      <button class="tb" data-act="side" data-tab="toc" data-i18n="目录">目录</button>
+      <button class="tb" data-act="side" data-tab="chars" data-i18n="人物">人物</button>
+      <button class="tb" data-act="side" data-tab="graph" data-i18n="关系">关系</button>
+      <button class="tb" data-act="side" data-tab="story" data-i18n="脉络">脉络</button>
+      <button class="tb" data-act="side" data-tab="find" data-i18n="查找">查找</button>
+      <button class="tb" data-act="side" data-tab="edit" data-i18n="修改">修改</button>
+    </nav>
+    <div class="top-right">
+      <button class="tb" data-act="shelf" data-i18n="书架">书架</button>
+      <button class="tb" data-act="import" data-i18n="导入">导入</button>
+      <button class="tb" data-act="toggleType" data-i18n="排版">排版</button>
+      <button class="tb" data-act="toggleMenu" data-i18n="更多">更多</button>
+    </div>
+  </header>
+
+  <main id="stage">
+    <aside id="side" aria-label="辅助面板" data-i18n-aria="辅助面板">
+      <div class="side-head">
+        <div class="stabs">
+          <button class="stab" data-stab="toc" data-i18n="目录">目录</button>
+          <button class="stab" data-stab="chars" data-i18n="人物">人物</button>
+          <button class="stab" data-stab="graph" data-i18n="关系">关系</button>
+          <button class="stab" data-stab="story" data-i18n="脉络">脉络</button>
+          <button class="stab" data-stab="find" data-i18n="查找">查找</button>
+          <button class="stab" data-stab="edit" data-i18n="修改">修改</button>
+        </div>
+        <button class="side-close" data-act="closeSide" title="收起面板" aria-label="收起面板" data-i18n-title="收起面板" data-i18n-aria="收起面板">×</button>
+      </div>
+      <div class="side-body">
+        <div id="pane-toc" class="pane"></div>
+        <div id="pane-chars" class="pane"></div>
+        <div id="pane-graph" class="pane">
+          <div class="g-tools">
+            <div class="seg" id="gModeSeg">
+              <button data-gmode="force" data-i18n="全图">全图</button>
+              <button data-gmode="circle" data-i18n="环形">环形</button>
+              <button data-gmode="star" data-i18n="星图">星图</button>
+              <button data-gmode="tree" data-i18n="树">树</button>
+            </div>
+            <label class="g-select"><span data-i18n="中心">中心</span><select id="gCenter"></select></label>
+          </div>
+          <div class="g-tools">
+            <label class="sw" style="margin:0"><input type="checkbox" id="gCo"> <span data-i18n="显示同场推测（虚线）">显示同场推测（虚线）</span></label>
+          </div>
+          <div id="graphBox"></div>
+          <div id="gInfo" class="g-info"></div>
+        </div>
+        <div id="pane-story" class="pane"></div>
+        <div id="pane-find" class="pane">
+          <p class="pane-note" data-i18n="在当前书里查找任意字词。点结果跳到对应段落。">在当前书里查找任意字词。点结果跳到对应段落。</p>
+          <div class="field-row">
+            <input type="search" id="findInput" placeholder="输入要找的字词，回车查找" data-i18n-ph="输入要找的字词，回车查找">
+            <button class="btn primary" data-act="runFind" data-i18n="查找">查找</button>
+          </div>
+          <div id="findRes"></div>
+        </div>
+        <div id="pane-edit" class="pane"></div>
+      </div>
+    </aside>
+    <div id="scrim" class="scrim" data-act="closeSide"></div>
+    <section id="readwrap">
+      <div id="reader" class="scrollbox"></div>
+    </section>
+  </main>
+
+  <footer id="bar">
+    <div class="bar-progress"><i id="pfill"></i></div>
+    <div class="bar-row">
+      <button class="b-btn" data-act="prevCh" data-i18n="‹ 上一章">‹ 上一章</button>
+      <span id="binfo" data-i18n="打开一本书开始阅读">打开一本书开始阅读</span>
+      <span class="pgctl">
+        <button class="b-btn" data-act="prevPg" data-i18n="‹ 上一页">‹ 上一页</button>
+        <span class="pg-info" id="pginfo">1 / 1</span>
+        <button class="b-btn" data-act="nextPg" data-i18n="下一页 ›">下一页 ›</button>
+      </span>
+      <button class="b-btn" data-act="nextCh" data-i18n="下一章 ›">下一章 ›</button>
+    </div>
+  </footer>
+</div>
+
+<div id="pop" class="pop hidden" role="dialog" aria-label="人物卡" data-i18n-aria="人物卡"></div>
+
+<div id="typePop" class="drop hidden">
+  <div class="tp-row"><label data-i18n="阅读模式">阅读模式</label>
+    <div class="seg" data-key="mode"><button data-val="scroll" data-i18n="滚动">滚动</button><button data-val="paged" data-i18n="翻页">翻页</button></div>
+  </div>
+  <div class="tp-row"><label data-i18n="翻页列数">翻页列数</label>
+    <div class="seg" data-key="cols"><button data-val="1" data-i18n="单栏">单栏</button><button data-val="2" data-i18n="双栏">双栏</button></div>
+  </div>
+  <div class="tp-row"><label data-i18n="纸张宽度">纸张宽度</label>
+    <div class="seg" data-key="width"><button data-val="620" data-i18n="窄">窄</button><button data-val="720" data-i18n="中">中</button><button data-val="840" data-i18n="宽">宽</button></div>
+  </div>
+  <div class="tp-row tp-theme-row"><label data-i18n="主题">主题</label>
+    <div class="tp-themes" id="themeBtns">
+      <button data-theme="paper" title="素纸" data-i18n-title="素纸"><i style="background:#F7F5EF"></i><span data-i18n="素纸">素纸</span></button>
+      <button data-theme="sepia" title="米黄" data-i18n-title="米黄"><i style="background:#F2E7D0"></i><span data-i18n="米黄">米黄</span></button>
+      <button data-theme="green" title="浅绿" data-i18n-title="浅绿"><i style="background:#E8EFE3"></i><span data-i18n="浅绿">浅绿</span></button>
+      <button data-theme="mist" title="雾蓝" data-i18n-title="雾蓝"><i style="background:#E2EAEF"></i><span data-i18n="雾蓝">雾蓝</span></button>
+      <button data-theme="rose" title="暖粉" data-i18n-title="暖粉"><i style="background:#F4E7E1"></i><span data-i18n="暖粉">暖粉</span></button>
+      <button data-theme="night" title="夜间" data-i18n-title="夜间"><i style="background:#1B1E22"></i><span data-i18n="夜间">夜间</span></button>
+      <button data-theme="ink" title="墨黑" data-i18n-title="墨黑"><i style="background:#0C0D10"></i><span data-i18n="墨黑">墨黑</span></button>
+      <button data-theme="dusk" title="暮蓝" data-i18n-title="暮蓝"><i style="background:#18232E"></i><span data-i18n="暮蓝">暮蓝</span></button>
+    </div>
+  </div>
+  <div class="tp-row"><label data-i18n="字体">字体</label>
+    <div class="seg" data-key="font"><button data-val="serif" data-i18n="宋体">宋体</button><button data-val="sans" data-i18n="黑体">黑体</button><button data-val="kai" data-i18n="楷体">楷体</button></div>
+  </div>
+  <div class="tp-row"><label data-i18n="字号">字号</label>
+    <div class="sz-ctl"><button data-act="szDec" aria-label="减小字号" data-i18n-aria="减小字号">−</button><span id="szVal">19</span><button data-act="szInc" aria-label="增大字号" data-i18n-aria="增大字号">+</button></div>
+  </div>
+  <div class="tp-row"><label data-i18n="行距">行距</label>
+    <div class="seg" data-key="lh"><button data-val="1.6" data-i18n="紧凑">紧凑</button><button data-val="1.85" data-i18n="适中">适中</button><button data-val="2.1" data-i18n="舒展">舒展</button></div>
+  </div>
+  <div class="tp-row"><label data-i18n="语言">语言</label>
+    <div class="seg" data-key="lang"><button data-val="zh">中文</button><button data-val="en">English</button></div>
+  </div>
+  <label class="sw"><input type="checkbox" id="optHL"> <span data-i18n="正文人名高亮，点名字看人物卡">正文人名高亮，点名字看人物卡</span></label>
+  <div class="drop-sep"></div>
+  <div class="pop-row" style="justify-content:space-between">
+    <span class="muted" style="font-size:11.5px;color:var(--tx2)" data-i18n="改动即时生效并记住">改动即时生效并记住</span>
+    <button class="btn small" data-act="resetType" data-i18n="恢复默认">恢复默认</button>
+  </div>
+</div>
+
+<div id="menuPop" class="drop hidden">
+  <button class="menu-item" data-act="doc" data-doc="help"><span class="m-ico">?</span><span data-i18n="使用说明">使用说明</span></button>
+  <button class="menu-item" data-act="doc" data-doc="faq"><span class="m-ico">…</span><span data-i18n="常见问题">常见问题</span></button>
+  <button class="menu-item" data-act="doc" data-doc="disclaimer"><span class="m-ico">§</span><span data-i18n="免责声明">免责声明</span></button>
+  <button class="menu-item" data-act="doc" data-doc="open"><span class="m-ico">©</span><span data-i18n="开源与许可">开源与许可</span></button>
+  <button class="menu-item" data-act="doc" data-doc="about"><span class="m-ico">i</span><span data-i18n="关于 Emendleaf">关于 Emendleaf</span><small data-i18n="v0.3 原型">v0.3 原型</small></button>
+  <div class="drop-sep"></div>
+  <button class="menu-item" data-act="expTxt"><span class="m-ico">↓</span><span data-i18n="导出本书 TXT">导出本书 TXT</span><small data-i18n="按当前文字">按当前文字</small></button>
+  <button class="menu-item" data-act="expEpub"><span class="m-ico">↓</span><span data-i18n="导出修订版 EPUB">导出修订版 EPUB</span><small data-i18n="EPUB 书">EPUB 书</small></button>
+  <button class="menu-item" data-act="expMd"><span class="m-ico">↓</span><span data-i18n="导出人物关系 Markdown">导出人物关系 Markdown</span><small data-i18n="人物+关系">人物+关系</small></button>
+  <button class="menu-item" data-act="expStory"><span class="m-ico">↓</span><span data-i18n="导出故事脉络 Markdown">导出故事脉络 Markdown</span><small data-i18n="分章脉络">分章脉络</small></button>
+  <button class="menu-item" data-act="expBackup"><span class="m-ico">↓</span><span data-i18n="下载原始备份">下载原始备份</span><small data-i18n="导入时的文本">导入时的文本</small></button>
+</div>
+
+<!-- The reader (including its copyright and MIT licence notice) is embedded below. -->
+<input type="file" id="file" accept=".txt,.epub,.text,text/plain,application/epub+zip" multiple hidden>
+<div id="modalMask" class="modal-mask hidden"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/*__DEMO__*/
+</script>
+<script>
+/*__APP__*/
+</script>
+</body>
+</html>
