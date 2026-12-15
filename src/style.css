@@ -1,12 +1,14 @@
 /* ===== Emendleaf base ===== */
 *{box-sizing:border-box}
 html,body{height:100%}
+/* 根视口不滚动：否则手机 WebView 偶发在右边画一根滚动条 */
+html{overflow:hidden}
 body{margin:0;font-family:-apple-system,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;background:var(--bg);color:var(--tx);overflow:hidden;-webkit-font-smoothing:antialiased}
 :root{
   --bg:#F6F4EE;--paper:#FFFDF8;--panel:#FFFFFF;--panel2:#F1EDE3;--tx:#25221D;--tx2:#6F685C;--line:#E3DDD1;
   --acc:#2D6189;--acc-tx:#FFFFFF;--acc-soft:#E3EDF5;--hl:#A9502B;--hl-bg:rgba(169,80,43,.10);
   --ok:#2F7A55;--warn:#9A6412;--bad:#A33A32;--shadow:0 12px 34px rgba(40,32,20,.16);
-  --fs:19px;--lh:1.85;--pw:720px;
+  --fs:19px;--lh:1.85;--ps:.5em;--pw:720px;
   --ff:"Songti SC","Noto Serif SC","STSong","SimSun",serif;
 }
 html[data-font="sans"]{--ff:"Microsoft YaHei","PingFang SC","Noto Sans SC","Segoe UI",sans-serif}
@@ -41,7 +43,7 @@ button{cursor:pointer}
 #reader{flex:1;min-height:0;position:relative}
 #reader.scrollbox{overflow-y:auto;overflow-x:hidden;scroll-behavior:smooth}
 #reader.scrollbox .page{max-width:var(--pw);margin:0 auto;padding:40px 32px 120px}
-#reader.pagedbox{overflow:hidden;display:flex;justify-content:center;align-items:stretch}
+#reader.pagedbox{overflow:hidden;display:flex;justify-content:center;align-items:stretch;touch-action:pan-y}
 .paged-inner{height:100%;column-fill:auto;transition:transform .24s cubic-bezier(.2,.7,.25,1);will-change:transform;box-sizing:border-box}
 #reader.pagedbox .page{padding:30px 0 34px;height:100%}
 #reader.pagedbox .page>p:last-child{padding-bottom:20px}
@@ -49,7 +51,7 @@ button{cursor:pointer}
 /* ===== reading typography ===== */
 .page{font-family:var(--ff);font-size:var(--fs);line-height:var(--lh);color:var(--tx)}
 .page h1.ch-title{font-size:1.28em;font-weight:700;text-align:center;letter-spacing:.08em;margin:0 0 1.25em;line-height:1.5;font-family:var(--ff)}
-.page p.para{margin:0 0 .5em;text-indent:2em;text-align:justify;word-break:break-word;line-break:strict;border-radius:4px}
+.page p.para{margin:0 0 var(--ps,.5em);text-indent:2em;text-align:justify;word-break:break-word;line-break:strict;border-radius:4px}
 .page p.para.empty{text-indent:0;text-align:center;color:var(--tx2)}
 .cname{border-bottom:1px dotted var(--hl);cursor:pointer;padding-bottom:1px;color:inherit}
 .cname:hover,.cname.on{background:var(--hl-bg);border-bottom-color:transparent;border-radius:3px}
@@ -299,7 +301,17 @@ button.sm-cell:hover{outline:1.5px solid var(--acc)}
   #reader.scrollbox .page{padding:26px 20px 100px}
   #reader.pagedbox .page{padding:20px 0 28px}
   .bar-row{padding:6px 8px;gap:4px}
-  .bar-row .b-btn{padding:6px 6px;font-size:12.5px}
+  .bar-row .b-btn{padding:8px 10px;font-size:13.5px;border-radius:9px}
+  html[data-mode="paged"] #bar [data-act="prevCh"], html[data-mode="paged"] #bar [data-act="nextCh"]{display:none}
+  html[data-mode="paged"] #binfo{flex:0 1 auto;font-size:12px}
+  html[data-mode="paged"] .pgctl{flex:1 1 auto;justify-content:space-between;min-width:0}
+  html[data-mode="paged"] .pgctl .pg-info{min-width:58px;font-size:13px}
+  .edit-float:not(.hidden){display:flex}
+  #typePop .seg button{padding:8px 12px;font-size:13px}
+  #typePop .sz-ctl button{width:40px;height:36px;font-size:20px}
+  .tp-row{margin:10px 0}
+  .tp-themes{gap:6px;max-width:72%}
+  .tp-themes button{padding:5px 8px 5px 6px;font-size:12.5px}
   .drop{top:auto;right:8px;left:8px;width:auto;top:72px}
 }
 @media (max-width:400px){
@@ -307,6 +319,23 @@ button.sm-cell:hover{outline:1.5px solid var(--acc)}
   .tb{font-size:13px}
   .bar-row .b-btn{padding:6px 4px}
 }
+/* ===== tap zones / touch editing ===== */
+.tp-note{font-size:11.5px;color:var(--tx2);line-height:1.55;margin:2px 0 4px}
+.edit-float{display:none}
+.edit-float{position:fixed;left:10px;right:10px;bottom:10px;z-index:135;align-items:center;gap:8px;padding:9px 11px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;font-size:12.5px;color:var(--tx2);line-height:1.5}
+.edit-float .grow{flex:1;min-width:0}
+.edit-float .btn{padding:9px 12px;font-size:13.5px}
+@media (pointer:coarse){
+  html[data-mode="paged"] #reader .page{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  html[data-mode="paged"] #reader .para.editing{-webkit-user-select:text;user-select:text}
+}
+html.touch[data-mode="paged"] #reader .page{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html.touch[data-mode="paged"] #reader .para.editing{-webkit-user-select:text;user-select:text}
+html.touch .edit-float:not(.hidden){display:flex}
+@media (max-width:820px){ .edit-float:not(.hidden){display:flex} }
+/* 手机/触屏改字只留底部一条操作条，不与段落内联的 .editbar 重复显示 */
+html.touch .editbar{display:none}
+@media (max-width:820px){ .editbar{display:none} }
 @media (prefers-reduced-motion:reduce){
   .paged-inner{transition:none}
   .para.flash{animation:none}
@@ -320,3 +349,19 @@ button.sm-cell:hover{outline:1.5px solid var(--acc)}
 .welcome p b{color:var(--tx)}
 .w-btns{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 26px}
 .w-note{font-size:12px!important;color:var(--tx2);opacity:.9}
+
+/* ===== 关于页：检查更新 / 兰兰软件集 / GitHub 仓库 ===== */
+.upd-card{margin:0 0 14px;padding:12px 12px 10px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.upd-now{font-size:13px;color:var(--tx2);margin:0 0 8px;line-height:1.55}
+.upd-now b{color:var(--tx)}
+.upd-card .btn-row{margin:0 0 6px;gap:8px}
+.upd-card .btn{padding:9px 13px;font-size:13.5px}
+.upd-tip{font-size:12px;line-height:1.55}
+.upd-lead{font-size:15px}
+.upd-mirrors{margin:2px 0 8px;font-size:12.5px;line-height:1.9}
+.upd-mirrors .lnk{margin-right:6px}
+.upd-sha{word-break:break-all;font-family:ui-monospace,Consolas,monospace;font-size:11.5px}
+@media (max-width:820px){
+  .upd-card .btn-row .btn.primary{flex:1 1 100%}
+  .upd-card .btn-row .btn{flex:1 1 40%}
+}
