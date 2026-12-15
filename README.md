@@ -2,8 +2,9 @@
 
 **Emendleaf**（emend 校订 + leaf 书页）是一个单文件、离线的辅助阅读器：排版舒服，人物卡与关系图随时看清“谁是谁”，还能就地把错字改掉；「脉络」按章摘录出场人物、关系线索与关键句。
 
-- 单文件 HTML：`Emendleaf.html`（约 190 KB，双击即可在浏览器打开）
+- 单文件 HTML：`Emendleaf.html`（约 200 KB，双击即可在浏览器打开）
 - Windows 桌面版：`Emendleaf.exe`（约 12 MB，不安装、不注册，用系统自带的 WebView2 渲染）
+- 安卓版：`Emendleaf.apk`（约 0.12 MB，用系统 WebView 渲染，Android 5.0+；无需存储、相机、录音权限）
 - 目标：体积小于同类商业阅读器（Reeden Windows 安装包约 57.7 MB 的约 1/5）；不打包语音模型、不内置浏览器内核、不接在线 AI
 
 > 名字取“会校订的书页”。非官方产品，与任何阅读平台或第三方品牌无关联。
@@ -14,14 +15,15 @@
 
 | | |
 |---|---|
-| 📖 阅读 | TXT（UTF-8 / UTF-16 / GB18030 自动识别）与 EPUB（按书脊抽文字并分章）；翻页 / 滚动、单双栏、字号、行距、字体、纸张宽度 |
+| 📖 阅读 | TXT（UTF-8 / UTF-16 / GB18030 自动识别）与 EPUB（按书脊抽文字并分章）；翻页 / 滚动、单双栏、字号、行距、段距、字体、纸张宽度；点屏幕左半边上一页、右半边下一页，手机也可左右滑动翻页 |
 | 🎨 主题与双语 | 8 套护眼配色：浅色 素纸 / 米黄 / 浅绿 / 雾蓝 / 暖粉，深色 夜间 / 墨黑 / 暮蓝；界面中文 / English 一键切换（文档、菜单、提示、导出跟随） |
 | 👤 人物卡 | 正文人名自动标出，点名字弹出人物卡：出现次数、别名、首见章节、出场章节热力格、带原文依据的关系 |
 | 🕸️ 关系图 | 4 种布局（全图 / 环形 / 星图 / 树）；实线＝原文明确关系（每条可点回原句），虚线＝同场推测（并说明不等于真实关系） |
 | 🧵 故事脉络 | 按章列出出场人物、本章首次出现的明确关系线索、最多 3 句关键句；顶部“人物出场”按章热力格一览每个人在哪几章出现；点标题 / 人物 / 句子跳回原文；可导出 Markdown |
-| ✏️ 就地改错字 | 正文双击任意一段直接改文字；查找替换、人名全书统一（异写 / 称呼改本名）；修改前自动保留导入时的原始文本，可一键还原、可下载备份 |
+| ✏️ 就地改错字 | 正文双击任意一段直接改文字（手机在翻页模式下长按本段约半秒进入改字，底部有保存 / 取消）；查找替换、人名全书统一（异写 / 称呼改本名）；修改前自动保留导入时的原始文本，可一键还原、可下载备份 |
 | 📤 导出 | 当前文本 TXT、修订版 EPUB（按当前文字重新排版的新书，不碰原文件）、人物关系 Markdown、故事脉络 Markdown、原始备份 |
-| 🔒 隐私 | 本版不发起任何网络请求：不注册、不登录、不统计、不上传；所有解析、分析、修改、导出都在本机完成 |
+| 🔄 升级与直达 | 「更多 → 关于 Emendleaf」顶部有当前版本与三个按钮：**检查更新 · 升级最新版**（有新版直接给出本机对应安装包：APK / EXE / 单文件 HTML，带大小与 sha256，可换镜像或 GitHub 直连）、**兰兰软件集**、**GitHub 仓库**；平时不联网，只有点「检查更新」才读一次版本清单 |
+| 🔒 隐私 | 平时不发起任何网络请求：不注册、不登录、不统计、不上传；所有解析、分析、修改、导出都在本机完成。只有主动点「检查更新」才读取一次版本清单（不带书、不带设备标识），点下载由系统浏览器打开官方发布页（安卓版页面由本机回环 127.0.0.1 提供，仅本机可访问，服务只监听回环地址） |
 
 说明：人物、关系、故事脉络均由离线规则抽取，**可能有错误、遗漏或误读**，只作阅读辅助线索，请以原文为准。“关系”的虚线只是同场推测，“脉络”的关键句是规则摘录而非完整摘要。
 
@@ -29,8 +31,9 @@
 
 ## 使用
 
-- **Windows**：双击 `Emendleaf.exe` 直接使用。书籍与设置保存在 `%LOCALAPPDATA%\Emendleaf`（升级 exe 不丢书架；导出走系统“另存为”对话框）。
+- **Windows**：双击 `Emendleaf.exe` 直接使用。书籍与设置保存在 `%LOCALAPPDATA%\Emendleaf`（升级 exe 不丢书架；导出走系统“另存为”对话框）。升级：`更多 → 关于 Emendleaf → 检查更新 · 升级最新版`，下载后用新 EXE 替换旧文件即可。
 - **浏览器**：双击 `Emendleaf.html`，拖入或“导入”TXT / EPUB；数据存在当前浏览器的 IndexedDB / localStorage，换设备或清缓存前请先导出需要的书或备份。
+- **安卓**：安装 `Emendleaf.apk`。书架与设置存在应用内（卸载即清空，重要书请先导出）；导出文件保存在「下载 / Emendleaf」；手机返回键先关弹层 / 侧栏 / 取消改字，再退出。升级：`更多 → 关于 Emendleaf → 检查更新 · 升级最新版`，下载 APK 后点开覆盖安装，书架、设置与进度保留。
 - **示例**：欢迎页可一键打开内置示例书《雾川夜航》（10 章虚构文本，仅演示用）。
 
 ---
@@ -56,10 +59,13 @@
 
 **Emendleaf** is a single-file, offline reading companion: comfortable typesetting, character cards and a relations map that keep “who’s who” at hand, in-place typo fixes with an automatic original backup, and a chapter-by-chapter “Story” outline (who appears, relation clues, key lines — rule-based excerpts, not a full summary). Every relation clue and key line links back to the source sentence.
 
-- `Emendleaf.html` — one self-contained HTML file (~190 KB), open in any modern browser.
+- `Emendleaf.html` — one self-contained HTML file (~200 KB), open in any modern browser.
 - `Emendleaf.exe` — Windows desktop host (~12 MB, no installer, renders with the system WebView2).
-- Runs offline: **this version makes no network requests**. Characters, relations and the story outline come from offline rules and may be wrong or incomplete — always trust the text itself.
+- `Emendleaf.apk` — Android build (~0.12 MB, renders with the system WebView, Android 5.0+; no storage / camera / microphone permission).
+- Offline by default: **no network requests are made unless you press “Check for updates”** in “More → About Emendleaf”, which fetches the version list once (no book, no device identifier); the download button then opens the official release page in your system browser, while “Lanlan’s software collection” and “GitHub repository” open those pages. Characters, relations and the story outline come from offline rules and may be wrong or incomplete — always trust the text itself. On Android the page is served from a loopback-only 127.0.0.1 listener inside the app; exports go to `Download/Emendleaf`.
+- Upgrading: check for updates in About; on Android install the downloaded APK over the old one, on Windows replace the old `Emendleaf.exe` — your shelf, settings and progress stay.
 - 8 eye-care themes (5 light / 3 dark), 中文 / English interface, TXT / EPUB import, TXT / revised EPUB / character-map MD / story-outline MD / original-backup export.
+- Turning pages: tap the left half for the previous page and the right half for the next (on a phone you can also swipe left / right); long-press a paragraph (~half a second) to edit it in place, then Save or Cancel from the bar at the bottom.
 
 ### Licence & attribution (important)
 
