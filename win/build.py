@@ -1,0 +1,50 @@
+# -*- coding: utf-8 -*-
+"""Build dist/Emendleaf.exe (PyInstaller onefile, windowed).
+
+Run with Python 3.12 (the interpreter that has PyInstaller 6.20 + pythonnet + pywebview's WebView2 interop DLLs):
+    C:\\Users\\shenq\\AppData\\Local\\Programs\\Python\\Python312\\python.exe build.py
+"""
+import importlib.util
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+
+
+def main():
+    spec = importlib.util.find_spec('webview')
+    if not spec or not spec.origin:
+        raise SystemExit('pywebview package not found; it supplies the WebView2 interop DLLs')
+    lib = Path(spec.origin).parent / 'lib'
+    core = lib / 'Microsoft.Web.WebView2.Core.dll'
+    wf = lib / 'Microsoft.Web.WebView2.WinForms.dll'
+    loader = lib / 'runtimes' / 'win-x64' / 'native' / 'WebView2Loader.dll'
+    for p in (core, wf, loader):
+        if not p.is_file():
+            raise SystemExit('missing ' + str(p))
+    html = ROOT / 'Emendleaf.html'
+    if not html.is_file():
+        raise SystemExit('missing ' + str(html))
+
+    cmd = [
+        sys.executable, '-m', 'PyInstaller',
+        '--noconfirm', '--clean', '--onefile', '--windowed',
+        '--name', 'Emendleaf',
+        '--icon', str(HERE / 'emendleaf.ico'),
+        '--version-file', str(HERE / 'version_info.txt'),
+        '--add-data', '%s%s%s' % (html, os.pathsep, '.'),
+        '--add-data', '%s%s%s' % (core, os.pathsep, 'wv2lib'),
+        '--add-data', '%s%s%s' % (wf, os.pathsep, 'wv2lib'),
+        '--add-data', '%s%s%s' % (loader, os.pathsep, 'wv2lib'),
+        'emendleaf_win.py',
+    ]
+    subprocess.run(cmd, cwd=str(HERE), check=True)
+    exe = HERE / 'dist' / 'Emendleaf.exe'
+    print('BUILT', exe, exe.stat().st_size, 'bytes (%.2f MB)' % (exe.stat().st_size / 1048576.0))
+
+
+if __name__ == '__main__':
+    main()
