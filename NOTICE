@@ -1,0 +1,47 @@
+Emendleaf - a light reading companion
+Copyright (c) 2026 永远的兰兰 (Lanlan Eternal)
+
+────────────────────────────────────────────────────────
+署名保留声明 · Attribution Must Be Preserved
+────────────────────────────────────────────────────────
+
+本作品以 MIT License 发布（全文见 LICENSE）。按 MIT 许可的明文要求，
+任何使用、复制、修改、合并、发布、分发、再许可或销售本软件及其副本
+的行为，都必须：
+
+  1. 保留 LICENSE 与本文件中的版权声明；
+  2. 保留「© 2026 永远的兰兰（Lanlan Eternal）」的作者署名；
+  3. 不得声称原作品由自己创作。
+
+你可以自由使用、修改、再发布（含商业使用），但不能在再发布时抹掉或
+替换原作者署名；修改版可以署上你自己的名字，但必须同时保留原作者
+的版权与许可声明——这是 MIT 许可的强制条件，不是请求。
+
+若作二次开发，建议在 README 或「关于」页保留一行：
+  「基于 Emendleaf © 2026 永远的兰兰（Lanlan Eternal）」
+
+This work is released under the MIT License (full text in LICENSE). As
+required by the MIT License, any use, copy, modification, merge, publication,
+distribution, sublicense or sale of this software and its copies MUST:
+
+  1. retain the copyright notice in LICENSE and this file;
+  2. retain the author attribution "© 2026 永远的兰兰 (Lanlan Eternal)";
+  3. not claim that the original work was created by you.
+
+You may use, modify, redistribute and sell it freely, but you may not remove
+or replace the original author's attribution. Derivative works may carry your
+own name, but must also keep the original copyright and licence notices.
+This is a condition of the MIT License, not a request.
+
+If you build upon it, please keep a line in your README or About page:
+  "Based on Emendleaf © 2026 永远的兰兰 (Lanlan Eternal)"
+
+────────────────────────────────────────────────────────
+第三方组件 · Third-Party Components
+────────────────────────────────────────────────────────
+
+The reader itself is a single self-contained HTML file written for this
+project. The Windows desktop build uses components that ship with Windows
+(.NET Framework / Windows Forms, Microsoft Edge WebView2) and, at build time
+only, pythonnet (MIT) and PyInstaller (GPL-2.0 with bootloader exception).
+None of them changes the MIT licence of Emendleaf's own code.
