@@ -3,8 +3,10 @@
 
 The reader itself is one self-contained HTML file. This host puts a native
 window around it (no address bar, own taskbar icon, native Save dialog for
-exports, window title follows the open book). No network: the page is loaded
-from a file:// URL under %LOCALAPPDATA%\\Emendleaf.
+exports, window title follows the open book). Offline by default: the page is loaded
+from a file:// URL under %LOCALAPPDATA%\\Emendleaf. The only network use is the
+in-page "Check for updates" button (one GET of the version list when pressed);
+download / hub / repo links open in the system browser via allow-listed prefixes.
 
 CLI:
   Emendleaf.exe                        open the reader window
@@ -27,8 +29,8 @@ import time
 from pathlib import Path
 
 APP_NAME = 'Emendleaf'
-VERSION = '0.3.0'
-BUILD = '2026-12-15'
+VERSION = '0.4.0'
+BUILD = '2026-12-16'
 
 BG_RGB = (246, 244, 238)
 LOG_PATH = os.environ.get('EMENDLEAF_LOG', '').strip()
@@ -119,6 +121,38 @@ def wv_dlls():
     return (lib / 'Microsoft.Web.WebView2.Core.dll',
             lib / 'Microsoft.Web.WebView2.WinForms.dll',
             lib / 'runtimes' / 'win-x64' / 'native')
+
+
+# External links the in-page About / update buttons may open. Everything else is
+# cancelled: the WebView never leaves the bundled reader page.
+EXT_PREFIXES = (
+    'https://podcatcher962.github.io/',
+    'https://github.com/podcatcher962/',
+    'https://raw.githubusercontent.com/podcatcher962/',
+    'https://gh-proxy.com/https://github.com/podcatcher962/',
+    'https://ghfast.top/https://github.com/podcatcher962/',
+    'https://ghproxy.net/https://github.com/podcatcher962/',
+)
+
+
+def external_ok(url):
+    u = str(url or '')
+    return any(u.startswith(p) for p in EXT_PREFIXES)
+
+
+def open_external(url):
+    """Open an allow-listed link in the user's default browser."""
+    if not external_ok(url):
+        return False
+    try:
+        os.startfile(str(url))
+        return True
+    except Exception:
+        try:
+            import webbrowser
+            return bool(webbrowser.open(str(url)))
+        except Exception:
+            return False
 
 
 def filter_for(ext):
@@ -413,10 +447,38 @@ def run_gui():
                     core.DownloadStarting += on_download
 
                     def on_new_window(s, ea):
+                        # window.open(url, '_blank') from the page: hand allow-listed
+                        # links (update download / hub / repo) to the system browser,
+                        # never create a second WebView.
+                        try:
+                            u = str(ea.Uri or '')
+                            if open_external(u):
+                                flog('new window -> browser %s' % u)
+                        except Exception as ex:
+                            flog('new window error %r' % (ex,))
                         try:
                             ea.set_Handled(True)
                         except Exception:
                             pass
+
+                    def on_nav_start(s, ea):
+                        # Keep the frame on the bundled reader page: any non-file
+                        # navigation (e.g. location.href to a download or the hub)
+                        # is cancelled here and opened in the system browser.
+                        try:
+                            u = str(ea.Uri or '')
+                            if u.startswith('file:') or u.startswith('about:') or u.startswith('data:'):
+                                return
+                            try:
+                                ea.Cancel = True
+                            except Exception:
+                                pass
+                            if open_external(u):
+                                flog('navigation -> browser %s' % u)
+                            else:
+                                flog('blocked navigation %s' % u)
+                        except Exception as ex:
+                            flog('nav start error %r' % (ex,))
 
                     def on_proc_failed(s, ea):
                         try:
@@ -428,6 +490,7 @@ def run_gui():
                             pass
 
                     core.NewWindowRequested += on_new_window
+                    core.NavigationStarting += on_nav_start
                     core.ProcessFailed += on_proc_failed
 
                     try:
@@ -483,6 +546,21 @@ def run_gui():
     th.Join()
 
 
+NET_HOSTS_OK = ('https://podcatcher962.github.io', 'https://github.com',
+                'https://raw.githubusercontent.com', 'https://gh-proxy.com',
+                'https://ghfast.top', 'https://ghproxy.net')
+
+
+def _net_hosts(text):
+    import re as _re
+    return sorted(set(_re.findall(r'https://[A-Za-z0-9.\-]+', text)))
+
+
+def _net_hosts_ok(text):
+    hosts = _net_hosts(text)
+    return bool(hosts) and set(hosts) <= set(NET_HOSTS_OK) and 'fetch(' in text
+
+
 def selfcheck(outfile):
     info = {'app': APP_NAME, 'version': VERSION, 'build': BUILD, 'frozen': bool(getattr(sys, 'frozen', False))}
     try:
@@ -505,7 +583,9 @@ def selfcheck(outfile):
             'html_bytes': len(raw),
             'html_sha256': hashlib.sha256(raw).hexdigest(),
             'html_version': vm.group(1) if vm else '?',
-            'no_network_refs': all(x not in text for x in ('fetch(', 'XMLHttpRequest', 'WebSocket', '<script src', 'https://')),
+            'net_hosts': _net_hosts(text),
+            'offline_except_updater': (_net_hosts_ok(text) and 'XMLHttpRequest' not in text
+                                       and 'WebSocket' not in text and '<script src' not in text),
             'webview2': webview2_runtime(),
             'dlls': dll_info,
             'data_dir': str(data_root()),
