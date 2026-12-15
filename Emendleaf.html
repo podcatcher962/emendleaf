@@ -1,0 +1,2680 @@
+<!DOCTYPE html>
+<!--
+  Emendleaf - a light reading companion (single-file HTML, bilingual zh / en)
+  Copyright (c) 2026 永远的兰兰 (Lanlan Eternal)
+  Released under the MIT License. Keep this copyright notice and the licence
+  notice in all copies or substantial portions of the Software.
+  本软件以 MIT 许可发布；复制、修改或再分发时请务必保留以上版权与署名声明。
+-->
+<html lang="zh-CN" data-theme="paper" data-font="serif" data-hl="1" data-mode="paged" data-lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Emendleaf · 轻量辅助阅读器</title>
+<style>
+/* ===== Emendleaf base ===== */
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:-apple-system,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;background:var(--bg);color:var(--tx);overflow:hidden;-webkit-font-smoothing:antialiased}
+:root{
+  --bg:#F6F4EE;--paper:#FFFDF8;--panel:#FFFFFF;--panel2:#F1EDE3;--tx:#25221D;--tx2:#6F685C;--line:#E3DDD1;
+  --acc:#2D6189;--acc-tx:#FFFFFF;--acc-soft:#E3EDF5;--hl:#A9502B;--hl-bg:rgba(169,80,43,.10);
+  --ok:#2F7A55;--warn:#9A6412;--bad:#A33A32;--shadow:0 12px 34px rgba(40,32,20,.16);
+  --fs:19px;--lh:1.85;--pw:720px;
+  --ff:"Songti SC","Noto Serif SC","STSong","SimSun",serif;
+}
+html[data-font="sans"]{--ff:"Microsoft YaHei","PingFang SC","Noto Sans SC","Segoe UI",sans-serif}
+html[data-font="kai"]{--ff:"KaiTi","STKaiti","Kaiti SC","SimSun",serif}
+html[data-theme="sepia"]{--bg:#F0E4CC;--paper:#F8F0DE;--panel:#FBF5E7;--panel2:#EFE1C5;--tx:#2F271C;--tx2:#75654E;--line:#DCCBAD;--acc:#7C5323;--acc-tx:#FFF9EC;--acc-soft:#EFE0C4;--hl:#9A4A26;--hl-bg:rgba(154,74,38,.12)}
+html[data-theme="green"]{--bg:#E8EFE3;--paper:#F6FAF2;--panel:#FBFDF9;--panel2:#E0EAD9;--tx:#1E2A20;--tx2:#5C6E5F;--line:#CEDCC5;--acc:#2E6B4A;--acc-tx:#F3FBF6;--acc-soft:#D9EADF;--hl:#8A5A1E;--hl-bg:rgba(138,90,30,.12)}
+html[data-theme="mist"]{--bg:#E2EAEF;--paper:#F2F6F9;--panel:#FBFDFE;--panel2:#DCE6ED;--tx:#1D2830;--tx2:#586A77;--line:#C7D7E1;--acc:#2C5F86;--acc-tx:#F4FAFF;--acc-soft:#D2E3EF;--hl:#9C4E2C;--hl-bg:rgba(156,78,44,.12)}
+html[data-theme="rose"]{--bg:#F4E7E1;--paper:#FBF2ED;--panel:#FEF8F4;--panel2:#F1E0D8;--tx:#33221D;--tx2:#7A6156;--line:#E4CFC5;--acc:#9A4A55;--acc-tx:#FFF7F6;--acc-soft:#F1D8DB;--hl:#A2542B;--hl-bg:rgba(162,84,43,.12)}
+html[data-theme="night"]{--bg:#14161A;--paper:#1B1E23;--panel:#20242A;--panel2:#282D34;--tx:#DDD8CF;--tx2:#9A9488;--line:#343A42;--acc:#7FB2DC;--acc-tx:#0D1620;--acc-soft:#223442;--hl:#E39D6E;--hl-bg:rgba(227,157,110,.15);--shadow:0 12px 34px rgba(0,0,0,.45);color-scheme:dark}
+html[data-theme="ink"]{--bg:#060708;--paper:#0C0D10;--panel:#131519;--panel2:#1B1E24;--tx:#C9C6BF;--tx2:#7E7C77;--line:#24272E;--acc:#8AB4DD;--acc-tx:#08111B;--acc-soft:#1A2938;--hl:#DD9C70;--hl-bg:rgba(221,156,112,.16);--shadow:0 12px 34px rgba(0,0,0,.6);color-scheme:dark}
+html[data-theme="dusk"]{--bg:#131C25;--paper:#18232E;--panel:#1D2A37;--panel2:#243443;--tx:#D2D9E0;--tx2:#8E9DAC;--line:#2E4052;--acc:#86B7DF;--acc-tx:#0B1823;--acc-soft:#233A4F;--hl:#E5A377;--hl-bg:rgba(229,163,119,.15);--shadow:0 12px 34px rgba(0,0,0,.5);color-scheme:dark}
+button,input,select{font-family:inherit;color:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+
+/* ===== layout ===== */
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+#top{flex:0 0 auto;display:flex;align-items:center;gap:4px;padding:0 12px;height:54px;background:var(--panel);border-bottom:1px solid var(--line);position:relative;z-index:40}
+.brand{font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:19px;letter-spacing:.02em;padding:0 6px 0 2px;color:var(--acc);white-space:nowrap}
+.brand .leaf{display:inline-block;width:8px;height:8px;border-radius:0 8px 0 8px;background:var(--acc);margin:0 6px 2px 0;transform:rotate(-8deg)}
+.book-title{flex:1;min-width:0;font-size:13.5px;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px}
+.nav{display:flex;align-items:center;gap:2px}
+.top-right{display:flex;align-items:center;gap:2px;margin-left:6px;padding-left:6px;border-left:1px solid var(--line)}
+.tb{border:0;background:transparent;color:var(--tx);padding:7px 10px;border-radius:8px;font-size:13.5px;line-height:1.2;white-space:nowrap}
+.tb:hover{background:var(--panel2)}
+.tb.on{background:var(--acc-soft);color:var(--acc);font-weight:600}
+.tb.primary{background:var(--acc);color:var(--acc-tx)}
+.tb.primary:hover{filter:brightness(1.06)}
+
+#stage{flex:1;min-height:0;display:flex;position:relative}
+#readwrap{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0;background:var(--paper)}
+#reader{flex:1;min-height:0;position:relative}
+#reader.scrollbox{overflow-y:auto;overflow-x:hidden;scroll-behavior:smooth}
+#reader.scrollbox .page{max-width:var(--pw);margin:0 auto;padding:40px 32px 120px}
+#reader.pagedbox{overflow:hidden;display:flex;justify-content:center;align-items:stretch}
+.paged-inner{height:100%;column-fill:auto;transition:transform .24s cubic-bezier(.2,.7,.25,1);will-change:transform;box-sizing:border-box}
+#reader.pagedbox .page{padding:30px 0 34px;height:100%}
+#reader.pagedbox .page>p:last-child{padding-bottom:20px}
+
+/* ===== reading typography ===== */
+.page{font-family:var(--ff);font-size:var(--fs);line-height:var(--lh);color:var(--tx)}
+.page h1.ch-title{font-size:1.28em;font-weight:700;text-align:center;letter-spacing:.08em;margin:0 0 1.25em;line-height:1.5;font-family:var(--ff)}
+.page p.para{margin:0 0 .5em;text-indent:2em;text-align:justify;word-break:break-word;line-break:strict;border-radius:4px}
+.page p.para.empty{text-indent:0;text-align:center;color:var(--tx2)}
+.cname{border-bottom:1px dotted var(--hl);cursor:pointer;padding-bottom:1px;color:inherit}
+.cname:hover,.cname.on{background:var(--hl-bg);border-bottom-color:transparent;border-radius:3px}
+html[data-hl="0"] .cname{border-bottom:0;cursor:inherit}
+html[data-hl="0"] .cname:hover{background:transparent}
+.para.editing{outline:2px solid var(--acc);outline-offset:3px;background:var(--panel);text-indent:0!important;padding:8px 10px;text-align:left!important;border-radius:6px;margin-bottom:6px}
+.editbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;margin:2px 0 12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;font-size:13px;color:var(--tx2);line-height:1.5}
+.editbar .grow{flex:1;min-width:120px}
+.para.flash,.gitem.flash{animation:flash 1.6s ease}
+@keyframes flash{0%{background:var(--hl-bg)}20%{background:var(--hl-bg)}100%{background:transparent}}
+
+/* ===== side panel ===== */
+#side{width:380px;flex:0 0 380px;background:var(--panel);border-right:1px solid var(--line);display:none;flex-direction:column;min-height:0;z-index:50}
+#side.open{display:flex}
+.side-head{flex:0 0 auto;display:flex;align-items:center;border-bottom:1px solid var(--line);padding:0 6px 0 8px;gap:2px}
+.stabs{display:flex;flex:1;min-width:0;gap:1px;overflow-x:auto;scrollbar-width:none}
+.stabs::-webkit-scrollbar{display:none}
+.stab{border:0;background:transparent;padding:11px 8px;font-size:13.5px;color:var(--tx2);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.stab.on{color:var(--acc);border-bottom-color:var(--acc);font-weight:600}
+.side-close{border:0;background:transparent;width:32px;height:32px;border-radius:8px;font-size:18px;color:var(--tx2);line-height:1}
+.side-close:hover{background:var(--panel2)}
+.side-body{flex:1;min-height:0;overflow-y:auto;padding:14px 14px 28px}
+.pane{display:none}
+.pane.on{display:block}
+.pane-note{font-size:12.5px;color:var(--tx2);line-height:1.65;margin:0 0 10px}
+.divider{height:1px;background:var(--line);margin:16px 0}
+.sec-title{font-size:13px;font-weight:700;color:var(--tx);margin:0 0 8px;letter-spacing:.02em}
+
+/* TOC */
+.toc-item{display:flex;gap:10px;width:100%;text-align:left;border:0;background:transparent;padding:10px 10px;border-radius:9px;font-size:14px;line-height:1.45;color:var(--tx)}
+.toc-item:hover{background:var(--panel2)}
+.toc-item.on{background:var(--acc-soft);color:var(--acc);font-weight:600}
+.toc-num{flex:0 0 auto;color:var(--tx2);font-size:12px;min-width:20px;padding-top:2px;font-variant-numeric:tabular-nums}
+.toc-item.on .toc-num{color:var(--acc)}
+
+/* people */
+.p-list{display:flex;flex-direction:column;gap:6px}
+.p-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid var(--line);background:var(--panel);padding:10px 12px;border-radius:11px}
+.p-item:hover{border-color:var(--acc);background:var(--panel2)}
+.p-ava{flex:0 0 auto;width:34px;height:34px;border-radius:50%;background:var(--acc-soft);color:var(--acc);display:flex;align-items:center;justify-content:center;font-family:var(--ff);font-size:15px;font-weight:700}
+.p-main{flex:1;min-width:0}
+.p-name{font-size:15px;font-weight:600;line-height:1.3}
+.p-sub{font-size:12px;color:var(--tx2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-cnt{flex:0 0 auto;font-size:12px;color:var(--tx2);font-variant-numeric:tabular-nums}
+.empty{font-size:13px;color:var(--tx2);line-height:1.7;padding:14px 4px}
+
+/* graph */
+.g-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.seg{display:inline-flex;background:var(--panel2);border-radius:9px;padding:2px;gap:0}
+.seg button{border:0;background:transparent;padding:6px 10px;border-radius:7px;font-size:12.5px;color:var(--tx2);white-space:nowrap}
+.seg button.on{background:var(--panel);color:var(--acc);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.seg button:disabled{opacity:.4;cursor:default}
+.g-select{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--tx2)}
+select,input[type=text],input[type=search]{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:13.5px;color:var(--tx);outline:none;min-width:0}
+select:focus,input[type=text]:focus{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc-soft)}
+#graphBox{background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden;min-height:200px}
+#graphSvg{display:block;width:100%;height:auto}
+#graphSvg text{font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;user-select:none}
+.gnode{cursor:pointer}
+.gnode circle{fill:var(--panel);stroke:var(--acc);stroke-width:1.6px;transition:fill .15s}
+.gnode:hover circle{fill:var(--acc-soft)}
+.gnode.root circle{fill:var(--acc);stroke:var(--acc)}
+.gnode text{fill:var(--tx);font-size:14px;font-weight:600;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.gnode.root text{fill:var(--acc-tx)}
+.gedge{stroke:var(--acc);stroke-width:1.5px;opacity:.75;cursor:pointer}
+.gedge:hover{stroke-width:3px;opacity:1}
+.coedge{stroke:var(--tx2);stroke-width:1px;stroke-dasharray:4 4;opacity:.5;cursor:pointer}
+.coedge:hover{opacity:1;stroke-width:2px}
+.elab{fill:var(--tx);font-size:12px;paint-order:stroke;stroke:var(--paper);stroke-width:3.5px;stroke-linejoin:round;pointer-events:none;text-anchor:middle;dominant-baseline:central}
+.colab{fill:var(--tx2);font-size:10.5px;paint-order:stroke;stroke:var(--paper);stroke-width:3px;pointer-events:none;text-anchor:middle;dominant-baseline:central}
+.g-info{margin-top:10px;font-size:13px;line-height:1.65;color:var(--tx);background:var(--panel2);border-radius:11px;padding:11px 12px;min-height:48px}
+.g-info b{font-weight:700}
+.g-info .quote{color:var(--tx2);font-size:12.5px;margin-top:4px}
+.g-info .fact{border-top:1px dashed var(--line);padding:8px 0 2px;margin-top:8px}
+.g-info .fact:first-child{border-top:0;margin-top:0;padding-top:0}
+
+/* find / edit */
+.field-row{display:flex;gap:6px;margin-bottom:8px}
+.field-row input{flex:1}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--tx);padding:8px 12px;border-radius:9px;font-size:13px;line-height:1.2;white-space:nowrap}
+.btn:hover{background:var(--panel2)}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:var(--acc-tx)}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn.small{padding:5px 8px;font-size:12px;border-radius:7px}
+.btn-row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+.lnk{border:0;background:transparent;color:var(--acc);font-size:12.5px;padding:2px 4px;border-radius:5px;text-decoration:underline;text-underline-offset:2px}
+.f-res{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.f-item{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:9px 11px;font-size:13px;line-height:1.6}
+.f-item:hover{border-color:var(--acc);background:var(--panel2)}
+.f-item .meta{display:block;font-size:11.5px;color:var(--tx2);margin-bottom:2px}
+.f-item .snip{display:block;word-break:break-word}
+.f-item mark{background:var(--hl-bg);color:var(--hl);border-radius:2px;padding:0 1px;font-weight:600}
+.help-tip{font-size:12.5px;color:var(--tx2);line-height:1.65;background:var(--panel2);border-radius:9px;padding:8px 10px;margin:0 0 10px}
+.backup-state{font-size:12.5px;line-height:1.65;color:var(--tx2);margin:4px 0 8px}
+.backup-state b{color:var(--ok);font-weight:600}
+.backup-state.warn b{color:var(--warn)}
+
+/* ===== footer bar ===== */
+#bar{flex:0 0 auto;background:var(--panel);border-top:1px solid var(--line);position:relative;z-index:20}
+.bar-progress{height:3px;background:var(--panel2);overflow:hidden}
+.bar-progress i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s ease}
+.bar-row{display:flex;align-items:center;gap:8px;padding:7px 12px;min-height:44px}
+.bar-row .b-btn{border:0;background:transparent;color:var(--tx);padding:6px 9px;border-radius:8px;font-size:13px;white-space:nowrap}
+.bar-row .b-btn:hover{background:var(--panel2)}
+.bar-row .b-btn:disabled{opacity:.35;cursor:default}
+#binfo{flex:1;min-width:0;text-align:center;font-size:12.5px;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.pgctl{display:inline-flex;align-items:center;gap:2px}
+.pgctl .pg-info{font-size:12.5px;color:var(--tx2);min-width:52px;text-align:center;font-variant-numeric:tabular-nums}
+html[data-mode="scroll"] .pgctl{display:none}
+html[data-mode="paged"] .bar-pct{display:none}
+
+/* ===== popover (character card) ===== */
+.pop{position:fixed;z-index:120;width:332px;max-width:calc(100vw - 16px);max-height:min(74vh,560px);overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow);padding:15px 16px 14px}
+.pop-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.pop-name{font-family:var(--ff);font-size:21px;font-weight:700;line-height:1.25}
+.pop-sub{font-size:12px;color:var(--tx2);margin-top:3px;line-height:1.5}
+.pop-x{border:0;background:transparent;color:var(--tx2);font-size:19px;line-height:1;width:28px;height:28px;border-radius:7px;flex:0 0 auto}
+.pop-x:hover{background:var(--panel2)}
+.pop-alias{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.chip{font-size:11.5px;background:var(--acc-soft);color:var(--acc);padding:2px 8px;border-radius:99px}
+.pop-sec{font-size:12px;font-weight:700;color:var(--tx2);letter-spacing:.06em;margin:13px 0 6px}
+.rel-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.rel-list li{background:var(--panel2);border-radius:9px;padding:8px 10px;font-size:13px;line-height:1.55}
+.rel-list .rel-tx{display:block}
+.rel-list .rel-tx b{color:var(--acc);font-weight:600}
+.rel-list .quote{display:block;font-size:12px;color:var(--tx2);margin-top:3px;border-left:2px solid var(--line);padding-left:7px}
+.rel-list .ev{display:flex;gap:6px;align-items:flex-start;justify-content:space-between}
+.pop-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.pop-row select{flex:1;min-width:110px;padding:6px 8px;font-size:13px}
+
+/* ===== dropdown popovers ===== */
+.drop{position:fixed;top:56px;right:12px;z-index:110;width:318px;max-width:calc(100vw - 20px);max-height:calc(100vh - 70px);overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:13px 14px}
+.tp-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:9px 0}
+.tp-row>label{font-size:12.5px;color:var(--tx2);flex:0 0 auto}
+.tp-themes{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end;max-width:230px}
+.tp-theme-row{align-items:flex-start}
+.tp-theme-row>label{padding-top:6px}
+.tp-themes button{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:4px 7px 4px 5px;font-size:12px;display:inline-flex;align-items:center;gap:4px;color:var(--tx);line-height:1.3}
+.tp-themes button i{display:inline-block;width:14px;height:14px;border-radius:50%;border:1px solid rgba(0,0,0,.15)}
+.tp-themes button.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc-soft);font-weight:600}
+.sz-ctl{display:inline-flex;align-items:center;gap:2px;background:var(--panel2);border-radius:9px;padding:2px}
+.sz-ctl button{border:0;background:transparent;width:30px;height:28px;border-radius:7px;font-size:16px;line-height:1;color:var(--tx)}
+.sz-ctl button:hover{background:var(--panel)}
+.sz-ctl span{min-width:36px;text-align:center;font-size:12.5px;font-variant-numeric:tabular-nums}
+.sw{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--tx);margin:10px 0 4px;cursor:pointer}
+.sw input{width:16px;height:16px;accent-color:var(--acc)}
+.drop-sep{height:1px;background:var(--line);margin:10px 0 6px}
+.menu-item{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:transparent;padding:9px 9px;border-radius:8px;font-size:13.5px;color:var(--tx)}
+.menu-item>span:not(.m-ico){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+html[data-lang="en"] .menu-item small{white-space:nowrap}
+.menu-item:hover{background:var(--panel2)}
+.menu-item .m-ico{width:18px;text-align:center;color:var(--tx2);font-size:13px}
+.menu-item small{margin-left:auto;color:var(--tx2);font-size:11.5px}
+
+/* ===== modal ===== */
+.modal-mask{position:fixed;inset:0;z-index:150;background:rgba(16,14,10,.45);display:flex;align-items:center;justify-content:center;padding:18px}
+.modal{width:100%;max-width:660px;max-height:84vh;background:var(--panel);border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden}
+.modal.small{max-width:440px}
+.modal-head{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.modal-title{font-size:16px;font-weight:700;margin:0;letter-spacing:.01em}
+.modal-x{border:0;background:transparent;width:32px;height:32px;border-radius:8px;font-size:20px;color:var(--tx2);line-height:1}
+.modal-x:hover{background:var(--panel2)}
+.modal-body{padding:16px 20px 20px;overflow-y:auto;font-size:14px;line-height:1.8;color:var(--tx)}
+.modal-body h3{font-size:14.5px;margin:16px 0 5px;color:var(--tx)}
+.modal-body h3:first-child{margin-top:0}
+.modal-body p{margin:0 0 8px}
+.modal-body ul,ol{margin:0 0 8px;padding-left:1.35em}
+.modal-body li{margin:0 0 4px}
+.modal-body .muted{color:var(--tx2);font-size:12.5px}
+.modal-body .sign{margin-top:16px;padding-top:10px;border-top:1px solid var(--line);color:var(--tx2);font-size:12.5px}
+.modal-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.kbd{display:inline-block;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px;background:var(--panel2);line-height:1.5;font-family:ui-monospace,Consolas,monospace}
+
+/* shelf */
+.sh-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px}
+.sh-ico{flex:0 0 auto;width:40px;height:52px;border-radius:5px;background:var(--acc-soft);color:var(--acc);display:flex;align-items:center;justify-content:center;font-family:Georgia,serif;font-weight:700;font-size:13px;border-left:3px solid var(--acc)}
+.sh-main{flex:1;min-width:0}
+.sh-title{font-size:14.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sh-sub{font-size:12px;color:var(--tx2);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sh-btns{display:flex;gap:4px;flex:0 0 auto}
+
+/* ===== toast ===== */
+#toast{position:fixed;left:50%;bottom:84px;transform:translate(-50%,14px);z-index:200;background:var(--tx);color:var(--paper);font-size:13px;line-height:1.5;padding:9px 15px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease;max-width:min(520px,calc(100vw - 28px));text-align:center;box-shadow:var(--shadow)}
+#toast.show{opacity:.96;transform:translate(-50%,0)}
+
+/* scrim for mobile drawer */
+.scrim{display:none}
+.scrim.show{display:block;position:fixed;inset:0;background:rgba(10,8,6,.42);z-index:45}
+
+/* ===== story outline (脉络) ===== */
+.story-cast{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:7px 10px}
+.sm-row{display:flex;align-items:center;gap:8px;padding:3px 0}
+.sm-name{border:0;background:transparent;padding:2px 0;font-size:12.5px;font-weight:600;color:var(--tx);min-width:52px;max-width:74px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sm-name:hover{color:var(--acc)}
+.sm-cells{display:flex;gap:3px;overflow-x:auto;padding-bottom:2px;flex:1;min-width:0;scrollbar-width:thin}
+.sm-cell{flex:0 0 auto;width:21px;height:21px;border-radius:5px;border:0;font-size:10px;line-height:21px;text-align:center;padding:0;font-variant-numeric:tabular-nums}
+button.sm-cell{background:var(--acc-soft);color:var(--acc);cursor:pointer}
+button.sm-cell.l1{opacity:.72}
+button.sm-cell.l2{opacity:.88;font-weight:600}
+button.sm-cell.l3{background:var(--acc);color:var(--acc-tx);font-weight:600;opacity:1}
+button.sm-cell:hover{outline:1.5px solid var(--acc)}
+.sm-cell.off{background:transparent;color:var(--tx2);opacity:.4}
+.story-ch{border:1px solid var(--line);border-radius:11px;background:var(--panel);padding:7px 10px 9px;margin-bottom:8px}
+.story-title{display:flex;gap:8px;align-items:baseline;width:100%;text-align:left;border:0;background:transparent;color:var(--tx);font-size:13.5px;font-weight:600;padding:3px 2px;border-radius:6px;line-height:1.5}
+.story-title:hover{background:var(--panel2);color:var(--acc)}
+.story-title.on{color:var(--acc)}
+.story-title .toc-num{font-size:11.5px}
+.st-line{display:flex;gap:6px;margin-top:6px;align-items:flex-start}
+.st-lab{flex:0 0 auto;font-size:11px;color:var(--tx2);padding-top:3px;min-width:44px;white-space:nowrap}
+.st-chips{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+.st-chip{border:0;background:var(--panel2);color:var(--tx);font-size:11.5px;padding:2px 7px;border-radius:99px;line-height:1.5}
+.st-chip i{font-style:normal;color:var(--tx2);font-size:10.5px}
+.st-chip:hover{background:var(--acc-soft);color:var(--acc)}
+.st-fact{border:0;background:transparent;color:var(--tx);font-size:12px;text-align:left;padding:2px 5px;border-radius:6px;line-height:1.55}
+.st-fact b{color:var(--acc)}
+.st-fact:hover{background:var(--panel2)}
+.st-keys .st-lab{padding-top:2px}
+.st-quotes{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.st-key{border:0;background:transparent;border-left:2px solid var(--acc-soft);color:var(--tx2);font-family:var(--ff);font-size:12.5px;line-height:1.65;text-align:left;padding:2px 7px;border-radius:0 6px 6px 0}
+.st-key:hover{color:var(--tx);background:var(--panel2);border-left-color:var(--acc)}
+.pop-cells{overflow-x:auto;padding-bottom:2px}
+
+/* ===== licence / attribution ===== */
+.lic-box{white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Consolas,"Segoe UI Mono",monospace;font-size:11.5px;line-height:1.6;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:6px 0 10px;color:var(--tx);overflow-x:auto}
+.modal-body code{font-family:ui-monospace,Consolas,monospace;font-size:12px;background:var(--panel2);padding:1px 4px;border-radius:4px}
+.sh-sign{margin:14px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:12px;color:var(--tx2)}
+.w-sign{margin-top:-6px;font-size:12.5px}
+
+/* ===== responsive ===== */
+@media (max-width:1100px){
+  #top{padding:0 8px}
+  .tb{padding:7px 8px}
+}
+@media (max-width:820px){
+  #top{height:auto;flex-wrap:wrap;padding:6px 10px 8px;row-gap:5px;column-gap:4px}
+  .brand{order:1;font-size:17px;padding:0 4px 0 0}
+  .book-title{order:2;flex:1;padding:0 4px;font-size:12.5px}
+  .top-right{order:3;margin-left:0;padding-left:0;border-left:0;gap:0}
+  .nav{order:4;flex:1 1 100%;display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+  .nav .tb{padding:7px 1px;text-align:center;font-size:12.5px;background:var(--panel2)}
+  html[data-lang="en"] .nav .tb{font-size:11.5px}
+  .nav .tb.on{background:var(--acc-soft)}
+  .top-right .tb{padding:6px 7px;font-size:12.5px}
+  #side{position:fixed;left:0;top:0;bottom:0;width:min(100vw,420px);flex:0 0 auto;z-index:95;box-shadow:var(--shadow);border-right:0}
+  .scrim.show{z-index:90}
+  #reader.scrollbox .page{padding:26px 20px 100px}
+  #reader.pagedbox .page{padding:20px 0 28px}
+  .bar-row{padding:6px 8px;gap:4px}
+  .bar-row .b-btn{padding:6px 6px;font-size:12.5px}
+  .drop{top:auto;right:8px;left:8px;width:auto;top:72px}
+}
+@media (max-width:400px){
+  .sz-ctl button{width:34px;height:34px}
+  .tb{font-size:13px}
+  .bar-row .b-btn{padding:6px 4px}
+}
+@media (prefers-reduced-motion:reduce){
+  .paged-inner{transition:none}
+  .para.flash{animation:none}
+}
+
+/* ===== welcome ===== */
+.welcome{max-width:640px;margin:0 auto;padding:9vh 26px 80px;font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+.w-mark{font-family:Georgia,"Times New Roman",serif;font-size:15px;color:var(--acc);letter-spacing:.06em;font-weight:700;margin-bottom:18px}
+.welcome h1{font-family:var(--ff);font-size:1.7em;line-height:1.45;margin:0 0 14px;font-weight:700;letter-spacing:.02em}
+.welcome p{font-size:14.5px;line-height:1.85;color:var(--tx2);margin:0 0 12px}
+.welcome p b{color:var(--tx)}
+.w-btns{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 26px}
+.w-note{font-size:12px!important;color:var(--tx2);opacity:.9}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div class="brand" title="Emendleaf"><span class="leaf"></span>Emendleaf</div>
+    <div id="bookTitle" class="book-title" data-i18n="未打开书籍">未打开书籍</div>
+    <nav id="nav" class="nav" aria-label="阅读辅助" data-i18n-aria="阅读辅助">
+      <button class="tb" data-act="side" data-tab="toc" data-i18n="目录">目录</button>
+      <button class="tb" data-act="side" data-tab="chars" data-i18n="人物">人物</button>
+      <button class="tb" data-act="side" data-tab="graph" data-i18n="关系">关系</button>
+      <button class="tb" data-act="side" data-tab="story" data-i18n="脉络">脉络</button>
+      <button class="tb" data-act="side" data-tab="find" data-i18n="查找">查找</button>
+      <button class="tb" data-act="side" data-tab="edit" data-i18n="修改">修改</button>
+    </nav>
+    <div class="top-right">
+      <button class="tb" data-act="shelf" data-i18n="书架">书架</button>
+      <button class="tb" data-act="import" data-i18n="导入">导入</button>
+      <button class="tb" data-act="toggleType" data-i18n="排版">排版</button>
+      <button class="tb" data-act="toggleMenu" data-i18n="更多">更多</button>
+    </div>
+  </header>
+
+  <main id="stage">
+    <aside id="side" aria-label="辅助面板" data-i18n-aria="辅助面板">
+      <div class="side-head">
+        <div class="stabs">
+          <button class="stab" data-stab="toc" data-i18n="目录">目录</button>
+          <button class="stab" data-stab="chars" data-i18n="人物">人物</button>
+          <button class="stab" data-stab="graph" data-i18n="关系">关系</button>
+          <button class="stab" data-stab="story" data-i18n="脉络">脉络</button>
+          <button class="stab" data-stab="find" data-i18n="查找">查找</button>
+          <button class="stab" data-stab="edit" data-i18n="修改">修改</button>
+        </div>
+        <button class="side-close" data-act="closeSide" title="收起面板" aria-label="收起面板" data-i18n-title="收起面板" data-i18n-aria="收起面板">×</button>
+      </div>
+      <div class="side-body">
+        <div id="pane-toc" class="pane"></div>
+        <div id="pane-chars" class="pane"></div>
+        <div id="pane-graph" class="pane">
+          <div class="g-tools">
+            <div class="seg" id="gModeSeg">
+              <button data-gmode="force" data-i18n="全图">全图</button>
+              <button data-gmode="circle" data-i18n="环形">环形</button>
+              <button data-gmode="star" data-i18n="星图">星图</button>
+              <button data-gmode="tree" data-i18n="树">树</button>
+            </div>
+            <label class="g-select"><span data-i18n="中心">中心</span><select id="gCenter"></select></label>
+          </div>
+          <div class="g-tools">
+            <label class="sw" style="margin:0"><input type="checkbox" id="gCo"> <span data-i18n="显示同场推测（虚线）">显示同场推测（虚线）</span></label>
+          </div>
+          <div id="graphBox"></div>
+          <div id="gInfo" class="g-info"></div>
+        </div>
+        <div id="pane-story" class="pane"></div>
+        <div id="pane-find" class="pane">
+          <p class="pane-note" data-i18n="在当前书里查找任意字词。点结果跳到对应段落。">在当前书里查找任意字词。点结果跳到对应段落。</p>
+          <div class="field-row">
+            <input type="search" id="findInput" placeholder="输入要找的字词，回车查找" data-i18n-ph="输入要找的字词，回车查找">
+            <button class="btn primary" data-act="runFind" data-i18n="查找">查找</button>
+          </div>
+          <div id="findRes"></div>
+        </div>
+        <div id="pane-edit" class="pane"></div>
+      </div>
+    </aside>
+    <div id="scrim" class="scrim" data-act="closeSide"></div>
+    <section id="readwrap">
+      <div id="reader" class="scrollbox"></div>
+    </section>
+  </main>
+
+  <footer id="bar">
+    <div class="bar-progress"><i id="pfill"></i></div>
+    <div class="bar-row">
+      <button class="b-btn" data-act="prevCh" data-i18n="‹ 上一章">‹ 上一章</button>
+      <span id="binfo" data-i18n="打开一本书开始阅读">打开一本书开始阅读</span>
+      <span class="pgctl">
+        <button class="b-btn" data-act="prevPg" data-i18n="‹ 上一页">‹ 上一页</button>
+        <span class="pg-info" id="pginfo">1 / 1</span>
+        <button class="b-btn" data-act="nextPg" data-i18n="下一页 ›">下一页 ›</button>
+      </span>
+      <button class="b-btn" data-act="nextCh" data-i18n="下一章 ›">下一章 ›</button>
+    </div>
+  </footer>
+</div>
+
+<div id="pop" class="pop hidden" role="dialog" aria-label="人物卡" data-i18n-aria="人物卡"></div>
+
+<div id="typePop" class="drop hidden">
+  <div class="tp-row"><label data-i18n="阅读模式">阅读模式</label>
+    <div class="seg" data-key="mode"><button data-val="scroll" data-i18n="滚动">滚动</button><button data-val="paged" data-i18n="翻页">翻页</button></div>
+  </div>
+  <div class="tp-row"><label data-i18n="翻页列数">翻页列数</label>
+    <div class="seg" data-key="cols"><button data-val="1" data-i18n="单栏">单栏</button><button data-val="2" data-i18n="双栏">双栏</button></div>
+  </div>
+  <div class="tp-row"><label data-i18n="纸张宽度">纸张宽度</label>
+    <div class="seg" data-key="width"><button data-val="620" data-i18n="窄">窄</button><button data-val="720" data-i18n="中">中</button><button data-val="840" data-i18n="宽">宽</button></div>
+  </div>
+  <div class="tp-row tp-theme-row"><label data-i18n="主题">主题</label>
+    <div class="tp-themes" id="themeBtns">
+      <button data-theme="paper" title="素纸" data-i18n-title="素纸"><i style="background:#F7F5EF"></i><span data-i18n="素纸">素纸</span></button>
+      <button data-theme="sepia" title="米黄" data-i18n-title="米黄"><i style="background:#F2E7D0"></i><span data-i18n="米黄">米黄</span></button>
+      <button data-theme="green" title="浅绿" data-i18n-title="浅绿"><i style="background:#E8EFE3"></i><span data-i18n="浅绿">浅绿</span></button>
+      <button data-theme="mist" title="雾蓝" data-i18n-title="雾蓝"><i style="background:#E2EAEF"></i><span data-i18n="雾蓝">雾蓝</span></button>
+      <button data-theme="rose" title="暖粉" data-i18n-title="暖粉"><i style="background:#F4E7E1"></i><span data-i18n="暖粉">暖粉</span></button>
+      <button data-theme="night" title="夜间" data-i18n-title="夜间"><i style="background:#1B1E22"></i><span data-i18n="夜间">夜间</span></button>
+      <button data-theme="ink" title="墨黑" data-i18n-title="墨黑"><i style="background:#0C0D10"></i><span data-i18n="墨黑">墨黑</span></button>
+      <button data-theme="dusk" title="暮蓝" data-i18n-title="暮蓝"><i style="background:#18232E"></i><span data-i18n="暮蓝">暮蓝</span></button>
+    </div>
+  </div>
+  <div class="tp-row"><label data-i18n="字体">字体</label>
+    <div class="seg" data-key="font"><button data-val="serif" data-i18n="宋体">宋体</button><button data-val="sans" data-i18n="黑体">黑体</button><button data-val="kai" data-i18n="楷体">楷体</button></div>
+  </div>
+  <div class="tp-row"><label data-i18n="字号">字号</label>
+    <div class="sz-ctl"><button data-act="szDec" aria-label="减小字号" data-i18n-aria="减小字号">−</button><span id="szVal">19</span><button data-act="szInc" aria-label="增大字号" data-i18n-aria="增大字号">+</button></div>
+  </div>
+  <div class="tp-row"><label data-i18n="行距">行距</label>
+    <div class="seg" data-key="lh"><button data-val="1.6" data-i18n="紧凑">紧凑</button><button data-val="1.85" data-i18n="适中">适中</button><button data-val="2.1" data-i18n="舒展">舒展</button></div>
+  </div>
+  <div class="tp-row"><label data-i18n="语言">语言</label>
+    <div class="seg" data-key="lang"><button data-val="zh">中文</button><button data-val="en">English</button></div>
+  </div>
+  <label class="sw"><input type="checkbox" id="optHL"> <span data-i18n="正文人名高亮，点名字看人物卡">正文人名高亮，点名字看人物卡</span></label>
+  <div class="drop-sep"></div>
+  <div class="pop-row" style="justify-content:space-between">
+    <span class="muted" style="font-size:11.5px;color:var(--tx2)" data-i18n="改动即时生效并记住">改动即时生效并记住</span>
+    <button class="btn small" data-act="resetType" data-i18n="恢复默认">恢复默认</button>
+  </div>
+</div>
+
+<div id="menuPop" class="drop hidden">
+  <button class="menu-item" data-act="doc" data-doc="help"><span class="m-ico">?</span><span data-i18n="使用说明">使用说明</span></button>
+  <button class="menu-item" data-act="doc" data-doc="faq"><span class="m-ico">…</span><span data-i18n="常见问题">常见问题</span></button>
+  <button class="menu-item" data-act="doc" data-doc="disclaimer"><span class="m-ico">§</span><span data-i18n="免责声明">免责声明</span></button>
+  <button class="menu-item" data-act="doc" data-doc="open"><span class="m-ico">©</span><span data-i18n="开源与许可">开源与许可</span></button>
+  <button class="menu-item" data-act="doc" data-doc="about"><span class="m-ico">i</span><span data-i18n="关于 Emendleaf">关于 Emendleaf</span><small data-i18n="v0.3 原型">v0.3 原型</small></button>
+  <div class="drop-sep"></div>
+  <button class="menu-item" data-act="expTxt"><span class="m-ico">↓</span><span data-i18n="导出本书 TXT">导出本书 TXT</span><small data-i18n="按当前文字">按当前文字</small></button>
+  <button class="menu-item" data-act="expEpub"><span class="m-ico">↓</span><span data-i18n="导出修订版 EPUB">导出修订版 EPUB</span><small data-i18n="EPUB 书">EPUB 书</small></button>
+  <button class="menu-item" data-act="expMd"><span class="m-ico">↓</span><span data-i18n="导出人物关系 Markdown">导出人物关系 Markdown</span><small data-i18n="人物+关系">人物+关系</small></button>
+  <button class="menu-item" data-act="expStory"><span class="m-ico">↓</span><span data-i18n="导出故事脉络 Markdown">导出故事脉络 Markdown</span><small data-i18n="分章脉络">分章脉络</small></button>
+  <button class="menu-item" data-act="expBackup"><span class="m-ico">↓</span><span data-i18n="下载原始备份">下载原始备份</span><small data-i18n="导入时的文本">导入时的文本</small></button>
+</div>
+
+<!-- The reader (including its copyright and MIT licence notice) is embedded below. -->
+<input type="file" id="file" accept=".txt,.epub,.text,text/plain,application/epub+zip" multiple hidden>
+<div id="modalMask" class="modal-mask hidden"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+window.__DEMO_BOOK__ = {"title": "雾川夜航", "author": "雾川客（示例）", "chapters": [{"title": "第一章 夜渡", "text": "雾川的夜雾总是从水面爬上来。沈继堂把渡船的缆绳在木桩上绕了三圈，抬头望了望对岸的灯火。沈继堂在雾川渡口撑了四十年船，镇上的人都叫他“老渡头”。\n“师父，今晚还开船吗？”沈昭从船篷里钻出来，手里提着一盏马灯。沈继堂是沈昭的师父，这门手艺他手把手教了沈昭十二年。\n“开。”沈继堂说，“对岸有人等着过河。”\n沈昭点点头，回头朝岸上喊：“沈晚，把缆绳解开！”沈晚是沈昭的妹妹，今年十六岁，胆子却比哥哥还大。\n“哥，我早就解开了。”沈晚笑着跳上船头，又压低声音说，“爹留下的那盏风灯，我也带上了。”\n沈昭看了妹妹一眼，没有说话。沈继堂把船篙往水里一点，渡船缓缓离开岸边，雾很快把渡口吞没了。"}, {"title": "第二章 同门", "text": "周望川是午后来的，肩上背着一只旧木箱。周望川是沈继堂的徒弟，比沈昭晚入门三年，见了沈昭总要规规矩矩叫一声师兄。\n“师兄，师父在舱里吗？”周望川问。\n“在修桨。”沈昭说，“你先坐。”沈昭是周望川的师兄，平日里话不多，却最护着这个师弟。\n周望川点点头，把木箱放在船板上。木箱里装着一摞修好的旧钟表，是他替林知夏送来的。林知夏是周望川的未婚妻，在镇口开了一间修表铺。两人说好，等周望川跑完今年最后一趟夜航，就办喜事。\n“知夏让我问你，”周望川笑着说，“今晚的灯够不够亮？”\n沈昭指了指船头的风灯：“够。”"}, {"title": "第三章 旧账", "text": "陆青崖是傍晚来到渡口的。陆青崖是沈继堂的对手，也是雾川码头上最有势力的人。镇上的人都叫陆青崖“陆半城”。\n“沈继堂，四十年了，你还不肯把渡口让出来？”陆青崖站在岸边问，声音不大，却让船上的沈晚握紧了灯笼。\n沈继堂下了船，慢慢走到陆青崖面前。沈继堂看着码头上的灯，说：“渡口是镇上的，不是我的，也不是你的。”\n“镇上的？”陆青崖笑了一声，“那咱们就看看，镇上的人最后坐谁的船。”\n陆青崖转身走了，随从跟在后面，码头上的雨棚被风吹得哗哗响。\n周望川小声问沈昭：“师兄，师父和陆青崖，到底有什么旧账？”\n沈昭摇摇头：“我只知道，二十年前，师父在这条河上救过陆青崖一次。”"}, {"title": "第四章 修表铺", "text": "第二天清早，沈晚拉着沈昭去了镇口的修表铺。铺子不大，墙上挂满了各式各样的钟，滴答声响成一片。林知夏正坐在窗边，听见门响，抬起头来。\n“小雾来了？”林知夏笑着说，“你哥也来了。”镇上的人都叫沈晚“小雾”。\n沈晚把风灯放在柜台上，小声说：“知夏姐，你帮我看看这盏灯，昨晚在船上一直闪。”\n林知夏接过风灯，仔细看了一会儿，又转头问沈昭：“昨晚陆青崖是不是去过渡口？”\n“去了。”沈昭说，“他想要渡口。”\n林知夏沉默了一会儿，说：“周望川回来之后，让他别一个人走夜路。”沈昭点点头。林知夏是周望川的未婚妻，她的话，沈昭一向听得进去。\n林知夏的哥哥早年也在雾川码头上做工，后来离开了镇子，从此再没有回来。这件事，她从来没有对周望川提起过。"}, {"title": "第五章 雾起", "text": "入夜后，雾比前一晚更浓。周望川跑完一趟短途，回到渡口时，沈继堂正坐在船头抽旱烟。\n“师父，对岸的灯塔灭了。”周望川说。\n沈继堂皱起眉。灯塔已经亮了三十年，从来没有灭过。\n“沈昭呢？”沈继堂问。\n“师兄去下游找灯船了。”周望川答道。\n沈继堂站起身，把烟斗在船舷上磕了磕，说：“把船推下水，我去看看。”\n“师父，我去。”周望川拦住他，“您在这儿等师兄。”\n“周望川，你的水性我知道。”沈继堂看着他，说，“但今晚这雾不对。”\n周望川还想再说，岸上忽然传来灯笼的光。沈晚跑过来，喘着气喊道：“师父，哥回来了，他说下游的浮标全被人挪了位置！”\n沈继堂的脸色一下子沉了下来。"}, {"title": "第六章 暗礁", "text": "沈昭回来的时候，全身都湿透了。沈昭把马灯挂在船头，对沈继堂说：“师父，下游三处浮标都被挪到了暗礁上，船要是照原路走，非撞上不可。”\n“谁干的？”周望川问。\n“不用问。”沈昭说，“除了陆青崖，雾川没人有这个本事。”\n沈继堂沉默了很久。沈继堂望着河面，说：“二十年前，也是这样一个雾夜，陆青崖的船在这里翻了。我去救他，没来得及救起他的父亲。”\n周望川和沈晚都愣住了。沈晚小声问：“所以陆青崖的绰号叫陆半城，是因为他后来一个人撑起了半个码头？”\n“是。”沈继堂说，“他恨我，恨了二十年。”\n沈昭握紧了拳头：“师父，这不怪您。”\n沈继堂摆摆手：“先别说这个。把浮标挪回去，天亮之前，不能让任何一条船经过暗礁。”"}, {"title": "第七章 回头路", "text": "四个人分了两条船。沈继堂带着沈晚走北岸，沈昭带着周望川走南岸。\n“哥，你小心。”沈晚站在船头说。\n“知道了。”沈昭应了一声，又对周望川说，“师弟，把灯放低一点，别让人看见。”\n周望川点点头，把马灯压到船舷下面。周望川是沈继堂的徒弟，撑船的本事是沈昭一手教的，沈昭是周望川的师兄，两人配合了许多年，不用多说也知道该往哪里去。\n雾里忽然传来一声口哨。周望川抬起头，看见岸边站着一个人影。\n“林知夏？”周望川愣住了，“你怎么来了？”\n林知夏提着一只医药箱，站在岸边说：“我猜你们今晚要出事。沈晚让我在码头上等消息，我实在坐不住。”\n沈昭把船靠岸，沉声说：“回去。这里不安全。”\n“我会修表，也会包扎。”林知夏说，“让我上船。”\n沈昭看了看她，没有说话，把船篙往岸边一撑，让开了船头的位置。"}, {"title": "第八章 天亮之前", "text": "浮标一共被挪了七处。每找到一处，沈昭就下水把浮标拖回原来的位置，周望川在船上拉绳，沈晚举着灯。\n等最后一处浮标归位，东边的天已经泛白了。\n“陆青崖会不会再来？”沈晚问。\n“他不会再来了。”沈昭说。\n周望川不明白：“师兄怎么知道？”\n沈昭指了指对岸。雾散了一些，渡口那边亮着一盏灯，灯光下站着一个人，正是陆青崖。\n陆青崖大声说：“沈继堂，七处浮标，我一处也没让人动真格的，只挪了半尺。我就是要看看，你今晚还救不救这条河。”\n沈继堂站在船尾，看了陆青崖很久，说：“我救。”\n陆青崖沉默了一阵，笑了一声：“四十年了，你还是这样。”\n周望川看看沈昭，又看看林知夏。林知夏轻轻舒了一口气。"}, {"title": "第九章 渡口", "text": "天亮以后，渡口照常开船。\n沈继堂把缆绳重新在木桩上绕了三圈。陆青崖站在岸边，没有上船，也没有走。\n“船钱我照付。”陆青崖说。\n“今天不收你的。”沈继堂说。\n陆青崖看了他一眼，转身走了。码头上的工人说，陆半城那天早上在渡口站了很久。\n沈昭把风灯擦干净，挂回船头。沈晚蹲在船尾，把缆绳一圈一圈收好。\n林知夏和周望川站在岸边。周望川小声说：“等这趟船回来，咱们就把事办了吧。”林知夏低下头，轻轻“嗯”了一声。\n沈继堂把船篙一点，喊了一句：“开船了——”\n沈昭应声：“来了，师父。”"}, {"title": "第十章 夜航", "text": "很多年后，雾川的人还记得那盏风灯。\n沈继堂老了，撑不动船了，就把船交给了沈昭。镇上的人都说，沈继堂这辈子最得意的，就是教出了沈昭这个徒弟。\n周望川和林知夏成了亲，在镇口把修表铺翻修了一遍，铺子里多了一张给沈晚留的桌子。沈晚后来去了省城念书，每逢假期回来，都要到渡口坐一趟夜船。\n陆青崖的绰号叫陆半城，可镇上的人说，雾川真正撑船撑了半辈子的，是沈继堂。\n某个起雾的夜里，渡船又点起了灯。沈昭站在船头，周望川在船尾收缆，风灯在雾里一晃一晃，照着河面，也照着回家的路。\n（示例文本为虚构，仅供演示。）"}]};
+</script>
+<script>
+/*!
+ * Emendleaf 0.3.0 — a light reading companion (single-file HTML, bilingual zh / en)
+ * Copyright (c) 2026 永远的兰兰 (Lanlan Eternal)
+ * Released under the MIT License. Keep this copyright notice and the licence
+ * notice in all copies or substantial portions of the Software.
+ * 本软件以 MIT 许可发布；复制、修改或再分发时请务必保留以上版权与署名声明。
+ */
+(function(){
+'use strict';
+
+/* ================= i18n ================= */
+var LANG = 'zh';
+function T(zh, en, a, b, c, d){
+  var s = (LANG === 'en' ? en : zh);
+  if (arguments.length > 2){
+    if (a !== undefined) s = s.split('{1}').join(String(a));
+    if (b !== undefined) s = s.split('{2}').join(String(b));
+    if (c !== undefined) s = s.split('{3}').join(String(c));
+    if (d !== undefined) s = s.split('{4}').join(String(d));
+  }
+  return s;
+}
+var REL_EN = {
+  '师父':'mentor','师傅':'master','徒弟':'apprentice','弟子':'disciple','老师':'teacher','学生':'student',
+  '师兄':'senior brother','师弟':'junior brother','师姐':'senior sister','师妹':'junior sister',
+  '父亲':'father','母亲':'mother','儿子':'son','女儿':'daughter','哥哥':'elder brother','姐姐':'elder sister','弟弟':'younger brother','妹妹':'younger sister',
+  '丈夫':'husband','妻子':'wife','未婚妻':'fiancée','未婚夫':'fiancé','爷爷':'grandfather','奶奶':'grandmother','孙子':'grandson','孙女':'granddaughter',
+  '外公':'maternal grandfather','外婆':'maternal grandmother','表哥':'cousin','表姐':'cousin','表弟':'cousin','表妹':'cousin',
+  '舅舅':'uncle','舅妈':'aunt','叔叔':'uncle','阿姨':'aunt','朋友':'friend','好友':'close friend','邻居':'neighbor','对手':'rival','仇人':'enemy',
+  '恩人':'benefactor','管家':'steward','主人':'master','仆人':'servant','上司':'superior','下属':'subordinate','侍卫':'guard','随从':'attendant',
+  '养父':'adoptive father','养母':'adoptive mother','养子':'adopted son','养女':'adopted daughter','同门':'fellow disciple','搭档':'partner','孙辈':'grandchild','祖辈':'grandparent'
+};
+function relLabel(r){ return LANG === 'en' ? (REL_EN[r] || r) : r; }
+function qt(t){ return LANG === 'en' ? ('“' + t + '”') : ('《' + t + '》'); }
+var STATIC_EN = {
+  '目录':'Contents','人物':'People','关系':'Relations','脉络':'Story','查找':'Find','修改':'Edit',
+  '书架':'Shelf','导入':'Import','排版':'Layout','更多':'More','未打开书籍':'No book open',
+  '阅读辅助':'Reading tools','辅助面板':'Side panel','收起面板':'Collapse panel','人物卡':'Character card','关闭':'Close',
+  '全图':'Map','环形':'Ring','星图':'Star','树':'Tree','中心':'Center','显示同场推测（虚线）':'Co-mention guesses (dashed)',
+  '在当前书里查找任意字词。点结果跳到对应段落。':'Search this book for any word. Click a result to jump to that paragraph.',
+  '输入要找的字词，回车查找':'Type a word, press Enter',
+  '‹ 上一章':'‹ Prev ch.','打开一本书开始阅读':'Open a book to start reading','‹ 上一页':'‹ Prev','下一页 ›':'Next ›','下一章 ›':'Next ch. ›',
+  '阅读模式':'Reading mode','滚动':'Scroll','翻页':'Pages','翻页列数':'Columns','单栏':'Single','双栏':'Two',
+  '纸张宽度':'Page width','窄':'Narrow','中':'Medium','宽':'Wide','主题':'Theme',
+  '素纸':'Paper','米黄':'Sepia','浅绿':'Green','雾蓝':'Mist','暖粉':'Rose','夜间':'Night','墨黑':'Ink','暮蓝':'Dusk',
+  '字体':'Font','宋体':'Song','黑体':'Sans','楷体':'Kai','字号':'Size','行距':'Line height','紧凑':'Tight','适中':'Normal','舒展':'Relaxed',
+  '减小字号':'Smaller text','增大字号':'Larger text','语言':'Language',
+  '正文人名高亮，点名字看人物卡':'Highlight names in text; click a name for its card',
+  '改动即时生效并记住':'Changes apply at once and are remembered','恢复默认':'Reset defaults',
+  '使用说明':'User guide','常见问题':'FAQ','免责声明':'Disclaimer','开源与许可':'Open source & licence','关于 Emendleaf':'About Emendleaf','v0.3 原型':'v0.3 preview',
+  '导出故事脉络 Markdown':'Export story outline (MD)','分章脉络':'chapter threads',
+  '导出本书 TXT':'Export this book as TXT','按当前文字':'current text',
+  '导出修订版 EPUB':'Export revised EPUB','EPUB 书':'EPUB books',
+  '导出人物关系 Markdown':'Export character map (MD)','人物+关系':'people + relations',
+  '下载原始备份':'Download original backup','导入时的文本':'text as imported'
+};
+function applyLang(){
+  LANG = (S.lang === 'en') ? 'en' : 'zh';
+  var h = document.documentElement;
+  h.setAttribute('lang', LANG === 'en' ? 'en' : 'zh-CN');
+  h.setAttribute('data-lang', LANG);
+  function tr(el, att, k){
+    var v = LANG === 'en' ? (STATIC_EN[k] || k) : k;
+    if (att) el.setAttribute(att, v); else el.textContent = v;
+  }
+  $$('[data-i18n]').forEach(function(el){ tr(el, '', el.getAttribute('data-i18n')); });
+  $$('[data-i18n-ph]').forEach(function(el){ tr(el, 'placeholder', el.getAttribute('data-i18n-ph')); });
+  $$('[data-i18n-title]').forEach(function(el){ tr(el, 'title', el.getAttribute('data-i18n-title')); });
+  $$('[data-i18n-aria]').forEach(function(el){ tr(el, 'aria-label', el.getAttribute('data-i18n-aria')); });
+  if (!BOOK){
+    document.title = T('Emendleaf · 轻量辅助阅读器', 'Emendleaf · a light reading companion');
+    renderWelcome();
+  } else {
+    hidePop();
+    updateTitle(); updateBar();
+    if (SIDE_OPEN) renderPane(SIDE_TAB);
+  }
+}
+
+/* ================= utils ================= */
+function $(sel, root){ return (root || document).querySelector(sel); }
+function $$(sel, root){ return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+function escHtml(s){
+  return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+var escAttr = escHtml;
+function escRe(s){ return String(s).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); }
+function byLenDesc(a,b){ return b.length - a.length; }
+function trunc(s, n){ s = String(s || ''); return s.length > n ? s.slice(0, n) + '…' : s; }
+function cloneChapters(arr){ return (arr || []).map(function(c){ return {title: c.title, text: c.text}; }); }
+function uid(p){ return (p||'b') + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function safeName(s){ return String(s || 'book').replace(/[\\/:*?"<>|\r\n]/g, '_').slice(0, 60) || 'book'; }
+function fmtDate(ts){ try{ var d = new Date(ts); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }catch(e){ return ''; } }
+function fmtTime(ts){ try{ var d = new Date(ts); return (d.getMonth()+1) + '月' + d.getDate() + '日 ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); }catch(e){ return ''; } }
+
+var toastTimer = null;
+function toast(msg, ms){
+  var el = $('#toast'); if (!el) return;
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.classList.remove('show'); }, ms || 2300);
+}
+
+/* ================= settings ================= */
+var LS_KEY = 'emendleaf_settings_v1';
+var LAST_KEY = 'emendleaf_last_v1';
+var PROG_KEY = 'emendleaf_progress_v1';
+var DEF = { theme:'paper', font:'serif', size:19, lh:1.85, width:'720', mode:'paged', cols:1, highlight:true, coShow:true, graphMode:'force', graphCenter:'', lang:'zh' };
+var S = loadSettings();
+function loadSettings(){
+  try{ var o = JSON.parse(localStorage.getItem(LS_KEY) || '{}'); var out = {}; for (var k in DEF) out[k] = (o[k] !== undefined ? o[k] : DEF[k]); return out; }
+  catch(e){ var out2 = {}; for (var k2 in DEF) out2[k2] = DEF[k2]; return out2; }
+}
+function saveSettings(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){} }
+function applySettings(){
+  var h = document.documentElement;
+  h.setAttribute('data-theme', S.theme);
+  h.setAttribute('data-font', S.font);
+  h.setAttribute('data-hl', S.highlight ? '1' : '0');
+  h.setAttribute('data-mode', S.mode);
+  h.style.setProperty('--fs', S.size + 'px');
+  h.style.setProperty('--lh', String(S.lh));
+  h.style.setProperty('--pw', S.width + 'px');
+  syncTypeUI();
+}
+function syncTypeUI(){
+  $$('#typePop .seg').forEach(function(seg){
+    var key = seg.getAttribute('data-key');
+    $$('button', seg).forEach(function(b){
+      b.classList.toggle('on', String(S[key]) === b.getAttribute('data-val'));
+      if (key === 'cols') b.disabled = (S.mode !== 'paged');
+    });
+  });
+  $$('#themeBtns button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-theme') === S.theme); });
+  var sz = $('#szVal'); if (sz) sz.textContent = String(S.size);
+  var hl = $('#optHL'); if (hl) hl.checked = !!S.highlight;
+}
+
+/* ================= IndexedDB ================= */
+var DB_NAME = 'emendleaf_db', dbp = null, MEM = {};
+function openDB(){
+  return new Promise(function(res, rej){
+    if (!window.indexedDB){ rej(new Error('no indexedDB')); return; }
+    var r;
+    try{ r = indexedDB.open(DB_NAME, 1); }catch(e){ rej(e); return; }
+    r.onupgradeneeded = function(){ var db = r.result; if (!db.objectStoreNames.contains('books')) db.createObjectStore('books', {keyPath:'id'}); };
+    r.onsuccess = function(){ dbp = r.result; res(dbp); };
+    r.onerror = function(){ rej(r.error || new Error('idb error')); };
+  });
+}
+function dbPut(rec){
+  return new Promise(function(res, rej){
+    if (!dbp){ MEM[rec.id] = rec; res(); return; }
+    try{
+      var tx = dbp.transaction('books', 'readwrite'); tx.objectStore('books').put(rec);
+      tx.oncomplete = function(){ res(); }; tx.onerror = function(){ rej(tx.error); }; tx.onabort = function(){ rej(tx.error || new Error('abort')); };
+    }catch(e){ rej(e); }
+  });
+}
+function dbGet(id){
+  return new Promise(function(res, rej){
+    if (!dbp){ res(MEM[id] || null); return; }
+    try{
+      var tx = dbp.transaction('books', 'readonly'); var rq = tx.objectStore('books').get(id);
+      rq.onsuccess = function(){ res(rq.result || null); }; rq.onerror = function(){ rej(rq.error); };
+    }catch(e){ rej(e); }
+  });
+}
+function dbAll(){
+  return new Promise(function(res, rej){
+    if (!dbp){ res(Object.keys(MEM).map(function(k){ return MEM[k]; })); return; }
+    try{
+      var tx = dbp.transaction('books', 'readonly'); var rq = tx.objectStore('books').getAll();
+      rq.onsuccess = function(){ res(rq.result || []); }; rq.onerror = function(){ rej(rq.error); };
+    }catch(e){ rej(e); }
+  });
+}
+function dbDel(id){
+  return new Promise(function(res, rej){
+    if (!dbp){ delete MEM[id]; res(); return; }
+    try{
+      var tx = dbp.transaction('books', 'readwrite'); tx.objectStore('books').delete(id);
+      tx.oncomplete = function(){ res(); }; tx.onerror = function(){ rej(tx.error); };
+    }catch(e){ rej(e); }
+  });
+}
+
+/* ================= progress ================= */
+var progTimer = null;
+function progAll(){ try{ return JSON.parse(localStorage.getItem(PROG_KEY) || '{}'); }catch(e){ return {}; } }
+function loadProgress(id){ var p = progAll(); return p[id] || null; }
+function saveProgressSoon(){ clearTimeout(progTimer); progTimer = setTimeout(saveProgressNow, 300); }
+function saveProgressNow(){
+  if (!BOOK) return;
+  try{ var p = progAll(); p[BOOK.id] = {ch: cur.ch, page: cur.page, frac: cur.frac || 0}; localStorage.setItem(PROG_KEY, JSON.stringify(p)); }catch(e){}
+}
+
+/* ================= text decode & TXT split ================= */
+function decodeText(buf){
+  var u8 = new Uint8Array(buf);
+  if (u8.length >= 3 && u8[0] === 0xEF && u8[1] === 0xBB && u8[2] === 0xBF) return new TextDecoder('utf-8').decode(u8.subarray(3));
+  if (u8.length >= 2 && u8[0] === 0xFF && u8[1] === 0xFE) return new TextDecoder('utf-16le').decode(u8.subarray(2));
+  if (u8.length >= 2 && u8[0] === 0xFE && u8[1] === 0xFF) return new TextDecoder('utf-16be').decode(u8.subarray(2));
+  var s8 = new TextDecoder('utf-8', {fatal:false}).decode(u8);
+  var bad = (s8.match(/\uFFFD/g) || []).length;
+  if (bad > 2 && bad > s8.length / 2500){
+    try{ return new TextDecoder('gb18030').decode(u8); }catch(e){}
+  }
+  return s8;
+}
+function normParas(text){
+  return String(text || '').replace(/\r\n?/g, '\n').split('\n').map(function(l){ return l.replace(/^[\s\u3000]+|[\s\u3000]+$/g, ''); }).filter(Boolean).join('\n');
+}
+var CH_RE = /^\s*(第[零〇一二三四五六七八九十百千万两\d]+[章节回卷部篇集话](?:[\s　:：·、\-—]*[^\n]{0,30})?)\s*$/;
+function splitChapters(raw, fallbackTitle){
+  raw = String(raw || '').replace(/\uFEFF/g, '').replace(/\r\n?/g, '\n');
+  var lines = raw.split('\n');
+  var chs = [], curTitle = null, buf = [];
+  function flush(){
+    var txt = normParas(buf.join('\n'));
+    if (curTitle !== null || txt) chs.push({title: curTitle || fallbackTitle || '正文', text: txt});
+    buf = [];
+  }
+  for (var i = 0; i < lines.length; i++){
+    var ln = lines[i].replace(/^[\s\u3000]+|[\s\u3000]+$/g, '');
+    if (ln && ln.length <= 36 && CH_RE.test(ln)){
+      if (curTitle !== null || normParas(buf.join('\n'))) flush();
+      curTitle = ln.replace(/\s+/g, ' ');
+    } else {
+      buf.push(lines[i]);
+    }
+  }
+  flush();
+  if (!chs.length) chs.push({title: fallbackTitle || '正文', text: ''});
+  return chs;
+}
+
+/* ================= ZIP (read / write) ================= */
+function unzip(u8){
+  return new Promise(function(resolve, reject){
+    try{
+      if (!(u8 instanceof Uint8Array)) u8 = new Uint8Array(u8);
+      var dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+      var eocd = -1;
+      for (var i = u8.length - 22; i >= Math.max(0, u8.length - 65558); i--){
+        if (dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
+      }
+      if (eocd < 0) throw new Error(T('不是有效的 EPUB / ZIP 文件', 'Not a valid EPUB / ZIP file'));
+      var count = dv.getUint16(eocd + 10, true), cdOff = dv.getUint32(eocd + 16, true);
+      if (count === 0xFFFF || cdOff === 0xFFFFFFFF) throw new Error(T('暂不支持 ZIP64 格式的 EPUB', 'ZIP64 EPUB files are not supported yet'));
+      var files = new Map(), p = cdOff, jobs = [], dec = new TextDecoder('utf-8');
+      for (var k = 0; k < count; k++){
+        if (dv.getUint32(p, true) !== 0x02014b50) throw new Error(T('ZIP 目录损坏', 'Damaged ZIP directory'));
+        var method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true);
+        var nlen = dv.getUint16(p + 28, true), elen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true);
+        var lho = dv.getUint32(p + 42, true);
+        var name = dec.decode(u8.subarray(p + 46, p + 46 + nlen));
+        p += 46 + nlen + elen + clen;
+        if (name.slice(-1) === '/') continue;
+        if (lho + 30 > u8.length || dv.getUint32(lho, true) !== 0x04034b50) throw new Error(T('ZIP 文件头损坏', 'Damaged ZIP header'));
+        var ln = dv.getUint16(lho + 26, true), le = dv.getUint16(lho + 28, true);
+        var data = u8.subarray(lho + 30 + ln + le, lho + 30 + ln + le + csize);
+        if (method === 0) files.set(name, data);
+        else if (method === 8) jobs.push({name:name, data:data});
+        else throw new Error(T('不支持的 ZIP 压缩方式（', 'Unsupported ZIP compression method (') + method + ')');
+      }
+      var chain = Promise.resolve();
+      jobs.forEach(function(j){
+        chain = chain.then(function(){
+          if (typeof DecompressionStream === 'undefined') throw new Error(T('当前浏览器不支持解压 EPUB（需要较新的 Edge / Chrome / WebView）', 'This browser cannot unpack EPUB (a recent Edge / Chrome / WebView is required)'));
+          var ds = new DecompressionStream('deflate-raw');
+          var stream = new Blob([j.data]).stream().pipeThrough(ds);
+          return new Response(stream).arrayBuffer().then(function(ab){ files.set(j.name, new Uint8Array(ab)); });
+        });
+      });
+      chain.then(function(){ resolve(files); }, reject);
+    }catch(e){ reject(e); }
+  });
+}
+var CRC_T = null;
+function crc32(u8){
+  if (!CRC_T){ CRC_T = new Uint32Array(256); for (var n = 0; n < 256; n++){ var c = n; for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); CRC_T[n] = c >>> 0; } }
+  var crc = 0xFFFFFFFF;
+  for (var i = 0; i < u8.length; i++) crc = CRC_T[(crc ^ u8[i]) & 0xFF] ^ (crc >>> 8);
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+function dosTime(d){ d = d || new Date(); return { t: ((d.getHours() & 31) << 11) | ((d.getMinutes() & 63) << 5) | ((d.getSeconds() >> 1) & 31), d: (((d.getFullYear() - 1980) & 127) << 9) | (((d.getMonth() + 1) & 15) << 5) | (d.getDate() & 31) }; }
+function makeZip(entries){
+  var enc = new TextEncoder(), parts = [], central = [], offset = 0, dt = dosTime(new Date());
+  entries.forEach(function(e){
+    var nb = enc.encode(e.name), d = e.data, crc = crc32(d);
+    var lh = new Uint8Array(30 + nb.length), v = new DataView(lh.buffer);
+    v.setUint32(0, 0x04034b50, true); v.setUint16(4, 20, true); v.setUint16(6, 0x0800, true); v.setUint16(8, 0, true);
+    v.setUint16(10, dt.t, true); v.setUint16(12, dt.d, true);
+    v.setUint32(14, crc, true); v.setUint32(18, d.length, true); v.setUint32(22, d.length, true);
+    v.setUint16(26, nb.length, true); v.setUint16(28, 0, true);
+    lh.set(nb, 30);
+    parts.push(lh, d);
+    central.push({nb: nb, crc: crc, size: d.length, off: offset});
+    offset += lh.length + d.length;
+  });
+  var cdParts = [], cdSize = 0;
+  central.forEach(function(c){
+    var ch = new Uint8Array(46 + c.nb.length), v = new DataView(ch.buffer);
+    v.setUint32(0, 0x02014b50, true); v.setUint16(4, 20, true); v.setUint16(6, 20, true); v.setUint16(8, 0x0800, true); v.setUint16(10, 0, true);
+    v.setUint16(12, dt.t, true); v.setUint16(14, dt.d, true);
+    v.setUint32(16, c.crc, true); v.setUint32(20, c.size, true); v.setUint32(24, c.size, true);
+    v.setUint16(28, c.nb.length, true); v.setUint32(42, c.off, true);
+    ch.set(c.nb, 46);
+    cdParts.push(ch); cdSize += ch.length;
+  });
+  var eocd = new Uint8Array(22), ev = new DataView(eocd.buffer);
+  ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, central.length, true); ev.setUint16(10, central.length, true);
+  ev.setUint32(12, cdSize, true); ev.setUint32(16, offset, true);
+  var all = parts.concat(cdParts, [eocd]), total = 0;
+  all.forEach(function(p){ total += p.length; });
+  var out = new Uint8Array(total), pos = 0;
+  all.forEach(function(p){ out.set(p, pos); pos += p.length; });
+  return out;
+}
+
+/* ================= EPUB parse / build ================= */
+function extractChapter(html){
+  var doc = new DOMParser().parseFromString(html, 'text/html');
+  var body = doc.body || doc.documentElement;
+  if (!body) return {heading:'', paras:[]};
+  Array.prototype.forEach.call(body.querySelectorAll('script,style,svg,noscript,rt,rp,audio,video'), function(n){ if (n.parentNode) n.parentNode.removeChild(n); });
+  Array.prototype.forEach.call(body.querySelectorAll('br'), function(n){ if (n.parentNode) n.parentNode.replaceChild(doc.createTextNode('\n'), n); });
+  function textOf(el){ return (el.textContent || '').replace(/\u00a0/g, ' ').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim(); }
+  var blocks = Array.prototype.slice.call(body.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li,blockquote,pre,div'));
+  var paras = [], heading = '';
+  var blockTag = /^(H[1-6]|P|LI|BLOCKQUOTE|PRE|DIV)$/;
+  blocks.forEach(function(el){
+    var hasBlockChild = Array.prototype.some.call(el.children, function(k){ return blockTag.test(k.tagName); });
+    if (hasBlockChild) return;
+    var t = textOf(el); if (!t) return;
+    var tag = el.tagName;
+    if (/^H[1-6]$/.test(tag) && !heading && t.length <= 40) heading = t.replace(/\s+/g, ' ');
+    t.split('\n').forEach(function(line){ line = line.trim(); if (line) paras.push(line); });
+  });
+  if (!paras.length){ textOf(body).split(/\n+/).forEach(function(l){ l = l.trim(); if (l) paras.push(l); }); }
+  return {heading: heading, paras: paras};
+}
+async function parseEpub(u8, fname){
+  var files = await unzip(u8);
+  var dec = new TextDecoder('utf-8');
+  function read(name){ var b = files.get(name); if (!b) return ''; try{ return dec.decode(b); }catch(e){ return ''; } }
+  var cont = read('META-INF/container.xml');
+  var opfPath = (cont.match(/full-path\s*=\s*["']([^"']+)["']/) || [])[1] || '';
+  if (!opfPath){ files.forEach(function(v, k){ if (!opfPath && /\.opf$/i.test(k)) opfPath = k; }); }
+  if (!opfPath) throw new Error(T('EPUB 缺少内容清单（OPF）', 'EPUB is missing its package document (OPF)'));
+  var opfDir = opfPath.indexOf('/') >= 0 ? opfPath.slice(0, opfPath.lastIndexOf('/') + 1) : '';
+  function resolvePath(href){
+    var decoded = href; try{ decoded = decodeURIComponent(href); }catch(e){}
+    var stack = opfDir.split('/').filter(Boolean), parts = decoded.split('/');
+    parts.forEach(function(p){ if (p === '..') stack.pop(); else if (p && p !== '.') stack.push(p); });
+    return stack.join('/');
+  }
+  var opfTxt = read(opfPath);
+  if (!opfTxt) throw new Error(T('EPUB 的 OPF 清单读不出来', 'Could not read the EPUB package document (OPF)'));
+  var opf = new DOMParser().parseFromString(opfTxt, 'application/xml');
+  if (opf.getElementsByTagName('parsererror').length) opf = new DOMParser().parseFromString(opfTxt, 'text/html');
+  function tags(local){
+    var out = [], a = [], b = [];
+    try{ a = Array.prototype.slice.call(opf.getElementsByTagNameNS('*', local)); }catch(e){}
+    try{ b = Array.prototype.slice.call(opf.getElementsByTagName(local)); }catch(e){}
+    a.concat(b).forEach(function(e){ if (out.indexOf(e) < 0) out.push(e); });
+    return out;
+  }
+  function txtOf(el){ return (el.textContent || '').replace(/\s+/g, ' ').trim(); }
+  var metaTitle = (tags('title')[0] && txtOf(tags('title')[0])) || '';
+  var metaAuthor = tags('creator').map(txtOf).filter(Boolean).join('、');
+  var manifest = {};
+  tags('item').forEach(function(it){
+    var id = it.getAttribute('id');
+    if (id) manifest[id] = {href: it.getAttribute('href') || '', type: it.getAttribute('media-type') || ''};
+  });
+  var spine = [];
+  tags('itemref').forEach(function(ir){
+    var m = manifest[ir.getAttribute('idref') || ''];
+    if (m && m.href && (/xhtml|html/i.test(m.type) || /\.x?html?$/i.test(m.href))) spine.push(m);
+  });
+  if (!spine.length){
+    files.forEach(function(v, k){ if (/\.x?html?$/i.test(k)) spine.push({href: k.slice(opfDir.length), type:'application/xhtml+xml'}); });
+  }
+  var chapters = [];
+  spine.forEach(function(it){
+    var path = resolvePath(it.href);
+    var html = read(path);
+    if (!html) return;
+    var r = extractChapter(html);
+    if (!r.paras.length) return;
+    var heading = r.heading || T('第 {1} 节', 'Section {1}', chapters.length + 1);
+    chapters.push({title: heading, text: r.paras.join('\n')});
+  });
+  if (!chapters.length) throw new Error(T('EPUB 里没有读到可显示的文字（可能是纯图片或特殊格式）', 'No displayable text found in this EPUB (it may be image-only or an unusual format)'));
+  var title = metaTitle || fname.replace(/\.epub$/i, '') || T('未命名', 'Untitled');
+  return {title: title, author: metaAuthor, chapters: chapters};
+}
+function buildEpub(book){
+  function xml(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  var enc = new TextEncoder();
+  var uidStr = 'urn:uuid:' + book.id + '-' + (book.modified ? 'rev' : 'orig');
+  var modified = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+  var chapFiles = [], manifestItems = [], spineItems = [];
+  (book.chapters || []).forEach(function(ch, i){
+    var id = 'ch' + (i + 1), fn = 'chap' + (i + 1) + '.xhtml';
+    var body = String(ch.text || '').split('\n').filter(Boolean).map(function(l){ return '    <p>' + xml(l) + '</p>'; }).join('\n');
+    var xhtml = '<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="zh-CN" lang="zh-CN">\n<head>\n<meta charset="utf-8"/>\n<title>' + xml(ch.title) + '</title>\n<link rel="stylesheet" type="text/css" href="style.css"/>\n</head>\n<body>\n    <h2>' + xml(ch.title) + '</h2>\n' + body + '\n</body>\n</html>\n';
+    chapFiles.push({name:'OEBPS/' + fn, data: enc.encode(xhtml)});
+    manifestItems.push('<item id="' + id + '" href="' + fn + '" media-type="application/xhtml+xml"/>');
+    spineItems.push('<itemref idref="' + id + '"/>');
+  });
+  var navItems = (book.chapters || []).map(function(ch, i){ return '      <li><a href="chap' + (i + 1) + '.xhtml">' + xml(ch.title) + '</a></li>'; }).join('\n');
+  var nav = '<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="zh-CN" lang="zh-CN">\n<head><meta charset="utf-8"/><title>目录</title></head>\n<body>\n  <nav epub:type="toc" id="toc">\n    <h1>目录</h1>\n    <ol>\n' + navItems + '\n    </ol>\n  </nav>\n</body>\n</html>\n';
+  var opf = '<?xml version="1.0" encoding="utf-8"?>\n<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" xml:lang="zh-CN">\n  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">\n    <dc:identifier id="bookid">' + xml(uidStr) + '</dc:identifier>\n    <dc:title>' + xml(book.title) + '</dc:title>\n    <dc:language>zh-CN</dc:language>\n' + (book.author ? '    <dc:creator>' + xml(book.author) + '</dc:creator>\n' : '') + '    <meta property="dcterms:modified">' + modified + '</meta>\n  </metadata>\n  <manifest>\n    <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>\n    <item id="css" href="style.css" media-type="text/css"/>\n    ' + manifestItems.join('\n    ') + '\n  </manifest>\n  <spine>\n    ' + spineItems.join('\n    ') + '\n  </spine>\n</package>\n';
+  var container = '<?xml version="1.0" encoding="utf-8"?>\n<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">\n  <rootfiles>\n    <rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/>\n  </rootfiles>\n</container>\n';
+  var css = 'body{font-family:serif;line-height:1.8;margin:5%;} h2{text-align:center;font-weight:bold;margin:1.2em 0;} p{text-indent:2em;margin:0 0 .5em;text-align:justify;}';
+  var entries = [
+    {name:'mimetype', data: enc.encode('application/epub+zip')},
+    {name:'META-INF/container.xml', data: enc.encode(container)},
+    {name:'OEBPS/content.opf', data: enc.encode(opf)},
+    {name:'OEBPS/nav.xhtml', data: enc.encode(nav)},
+    {name:'OEBPS/style.css', data: enc.encode(css)}
+  ].concat(chapFiles);
+  return makeZip(entries);
+}
+
+/* ================= character & relation analysis ================= */
+var SURNAMES = '王李张刘陈杨黄赵吴周徐孙马朱胡郭何高林罗郑梁谢宋唐许韩冯邓曹彭曾肖田董袁潘于蒋蔡余杜叶程苏魏吕丁任沈姚卢姜崔钟谭陆汪范金石廖贾夏韦付方白邹孟熊秦邱江尹薛闫段雷侯龙史陶黎贺顾毛郝龚邵万钱严覃武戴莫孔向汤常温康施文牛樊葛邢安齐易乔伍庞颜倪庄聂章鲁岳翟殷詹申欧耿关兰焦俞左柳甘祝包宁尚符舒阮柯纪梅童凌毕单季裴霍涂成苗谷盛曲翁冉骆蓝路游辛靳管柴蒙鲍华喻祁蒲房滕屈饶解牟艾尤阳时穆农司卓古吉缪简车项连芦麦褚娄窦戚岑景党宫费卜冷晏席卫米柏宗瞿桂全佟应臧闵苟邬边卞姬师和仇栾隋商刁沙荣巫寇桑郎甄丛仲虞敖巩明佘池查麻苑迟邝';
+var COMPOUND = ['欧阳','太史','端木','上官','司马','东方','独孤','南宫','万俟','闻人','夏侯','诸葛','尉迟','公羊','赫连','澹台','皇甫','宗政','濮阳','公冶','太叔','申屠','公孙','慕容','仲孙','钟离','长孙','宇文','司徒','鲜于','司空','闾丘','子车','亓官','司寇','巫马','公西','颛孙','壤驷','公良','漆雕','乐正','宰父','谷梁','拓跋','夹谷','轩辕','令狐','段干','百里','呼延','东郭','南门','羊舌','微生','公户','公玉','公仪','梁丘','公仲','公上','公门','公山','公坚','左丘','公伯','西门','公祖','第五','公乘','贯丘','公皙','南荣','东里','东宫','仲长','子书','子桑','即墨','达奚','褚师'];
+var STOP_CHARS = '的了是在和与把被就都也又还只吗呢吧啊他她它我你们这那哪着过地得个之其此么呀哦嗯嘛啦哈';
+var NAME_BLACK = {'高声':1,'低声':1,'轻声':1,'大声':1,'小声':1,'沉声':1,'冷声':1,'柔声':1,'高声':1,'白天':1,'白色':1,'黄金':1,'石头':1,'马上':1,'方才':1,'江湖':1,'林子':1,'高兴':1,'为何':1,'何时':1,'何处':1,'老人':1,'少年':1,'船夫':1,'师父':1,'师兄':1,'师弟':1,'师姐':1,'师妹':1};
+var RELS = ['师父','师傅','徒弟','弟子','老师','学生','师兄','师弟','师姐','师妹','父亲','母亲','儿子','女儿','哥哥','姐姐','弟弟','妹妹','丈夫','妻子','未婚妻','未婚夫','爷爷','奶奶','孙子','孙女','外公','外婆','表哥','表姐','表弟','表妹','舅舅','舅妈','叔叔','阿姨','朋友','好友','邻居','对手','仇人','恩人','管家','主人','仆人','上司','下属','侍卫','随从','养父','养母','养子','养女','同门','搭档','师父'];
+var INV = {'师父':'徒弟','师傅':'徒弟','徒弟':'师父','弟子':'师父','老师':'学生','学生':'老师','丈夫':'妻子','妻子':'丈夫','未婚妻':'未婚夫','未婚夫':'未婚妻','爷爷':'孙辈','奶奶':'孙辈','孙子':'祖辈','孙女':'祖辈','养父':'养子','养母':'养女','养子':'养父','养女':'养母','上司':'下属','下属':'上司','主人':'仆人','仆人':'主人'};
+var SPEECH_VERBS = ['说道','问道','答道','喊道','笑道','叫道','吼道','骂道','叹道','低声道','轻声道','沉声道','冷声道','大声道','小声道','笑着说','冷笑着说','点头','摇头','皱眉','笑了笑','笑了','看着','望着','看向','回头','转身','站起','站起身','坐下','走进','走出','走过来','走过去','开口','叹了口气','想了想','应声','回答','问','说','道','喊','答','叫','笑','叹','哭','愣','瞪','望'];
+var VERB_RE = new RegExp(SPEECH_VERBS.slice().sort(byLenDesc).map(escRe).join('|'), 'g');
+
+function validName(c){
+  if (!c || c.length < 2 || c.length > 4) return false;
+  var isComp = COMPOUND.indexOf(c.slice(0, 2)) >= 0;
+  var rest;
+  if (isComp && c.length >= 3) rest = c.slice(2);
+  else if (SURNAMES.indexOf(c.charAt(0)) >= 0) rest = c.slice(1);
+  else return false;
+  if (rest.length < 1 || rest.length > 2) return false;
+  for (var i = 0; i < c.length; i++) if (STOP_CHARS.indexOf(c.charAt(i)) >= 0) return false;
+  if (NAME_BLACK[c]) return false;
+  // avoid words ending with common verb/particle characters
+  if ('的了着过性地得'.indexOf(c.charAt(c.length - 1)) >= 0) return false;
+  if ('点摇皱笑看望转站坐走开叹想应回低轻大小冷喊说道问答叫哭愣瞪头'.indexOf(c.charAt(c.length - 1)) >= 0) return false;
+  return true;
+}
+function sentAt(text, pos){
+  var a = pos, b = pos;
+  while (a > 0 && '。！？!?\n'.indexOf(text.charAt(a - 1)) < 0) a--;
+  while (b < text.length && '。！？!?\n'.indexOf(text.charAt(b)) < 0) b++;
+  if (b < text.length && text.charAt(b) !== '\n') b++;
+  return text.slice(a, b).replace(/^[\s“”"‘’']+/, '').trim();
+}
+function analyzeBook(book){
+  var chapters = (book && book.chapters) || [];
+  var manual = (book && book.manual) || {};
+  var votes = {};
+  chapters.forEach(function(ch){
+    var text = ch.text || '';
+    VERB_RE.lastIndex = 0; var m;
+    while ((m = VERB_RE.exec(text))){
+      var idx = m.index;
+      for (var k = 2; k <= 4; k++){
+        if (idx < k) continue;
+        var cand = text.substr(idx - k, k);
+        if (validName(cand)) votes[cand] = (votes[cand] || 0) + 1;
+      }
+    }
+    var re2 = /(?:名叫|叫做|叫作)([\u4e00-\u9fa5]{2,4})/g;
+    while ((m = re2.exec(text))){ if (validName(m[1])) votes[m[1]] = (votes[m[1]] || 0) + 2; }
+  });
+  var mergedFrom = {};
+  Object.keys(manual).forEach(function(to){ (manual[to] || []).forEach(function(from){ mergedFrom[from] = to; }); });
+  var names = Object.keys(votes).filter(function(n){ return votes[n] >= 2 && !mergedFrom[n]; });
+  Object.keys(manual).forEach(function(to){ if (names.indexOf(to) < 0 && !mergedFrom[to]) names.push(to); });
+
+  var fullText = chapters.map(function(c){ return c.text || ''; }).join('\n');
+  var aliasOf = {};
+  if (names.length){
+    var NP0 = names.slice().sort(byLenDesc).map(escRe).join('|');
+    function addAlias(n, a){
+      a = String(a || '').replace(/[，。、；：！？,.;:!?\s]/g, '');
+      if (!a || a.length > 4 || a === n) return;
+      if (names.indexOf(a) >= 0 || mergedFrom[a]) return;
+      for (var i = 0; i < a.length; i++) if ('的了是在和与把被就都也又还只吗呢吧啊他她它我你们这那哪着过地得个之其么'.indexOf(a.charAt(i)) >= 0) return;
+      var arr = aliasOf[n] || (aliasOf[n] = []);
+      if (arr.indexOf(a) < 0) arr.push(a);
+    }
+    var ra = new RegExp('(' + NP0 + ')(?:的)?(?:绰号|外号|别名)(?:叫做|叫|是|为)?[“"「『]?([\\u4e00-\\u9fa5]{1,4})', 'g');
+    var m;
+    while ((m = ra.exec(fullText))) addAlias(m[1], m[2]);
+    var rb = new RegExp('(?:都|常|总|大伙|大家)(?:叫|喊|称)(' + NP0 + ')[“"「『]([^”"」』]{1,4})[”"」』]', 'g');
+    while ((m = rb.exec(fullText))) addAlias(m[1], m[2]);
+  }
+  // manual aliases and merged canonical names
+  names.forEach(function(n){ (manual[n] || []).forEach(function(f){ var arr = aliasOf[n] || (aliasOf[n] = []); if (arr.indexOf(f) < 0) arr.push(f); }); });
+
+  var aliasMap = {};
+  names.forEach(function(n){
+    aliasMap[n] = n;
+    (aliasOf[n] || []).forEach(function(a){ if (!aliasMap[a]) aliasMap[a] = n; });
+    (manual[n] || []).forEach(function(f){ if (!aliasMap[f]) aliasMap[f] = n; });
+  });
+  var tokens = Object.keys(aliasMap).sort(byLenDesc);
+  var TOK_SRC = tokens.map(escRe).join('|');
+
+  var counts = {}, first = {}, chCounts = {};
+  names.forEach(function(n){ counts[n] = 0; });
+  if (TOK_SRC){
+    chapters.forEach(function(ch, ci){
+      var text = ch.text || '', re = new RegExp(TOK_SRC, 'g'), m;
+      while ((m = re.exec(text))){
+        var id = aliasMap[m[0]];
+        if (!id) continue;
+        counts[id] = (counts[id] || 0) + 1;
+        var cmap = chCounts[id] || (chCounts[id] = {});
+        cmap[ci] = (cmap[ci] || 0) + 1;
+        if (!first[id]) first[id] = {ch: ci, quote: sentAt(text, m.index)};
+      }
+    });
+  }
+  var chars = names.filter(function(n){ return counts[n] > 0; }).map(function(n){
+    return {id: n, name: n, aliases: (aliasOf[n] || []).slice(), count: counts[n], first: first[n] || null};
+  });
+  chars.sort(function(a, b){ return b.count - a.count || ((a.first && a.first.ch || 0) - (b.first && b.first.ch || 0)); });
+  var byId = {};
+  chars.forEach(function(c){ byId[c.id] = c; });
+
+  var facts = [], factIdx = {}, co = [], coIdx = {};
+  if (names.length){
+    var NP = names.slice().sort(byLenDesc).map(escRe).join('|');
+    var RP = RELS.slice().sort(byLenDesc).map(escRe).join('|');
+    var re1s = '(' + NP + ')(?:是|乃是|正是|就是|乃|为)(' + NP + ')的(' + RP + ')';
+    var re2s = '(' + NP + ')的(' + RP + ')(?:是|叫|名叫|正是|乃是|为)(' + NP + ')';
+    chapters.forEach(function(ch, ci){
+      var text = ch.text || '';
+      var sentRe = /[^。！？!?…\n]+[。！？!?…]*/g, sm;
+      while ((sm = sentRe.exec(text))){
+        var s = sm[0], quote = s.replace(/^[\s“”"‘’']+/, '').trim();
+        if (!quote) continue;
+        var re1 = new RegExp(re1s, 'g'), m;
+        while ((m = re1.exec(s))){
+          var sub = m[1], obj = m[2], rel = m[3];
+          if (sub !== obj) addFact(sub, obj, rel, ci, quote);
+        }
+        var re2 = new RegExp(re2s, 'g');
+        while ((m = re2.exec(s))){
+          var sub2 = m[3], obj2 = m[1], rel2 = m[2];
+          if (sub2 !== obj2) addFact(sub2, obj2, rel2, ci, quote);
+        }
+        if (TOK_SRC){
+          var ids = {}, tre = new RegExp(TOK_SRC, 'g'), tm;
+          while ((tm = tre.exec(s))){ var id = aliasMap[tm[0]]; if (id) ids[id] = 1; }
+          var idl = Object.keys(ids).sort();
+          for (var i = 0; i < idl.length; i++) for (var j = i + 1; j < idl.length; j++){
+            var a = idl[i], b = idl[j], k = a + '|' + b;
+            if (!coIdx[k]){ coIdx[k] = co.length; co.push({a: a, b: b, n: 0, ch: ci, quote: quote}); }
+            co[coIdx[k]].n++;
+          }
+        }
+      }
+    });
+  }
+  function addFact(sub, obj, rel, ci, quote){
+    var key = sub + '|' + rel + '|' + obj;
+    if (!factIdx[key]){ factIdx[key] = facts.length; facts.push({sub: sub, obj: obj, rel: rel, ev: []}); }
+    var f = facts[factIdx[key]];
+    if (f.ev.length < 4 && !f.ev.some(function(x){ return x.quote === quote; })) f.ev.push({ch: ci, quote: quote});
+  }
+  co.sort(function(a, b){ return b.n - a.n; });
+  var model = {chars: chars, byId: byId, facts: facts, co: co, aliasMap: aliasMap, tokens: tokens, _src: TOK_SRC, names: names, chCounts: chCounts};
+  return model;
+}
+
+/* ================= story outline (脉络) ================= */
+function _storyNorm(s){ return String(s || '').replace(/^[\s“”"‘’'「『]+|[\s]+$/g, ''); }
+function buildStory(book, model){
+  model = model || {chars: [], facts: [], chCounts: {}, aliasMap: {}, _src: ''};
+  var chs = (book && book.chapters) || [];
+  var chars = model.chars || [];
+  var chCounts = model.chCounts || {};
+  var CUE = /(忽然|突然|原来|终于|决定|发现|其实|没想到|结果|最后|从此|后来|直到|却|但是|可是|然而|为了|必须|不能|不肯|答应|发誓|告诉|救|恨|离开|回来|找到|丢了|失踪|秘密|真相|当年|年前)/;
+  var out = {chapters: [], cast: []};
+  var factByCh = {};
+  (model.facts || []).forEach(function(f, idx){
+    var ev = f.ev && f.ev[0]; if (!ev || typeof ev.ch !== 'number') return;
+    (factByCh[ev.ch] || (factByCh[ev.ch] = [])).push({idx: idx, fact: f});
+  });
+  chs.forEach(function(ch, ci){
+    var text = ch.text || '';
+    var cList = [];
+    chars.forEach(function(c){
+      var n = (chCounts[c.id] || {})[ci] || 0;
+      if (n > 0) cList.push({id: c.id, name: c.name, n: n});
+    });
+    cList.sort(function(a, b){ return b.n - a.n; });
+    var fl = (factByCh[ci] || []).slice(0, 4);
+    var sents = [], sm, sre = /[^。！？!?…\n]+[。！？!?…]*/g;
+    while ((sm = sre.exec(text))){
+      var ss = sm[0].replace(/^[\s“”"‘’'「『]+|[\s]+$/g, '');
+      if (ss.length < 8 || ss.length > 96) continue;
+      var score = 0, nIds = 0;
+      if (model._src){
+        var ids = {}, tre = new RegExp(model._src, 'g'), tm;
+        while ((tm = tre.exec(ss))){ var tid = model.aliasMap[tm[0]]; if (tid) ids[tid] = 1; }
+        nIds = Object.keys(ids).length;
+      }
+      if (nIds) score += 2 + Math.min(2, nIds - 1);
+      if (CUE.test(ss)) score += 1;
+      if (/(?:是|乃是|正是|就是|为)[^，。]{1,8}的|的[^，。]{1,4}(?:是|叫|正是)/.test(ss)) score += 1;
+      if (!nIds && chars.length) score -= 2;
+      sents.push({q: ss, i: sm.index, score: score});
+    }
+    fl.forEach(function(x){
+      var evq = _storyNorm((x.fact.ev[0] && x.fact.ev[0].quote) || '');
+      if (!evq) return;
+      sents.forEach(function(x2){
+        var q2 = _storyNorm(x2.q);
+        if (q2 === evq || (q2.length >= 8 && evq.indexOf(q2) >= 0)) x2.score += 3;
+      });
+    });
+    var minScore = chars.length ? 3 : 1;
+    var ranked = sents.filter(function(x){ return x.score >= minScore; }).sort(function(a, b){ return b.score - a.score || a.i - b.i; });
+    if (!ranked.length){
+      var best = sents.slice().sort(function(a, b){ return b.score - a.score || a.i - b.i; })[0];
+      if (best && best.score > 0) ranked = [best];
+    }
+    var pick = ranked.slice(0, 3).sort(function(a, b){ return a.i - b.i; });
+    var seen = {}, keys = [];
+    pick.forEach(function(x){ if (!seen[x.q]){ seen[x.q] = 1; keys.push(x.q); } });
+    out.chapters.push({ci: ci, title: ch.title || ('#' + (ci + 1)), chars: cList, facts: fl, keys: keys});
+  });
+  chars.forEach(function(c){
+    var cc = chCounts[c.id] || {}, arr = [];
+    Object.keys(cc).forEach(function(k){ if (cc[k] > 0) arr.push({ci: parseInt(k, 10), n: cc[k]}); });
+    arr.sort(function(a, b){ return a.ci - b.ci; });
+    out.cast.push({id: c.id, name: c.name, count: c.count, chs: arr});
+  });
+  return out;
+}
+function buildStoryMd(book, model){
+  var st = buildStory(book, model), en = LANG === 'en', L = [];
+  if (en){
+    L.push('# Story outline — ' + book.title, '');
+    L.push('> Organised offline by Emendleaf 0.3. Assisted reading only. Chapter-by-chapter excerpts of who appears, relation clues and key lines (rule-based) — not a full summary, and clues may be missed. Please refer to the original text.', '');
+    L.push('## Who appears where', '');
+    if (!st.cast.length) L.push('(no characters recognised)');
+    st.cast.forEach(function(c){
+      L.push('- **' + c.name + '** — mentioned ' + c.count + ' time(s); chapters: ' + (c.chs.length ? c.chs.map(function(x){ return x.ci + 1; }).join(', ') : '—'));
+    });
+    L.push('', '## Chapter threads', '');
+    st.chapters.forEach(function(sc){
+      L.push('### ' + sc.title, '');
+      if (sc.chars.length) L.push('- In this chapter: ' + sc.chars.map(function(x){ return '**' + x.name + '** ×' + x.n; }).join(', '));
+      sc.facts.forEach(function(x){
+        var f = x.fact, ev = f.ev && f.ev[0];
+        L.push('- Relation clue: ' + f.sub + ' is ' + f.obj + '’s **' + relLabel(f.rel) + '**' + (ev ? ' — “' + ev.quote + '”' : ''));
+      });
+      if (sc.keys.length){ L.push('- Key lines:'); sc.keys.forEach(function(q){ L.push('  - “' + q + '”'); }); }
+      L.push('');
+    });
+    L.push('', '---', '© 永远的兰兰 (Lanlan Eternal)');
+    return L.join('\n');
+  }
+  L.push('# 《' + book.title + '》故事脉络', '');
+  L.push('> 由 Emendleaf 0.3 离线整理，仅供辅助阅读。按章摘录出场人物、关系线索与关键句（离线规则抽取）——不是完整摘要，可能有遗漏，请以原文为准。', '');
+  L.push('## 人物出场', '');
+  if (!st.cast.length) L.push('（未识别到人物）');
+  st.cast.forEach(function(c){
+    L.push('- **' + c.name + '** — 出现 ' + c.count + ' 次；出场章节：' + (c.chs.length ? c.chs.map(function(x){ return x.ci + 1; }).join('、') : '—'));
+  });
+  L.push('', '## 分章脉络', '');
+  st.chapters.forEach(function(sc){
+    L.push('### ' + sc.title, '');
+    if (sc.chars.length) L.push('- 出场：' + sc.chars.map(function(x){ return '**' + x.name + '** ×' + x.n; }).join('、'));
+    sc.facts.forEach(function(x){
+      var f = x.fact, ev = f.ev && f.ev[0];
+      L.push('- 关系线索：' + f.sub + ' 是 ' + f.obj + ' 的 **' + f.rel + '**' + (ev ? ' ——「' + ev.quote + '」' : ''));
+    });
+    if (sc.keys.length){ L.push('- 关键句：'); sc.keys.forEach(function(q){ L.push('  - “' + q + '”'); }); }
+    L.push('');
+  });
+  L.push('', '---', '© 永远的兰兰（Lanlan Eternal）');
+  return L.join('\n');
+}
+
+/* ================= book records ================= */
+var BOOK = null, MODEL = null;
+var cur = {ch: 0, page: 0, pages: 1, frac: 0, edit: null};
+var PG = {pw: 720, gap: 52, cols: 1};
+var FIND = [], GINFO = null, GCO = [], SIDE_OPEN = false, SIDE_TAB = 'toc';
+
+function makeBook(title, author, format, chapters){
+  return {id: uid('b'), title: title || T('未命名', 'Untitled'), author: author || '', format: format || 'txt', added: Date.now(), chapters: cloneChapters(chapters), orig: cloneChapters(chapters), modified: false, manual: {}, backupTs: null};
+}
+function demoRecord(){
+  var D = window.__DEMO_BOOK__ || {title: '示例书', author: '', chapters: [{title:'正文', text:'（没有示例内容）'}]};
+  var rec = makeBook(D.title, D.author || '', 'demo', D.chapters);
+  rec.id = 'demo'; rec.added = 1734000000000;
+  return rec;
+}
+async function seedDemo(){
+  var rec = demoRecord(); await dbPut(rec); return rec;
+}
+function reanalyze(){ MODEL = analyzeBook(BOOK); GINFO = null; }
+
+/* ================= reader rendering ================= */
+function paraHTML(text){
+  if (!MODEL || !MODEL._src || !S.highlight) return escHtml(text);
+  var re = new RegExp(MODEL._src, 'g'), out = '', last = 0, m;
+  while ((m = re.exec(text))){
+    if (m.index > last) out += escHtml(text.slice(last, m.index));
+    var id = MODEL.aliasMap[m[0]] || '';
+    out += '<span class="cname" data-cid="' + escAttr(id) + '">' + escHtml(m[0]) + '</span>';
+    last = m.index + m[0].length;
+    if (m[0].length === 0) re.lastIndex++;
+  }
+  if (last < text.length) out += escHtml(text.slice(last));
+  return out;
+}
+function renderWelcome(){
+  var box = $('#reader');
+  box.className = 'scrollbox';
+  box.innerHTML = '<div class="welcome">'
+    + '<div class="w-mark"><span class="leaf"></span>Emendleaf</div>'
+    + '<h1>' + T('一本会帮你看清“谁是谁”的轻量阅读器', 'A light reader that helps you keep track of who’s who') + '</h1>'
+    + '<p>' + T('导入 <b>TXT</b> 或 <b>EPUB</b>，舒适地读；正文里的人名会自动标出来，点一下就是人物卡与关系证据；「脉络」按章摘录出场人物、关系线索与关键句。支持就地改错字、查找替换、人名全书统一，修改前自动留原始备份。',
+        'Import a <b>TXT</b> or <b>EPUB</b> and read comfortably. Names in the text are marked automatically — click one for its character card and the evidence behind each relation; “Story” outlines each chapter’s cast, relation clues and key lines. Fix typos in place, find &amp; replace, unify a name across the book; the original is backed up before your first change.') + '</p>'
+    + '<div class="w-btns"><button class="btn primary" data-act="import">' + T('导入一本书', 'Import a book') + '</button><button class="btn" data-act="addDemoOpen">' + T('打开示例书《雾川夜航》', 'Open the sample book') + '</button><button class="btn" data-act="shelf">' + T('书架', 'Shelf') + '</button></div>'
+    + '<p class="w-note">' + T('v0.3 原型 · 离线运行，不联网、不注册、不收集数据 · 全部在本机处理', 'v0.3 preview · runs offline: no network requests, no sign-up, no data collection · everything stays on this device') + '</p>'
+    + '<p class="w-note w-sign"><button class="lnk" data-act="doc" data-doc="open">' + T('© 2026 永远的兰兰（Lanlan Eternal）· MIT 开源许可 · 保留署名', '© 2026 Lanlan Eternal · MIT licence · attribution kept') + '</button></p>'
+    + '</div>';
+  updateTitle(); updateBar();
+}
+function renderReader(keep){
+  if (!BOOK){ renderWelcome(); return; }
+  if (cur.ch < 0) cur.ch = 0; if (cur.ch >= BOOK.chapters.length) cur.ch = BOOK.chapters.length - 1;
+  var box = $('#reader'), ch = BOOK.chapters[cur.ch];
+  var st = box.scrollTop;
+  var paras = String(ch.text || '').split('\n');
+  var html = '<h1 class="ch-title">' + escHtml(ch.title) + '</h1>';
+  if (!ch.text || !ch.text.trim()) html += '<p class="para empty">' + T('（本章暂无文字）', '(No text in this chapter yet)') + '</p>';
+  else paras.forEach(function(p, i){ html += '<p class="para" data-p="' + i + '">' + paraHTML(p) + '</p>'; });
+  if (S.mode === 'paged'){
+    box.className = 'pagedbox';
+    box.innerHTML = '<div class="paged-inner" id="pgInner"><article class="page">' + html + '</article></div>';
+    pgReset(keep ? true : false);
+    if (!keep) cur.page = 0;
+  } else {
+    box.className = 'scrollbox';
+    box.innerHTML = '<article class="page">' + html + '</article>';
+    if (keep) box.scrollTop = st; else box.scrollTop = 0;
+  }
+  updateBar();
+}
+function pgReset(keepPage){
+  var inner = $('#pgInner'); if (!inner) return;
+  var box = $('#reader'), gap = 52;
+  var pw = parseInt(S.width, 10) || 720;
+  var avail = Math.max(260, box.clientWidth - 40);
+  pw = Math.min(pw, avail);
+  inner.style.width = pw + 'px';
+  inner.style.columnGap = gap + 'px';
+  var cols = (S.cols === 2 && pw >= 420) ? 2 : 1;
+  inner.style.columnWidth = (cols === 2 ? ((pw - gap) / 2) : pw) + 'px';
+  PG.pw = pw; PG.gap = gap; PG.cols = cols;
+  var sw = inner.scrollWidth, pages;
+  if (cols === 2){
+    var c = (pw - gap) / 2;
+    var M = Math.max(1, Math.round((sw + gap) / (c + gap)));
+    pages = Math.ceil(M / 2);
+  } else {
+    pages = Math.max(1, Math.round((sw + gap) / (pw + gap)));
+  }
+  cur.pages = Math.max(1, pages);
+  if (!keepPage) cur.page = 0;
+  if (cur.page > cur.pages - 1) cur.page = cur.pages - 1;
+  if (cur.page < 0) cur.page = 0;
+  applyPage(true);
+}
+function applyPage(instant){
+  var inner = $('#pgInner'); if (!inner) return;
+  var step = PG.pw + PG.gap;
+  if (instant){
+    inner.style.transition = 'none';
+    inner.style.transform = 'translateX(' + (-cur.page * step) + 'px)';
+    void inner.offsetWidth;
+    inner.style.transition = '';
+  } else {
+    inner.style.transform = 'translateX(' + (-cur.page * step) + 'px)';
+  }
+  inner.setAttribute('data-page', String(cur.page));
+}
+function goPage(p){
+  if (!BOOK || S.mode !== 'paged') return;
+  if (p < 0) p = 0; if (p > cur.pages - 1) p = cur.pages - 1;
+  if (p === cur.page) return;
+  cur.page = p; applyPage(false); updateBar(); saveProgressSoon();
+}
+function nextPg(){
+  if (!BOOK) return;
+  if (S.mode !== 'paged'){ nextCh(); return; }
+  if (cur.page < cur.pages - 1) goPage(cur.page + 1);
+  else if (cur.ch < BOOK.chapters.length - 1) goChapter(cur.ch + 1);
+  else toast(T('已经是最后一页了', 'Already on the last page.'));
+}
+function prevPg(){
+  if (!BOOK) return;
+  if (S.mode !== 'paged'){ prevCh(); return; }
+  if (cur.page > 0) goPage(cur.page - 1);
+  else if (cur.ch > 0){
+    goChapter(cur.ch - 1);
+    if (S.mode === 'paged'){ cur.page = cur.pages - 1; applyPage(true); updateBar(); saveProgressSoon(); }
+  }
+}
+function goChapter(i){
+  if (!BOOK) return;
+  if (i < 0 || i >= BOOK.chapters.length){ return; }
+  cancelEditSilent();
+  cur.ch = i; cur.page = 0; cur.frac = 0; hidePop();
+  renderReader(false);
+  if (S.mode === 'scroll'){ var box = $('#reader'); box.scrollTop = 0; }
+  refreshTOCActive();
+  saveProgressNow();
+}
+function nextCh(){ if (BOOK && cur.ch < BOOK.chapters.length - 1) goChapter(cur.ch + 1); else if (BOOK) toast(T('已经是最后一章了', 'Already on the last chapter.')); }
+function prevCh(){ if (BOOK && cur.ch > 0) goChapter(cur.ch - 1); }
+
+function updateTitle(){
+  var el = $('#bookTitle');
+  if (!BOOK){ el.textContent = T('未打开书籍', 'No book open'); document.title = T('Emendleaf · 轻量辅助阅读器', 'Emendleaf · a light reading companion'); return; }
+  el.textContent = qt(BOOK.title) + (BOOK.modified ? T(' · 已修改', ' · edited') : '');
+  document.title = (LANG === 'en' ? (BOOK.title + ' · ') : ('《' + BOOK.title + '》 · ')) + 'Emendleaf';
+}
+function updateBar(){
+  var pfill = $('#pfill'), binfo = $('#binfo'), pginfo = $('#pginfo');
+  var prevP = $('#bar [data-act="prevPg"]'), nextP = $('#bar [data-act="nextPg"]');
+  if (!BOOK){ binfo.textContent = T('打开一本书开始阅读', 'Open a book to start reading'); pfill.style.width = '0%'; pginfo.textContent = '1 / 1'; return; }
+  var n = BOOK.chapters.length, pct;
+  if (S.mode === 'paged'){
+    pct = ((cur.ch + (cur.page + 1) / cur.pages) / n) * 100;
+    pginfo.textContent = (cur.page + 1) + ' / ' + cur.pages;
+  } else {
+    pct = ((cur.ch + (cur.frac || 0)) / n) * 100;
+  }
+  pct = Math.max(0, Math.min(100, pct));
+  pfill.style.width = pct.toFixed(1) + '%';
+  binfo.textContent = T('第 {1} / {2} 章 · {3}%', 'Chapter {1} of {2} · {3}%', cur.ch + 1, n, Math.round(pct));
+  var bPrevCh = $('#bar [data-act="prevCh"]'), bNextCh = $('#bar [data-act="nextCh"]');
+  bPrevCh.disabled = (cur.ch === 0 && (S.mode !== 'paged' || cur.page === 0));
+  bNextCh.disabled = (cur.ch === n - 1 && (S.mode !== 'paged' || cur.page === cur.pages - 1));
+  if (prevP) prevP.disabled = (cur.ch === 0 && cur.page === 0);
+  if (nextP) nextP.disabled = (cur.ch === n - 1 && cur.page >= cur.pages - 1);
+}
+
+/* ================= reveal / jump ================= */
+function revealPara(pIdx, flash){
+  if (!BOOK) return;
+  var el = $('#reader .para[data-p="' + pIdx + '"]');
+  if (!el) return;
+  var box = $('#reader');
+  if (S.mode === 'scroll'){
+    var top = el.offsetTop - box.clientHeight / 3;
+    box.scrollTop = Math.max(0, top);
+  } else {
+    var inner = $('#pgInner');
+    if (inner){
+      var step = PG.pw + PG.gap;
+      var boxRect = box.getBoundingClientRect();
+      var r = el.getBoundingClientRect();
+      var baseLeft = boxRect.left + (box.clientWidth - PG.pw) / 2;
+      var col = Math.round((r.left - baseLeft + cur.page * step) / step);
+      if (col < 0) col = 0;
+      var pg = PG.cols === 2 ? Math.floor(col / 2) : col;
+      pg = Math.max(0, Math.min(cur.pages - 1, pg));
+      cur.page = pg; applyPage(true); updateBar(); saveProgressSoon();
+    }
+  }
+  if (flash !== false){
+    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+    setTimeout(function(){ el.classList.remove('flash'); }, 1700);
+  }
+}
+function jumpToQuote(chIdx, quote, pIdx){
+  if (!BOOK) return;
+  goChapter(chIdx);
+  var para = (typeof pIdx === 'number') ? pIdx : -1;
+  if (para < 0 && quote){
+    var q = String(quote).replace(/^[\s“”"‘’']+/, '');
+    var probe = q.slice(0, Math.min(10, q.length));
+    var lines = String(BOOK.chapters[chIdx].text || '').split('\n');
+    for (var i = 0; i < lines.length; i++){
+      if (lines[i].indexOf(q) >= 0 || (probe && lines[i].indexOf(probe) >= 0)){ para = i; break; }
+    }
+  }
+  if (para >= 0) setTimeout(function(){ revealPara(para, true); }, 30);
+}
+
+/* ================= edit helpers ================= */
+function markBackup(){
+  if (!BOOK) return;
+  if (!BOOK.orig) BOOK.orig = cloneChapters(BOOK.chapters);
+  if (!BOOK.backupTs) BOOK.backupTs = Date.now();
+}
+function saveBookRemote(){
+  if (!BOOK) return;
+  dbPut(BOOK).catch(function(e){ toast(T('保存到本机失败：{1}', 'Could not save on this device: {1}', (e && e.message ? e.message : e))); });
+}
+function afterMutation(msg){
+  if (!BOOK) return;
+  hidePop();
+  reanalyze();
+  renderReader(true);
+  updateTitle();
+  if (SIDE_OPEN){ renderPane(SIDE_TAB); }
+  refreshTOCActive();
+  saveBookRemote();
+  saveProgressNow();
+  if (msg) toast(msg);
+}
+function beginEdit(pIdx, el){
+  if (!BOOK || cur.edit !== null || !el) return;
+  cur.edit = pIdx;
+  try{ el.contentEditable = 'plaintext-only'; }catch(e){ el.contentEditable = 'true'; }
+  if (el.contentEditable !== 'plaintext-only') el.setAttribute('contenteditable', 'true');
+  el.classList.add('editing');
+  el.spellcheck = false;
+  try{
+    var range = document.createRange(); range.selectNodeContents(el); range.collapse(false);
+    var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+  }catch(e){}
+  var bar = document.createElement('div');
+  bar.className = 'editbar'; bar.id = 'editBar';
+  bar.innerHTML = '<span class="grow">' + T('正在就地修改本段（只改文字）。保存前会自动记下原始备份。', 'Editing this paragraph in place (text only). The original is backed up before your first save.') + '</span><button class="btn primary small" data-act="savePara">' + T('保存修改', 'Save') + '</button><button class="btn small" data-act="cancelPara">' + T('取消', 'Cancel') + '</button>';
+  el.parentNode.insertBefore(bar, el.nextSibling);
+}
+function cancelEditSilent(){
+  if (cur.edit === null) return;
+  cur.edit = null;
+  var bar = $('#editBar'); if (bar && bar.parentNode) bar.parentNode.removeChild(bar);
+  var p = $('#reader .para.editing');
+  if (p){ p.classList.remove('editing'); p.removeAttribute('contenteditable'); }
+}
+function cancelPara(){ if (cur.edit === null) return; cur.edit = null; hidePop(); renderReader(true); }
+function savePara(){
+  if (!BOOK || cur.edit === null) return;
+  var p = $('#reader .para.editing');
+  if (!p){ cur.edit = null; return; }
+  var txt = (p.textContent || '').replace(/\r?\n/g, ' ').replace(/[ \t]+/g, ' ').trim();
+  var pIdx = cur.edit;
+  var arr = String(BOOK.chapters[cur.ch].text || '').split('\n');
+  var old = arr[pIdx] == null ? '' : arr[pIdx];
+  if (txt === old){ cancelPara(); return; }
+  markBackup();
+  if (txt === '') arr.splice(pIdx, 1); else arr[pIdx] = txt;
+  BOOK.chapters[cur.ch].text = arr.join('\n');
+  BOOK.modified = true; cur.edit = null;
+  afterMutation(T('已保存本段修改（原始备份已保留）', 'Paragraph saved (original backup kept).'));
+}
+
+/* ================= replace / unify ================= */
+function countOcc(text, q){
+  var c = 0, i = 0; if (!q) return 0;
+  while ((i = text.indexOf(q, i)) >= 0){ c++; i += q.length; }
+  return c;
+}
+function replaceAllLiteral(text, q, r){ return text.split(q).join(r); }
+function replaceAllFlow(q, r, labelZh, labelEn){
+  if (!BOOK) return;
+  q = String(q || ''); r = String(r || '');
+  if (!q){ toast(T('请先填写要查找的内容', 'Type something to find first.')); return; }
+  if (q === r){ toast(T('查找内容和替换内容一样，不用替换', 'The search and replacement text are identical — nothing to do.')); return; }
+  var total = 0, chsHit = 0;
+  BOOK.chapters.forEach(function(ch){ var c = countOcc(ch.text || '', q); total += c; if (c) chsHit++; });
+  if (!total){ toast(T('全书没有找到「{1}」', 'Not found anywhere in this book: “{1}”', trunc(q, 18))); return; }
+  openConfirm(T('确认替换', 'Confirm replace'),
+    T('全书共 <b>{1}</b> 章里的 <b>{2}</b> 处会被替换：<br><br>「{3}」 → 「{4}」<br><br>只改本机副本，改前会自动保留导入时的原始文本作为备份。',
+      '<b>{2}</b> occurrence(s) in <b>{1}</b> chapter(s) will be replaced:<br><br>“{3}” → “{4}”<br><br>Only the copy on this device changes; the text as imported is kept as a backup first.',
+      chsHit, total, escHtml(trunc(q, 40)), escHtml(trunc(r, 40) || T('（删除）', '(delete)'))),
+    T('确认替换', 'Replace'), function(){
+      markBackup();
+      BOOK.chapters.forEach(function(ch){ ch.text = replaceAllLiteral(ch.text || '', q, r); });
+      BOOK.modified = true;
+      afterMutation(LANG === 'en' ? ((labelEn || 'Replaced') + ' ' + total + ' occurrence(s).') : ('已' + (labelZh || '替换') + ' ' + total + ' 处'));
+      if (SIDE_OPEN && SIDE_TAB === 'find' && $('#findInput') && $('#findInput').value.trim()) runFind(true);
+    });
+}
+function replaceOneFromFind(i){
+  var res = FIND[i]; if (!res || !BOOK) return;
+  var arr = String(BOOK.chapters[res.ch].text || '').split('\n');
+  var pt = arr[res.p] || '';
+  var q2 = $('#repFind') ? $('#repFind').value : res.q;
+  var r2 = $('#repWith') ? $('#repWith').value : '';
+  if (!q2 || pt.substr(res.inP, q2.length) !== q2){ toast(T('原结果已变化，请重新查找', 'The earlier result has changed — please search again.')); runFind(); return; }
+  markBackup();
+  arr[res.p] = pt.slice(0, res.inP) + r2 + pt.slice(res.inP + q2.length);
+  BOOK.chapters[res.ch].text = arr.join('\n');
+  BOOK.modified = true;
+  afterMutation(T('已替换这 1 处', 'Replaced 1 occurrence.'));
+  if ($('#findInput')) runFind(true);
+}
+
+/* ================= find ================= */
+function runFind(silent){
+  var input = $('#findInput'); if (!input) return;
+  var q = input.value;
+  FIND = [];
+  if (!BOOK){ renderFindResults(); if (!silent) toast(T('先打开一本书', 'Open a book first.')); return; }
+  q = q.trim();
+  if (!q){ renderFindResults(); return; }
+  var limitPer = 300, total = 0;
+  for (var ci = 0; ci < BOOK.chapters.length && total < 500; ci++){
+    var text = String(BOOK.chapters[ci].text || ''), idx = 0, n = 0;
+    while ((idx = text.indexOf(q, idx)) >= 0 && n < limitPer && total < 500){
+      var before = text.slice(0, idx);
+      var p = (before.match(/\n/g) || []).length;
+      var lines = text.split('\n');
+      FIND.push({ch: ci, p: p, pt: lines[p] || '', inP: idx - (before.lastIndexOf('\n') + 1), q: q});
+      idx += q.length; n++; total++;
+    }
+  }
+  renderFindResults();
+}
+function renderFindResults(){
+  var box = $('#findRes'); if (!box) return;
+  if (!BOOK){ box.innerHTML = '<div class="empty">' + T('打开一本书后可以查找。', 'Open a book to search in it.') + '</div>'; return; }
+  var q = $('#findInput') ? $('#findInput').value.trim() : '';
+  if (!q){ box.innerHTML = '<div class="empty">' + T('输入字词后点「查找」或按回车。', 'Type a word, then press Enter or click Search.') + '</div>'; return; }
+  if (!FIND.length){
+    var nf = (LANG === 'en' && q.length > 40) ? (q.slice(0, 40) + '…') : q;
+    box.innerHTML = '<div class="empty">' + T('没有找到「{1}」。', 'Nothing found for “{1}”.', escHtml(nf)) + '</div>'; return;
+  }
+  var rows = FIND.map(function(r, i){
+    var pt = r.pt;
+    var s = Math.max(0, r.inP - 18), e = Math.min(pt.length, r.inP + q.length + 26);
+    var pre = escHtml((s > 0 ? '…' : '') + pt.slice(s, r.inP));
+    var mid = '<mark>' + escHtml(pt.slice(r.inP, r.inP + q.length)) + '</mark>';
+    var post = escHtml(pt.slice(r.inP + q.length, e) + (e < pt.length ? '…' : ''));
+    var chTitle = BOOK.chapters[r.ch] ? BOOK.chapters[r.ch].title : '';
+    return '<button class="f-item" data-act="findGoRes" data-i="' + i + '"><span class="meta">' + T('第 {1} 章 · {2}', 'Ch. {1} · {2}', r.ch + 1, escHtml(chTitle)) + '</span><span class="snip">' + pre + mid + post + '</span></button>';
+  }).join('');
+  var more = FIND.length >= 500 ? T('（仅显示前 500 处）', ' (first 500 shown)') : '';
+  box.innerHTML = '<p class="pane-note" style="margin:10px 0 2px">' + T('共 {1} 处{2}，点一条跳过去。', '{1} match(es){2}. Click one to jump there.', FIND.length, more) + '</p><div class="f-res">' + rows + '</div>';
+}
+/* ================= side panes ================= */
+function renderPane(tab){
+  if (!BOOK){ return; }
+  $$('.stab').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-stab') === tab); });
+  $$('.pane').forEach(function(p){ p.classList.toggle('on', p.id === 'pane-' + tab); });
+  if (tab === 'toc') renderTOC();
+  else if (tab === 'chars') renderPeople();
+  else if (tab === 'graph') renderGraph();
+  else if (tab === 'story') renderStory();
+  else if (tab === 'find'){ renderFindResults(); setTimeout(function(){ var el = $('#findInput'); if (el) el.focus(); }, 30); }
+  else if (tab === 'edit') renderEditPane();
+}
+function openSide(tab){
+  if (!BOOK){ toast(T('先导入或打开一本书', 'Import or open a book first.')); return; }
+  if (SIDE_OPEN && SIDE_TAB === tab){ closeSide(); return; }
+  SIDE_OPEN = true; SIDE_TAB = tab;
+  $('#side').classList.add('open');
+  if (window.innerWidth <= 820) $('#scrim').classList.add('show');
+  $$('#nav .tb').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-tab') === tab); });
+  renderPane(tab);
+  hidePop(); closeDrops();
+  setTimeout(function(){ if (BOOK && S.mode === 'paged' && $('#pgInner')) pgReset(true); }, 40);
+}
+function closeSide(){
+  if (!SIDE_OPEN) return;
+  SIDE_OPEN = false;
+  $('#side').classList.remove('open');
+  $('#scrim').classList.remove('show');
+  $$('#nav .tb').forEach(function(b){ b.classList.remove('on'); });
+  hidePop();
+  if (BOOK && S.mode === 'paged' && $('#pgInner')) setTimeout(function(){ pgReset(true); }, 40);
+}
+function renderTOC(){
+  var box = $('#pane-toc'); if (!box || !BOOK) return;
+  box.innerHTML = '<p class="pane-note">' + T('共 {1} 章，点标题跳转。', '{1} chapter(s). Click a title to jump.', BOOK.chapters.length) + '</p>' + BOOK.chapters.map(function(ch, i){
+    return '<button class="toc-item' + (i === cur.ch ? ' on' : '') + '" data-act="goCh" data-i="' + i + '"><span class="toc-num">' + (i + 1) + '</span><span>' + escHtml(ch.title) + '</span></button>';
+  }).join('');
+}
+function refreshTOCActive(){
+  $$('#pane-toc .toc-item').forEach(function(b){ b.classList.toggle('on', parseInt(b.getAttribute('data-i'), 10) === cur.ch); });
+  var on = $('#pane-toc .toc-item.on'); if (on && on.scrollIntoView) { try{ on.scrollIntoView({block:'nearest'}); }catch(e){} }
+}
+function renderPeople(){
+  var box = $('#pane-chars'); if (!box) return;
+  if (!MODEL || !MODEL.chars.length){
+    box.innerHTML = '<div class="empty">' + T('还没识别到人物。<br>离线规则依据「对话 / 动作提示词前的姓名」与常见姓氏统计；篇幅太短或人名太少时可能为空。导入更多章节后再看。',
+      'No characters recognised yet.<br>The offline rule looks at names in front of speech / action cues and at common surnames; very short texts or very few names may yield nothing. Import more chapters and check again.') + '</div>';
+    return;
+  }
+  var rows = MODEL.chars.map(function(c){
+    var alias = c.aliases.length ? T('别名：{1}', 'Also known as: {1}', c.aliases.join(LANG === 'en' ? ', ' : '、')) : T('点开看人物卡与关系', 'Open for card & relations');
+    var fc = c.first && BOOK.chapters[c.first.ch] ? BOOK.chapters[c.first.ch].title : '';
+    return '<button class="p-item" data-act="charPop" data-cid="' + escAttr(c.id) + '"><span class="p-ava">' + escHtml(c.name.charAt(0)) + '</span><span class="p-main"><span class="p-name">' + escHtml(c.name) + '</span><span class="p-sub">' + escHtml(alias) + (fc ? T(' · 首见 {1}', ' · first in {1}', escHtml(fc)) : '') + '</span></span><span class="p-cnt">' + T('{1} 次', '×{1}', c.count) + '</span></button>';
+  }).join('');
+  box.innerHTML = '<p class="pane-note">' + T('共识别出 <b>{1}</b> 个人物（离线规则，可能出现误识；可在人物卡里把误拆的人合并）。数字为全书出现次数（含别名）。',
+      '<b>{1}</b> character(s) recognised (offline rule, may misread; merge split characters in their card). The number counts mentions across the book, aliases included.', MODEL.chars.length) + '</p><div class="p-list">' + rows + '</div>'
+    + '<div class="divider"></div><p class="pane-note" style="margin:0">' + T('想看谁和谁有什么牵连？到「关系」里看关系图，每条线都能点回原文句子。', 'Want to see who is tied to whom? Open “Relations” for the map — every line links back to the sentence it came from.') + '</p>';
+}
+
+/* ================= story pane ================= */
+function renderStory(){
+  var box = $('#pane-story'); if (!box || !BOOK) return;
+  if (!MODEL){ box.innerHTML = ''; return; }
+  var st = buildStory(BOOK, MODEL);
+  var nCh = BOOK.chapters.length;
+  var castHtml = st.cast.slice(0, 10).map(function(c){
+    var cc = {};
+    c.chs.forEach(function(x){ cc[x.ci] = x.n; });
+    var cells = '';
+    for (var i = 0; i < nCh; i++){
+      var n = cc[i] || 0;
+      cells += n
+        ? '<button class="sm-cell l' + (n >= 5 ? 3 : (n >= 3 ? 2 : 1)) + '" data-act="goCh" data-i="' + i + '" title="' + escAttr(T('{1} · 第 {2} 章 ×{3}', '{1} · ch. {2} ×{3}', c.name, i + 1, n)) + '">' + (i + 1) + '</button>'
+        : '<span class="sm-cell off">' + (i + 1) + '</span>';
+    }
+    return '<div class="sm-row"><button class="sm-name" data-act="charPop" data-cid="' + escAttr(c.id) + '" title="' + escAttr(c.name) + '">' + escHtml(c.name) + '</button><div class="sm-cells">' + cells + '</div></div>';
+  }).join('');
+  var chHtml = st.chapters.map(function(sc){
+    var chips = sc.chars.slice(0, 8).map(function(x){
+      return '<button class="st-chip" data-act="charPop" data-cid="' + escAttr(x.id) + '">' + escHtml(x.name) + ' <i>×' + x.n + '</i></button>';
+    }).join('');
+    var facts = sc.facts.map(function(x){
+      return '<button class="st-fact" data-act="factGo" data-i="' + x.idx + '">' + stmtHTML(x.fact, null) + '</button>';
+    }).join('');
+    var keys = sc.keys.map(function(q){
+      return '<button class="st-key" data-act="quoteGo" data-ch="' + sc.ci + '" data-q="' + escAttr(q) + '">“' + escHtml(q) + '”</button>';
+    }).join('');
+    return '<div class="story-ch">'
+      + '<button class="story-title' + (sc.ci === cur.ch ? ' on' : '') + '" data-act="goCh" data-i="' + sc.ci + '"><span class="toc-num">' + (sc.ci + 1) + '</span><span>' + escHtml(sc.title) + '</span></button>'
+      + (chips ? '<div class="st-line"><span class="st-lab">' + T('出场', 'Here') + '</span><div class="st-chips">' + chips + '</div></div>' : '')
+      + (facts ? '<div class="st-line"><span class="st-lab">' + T('关系线索', 'Clue') + '</span><div class="st-chips">' + facts + '</div></div>' : '')
+      + (keys ? '<div class="st-line st-keys"><span class="st-lab">' + T('关键句', 'Key line') + '</span><div class="st-quotes">' + keys + '</div></div>' : '')
+      + '</div>';
+  }).join('');
+  box.innerHTML = '<p class="pane-note">' + T('按章梳理「谁出场 · 关系线索 · 关键句」，由离线规则摘录，只作阅读回顾与定位，<b>不是完整摘要</b>，可能漏掉线索，请以原文为准。点标题、人物或句子可跳转。', 'Chapter by chapter: who appears, relation clues and key lines, excerpted by offline rules for review and navigation. <b>Not a full summary</b> — clues may be missed; trust the text itself. Click a title, name or line to jump.') + '</p>'
+    + (castHtml ? '<div class="sec-title">' + T('人物出场', 'Who appears where') + '</div><div class="story-cast">' + castHtml + '</div>' : '')
+    + '<div class="sec-title" style="margin-top:14px">' + T('分章脉络', 'Chapter threads') + '</div>'
+    + (chHtml || '<div class="empty">' + T('这本书还没有章节。', 'This book has no chapters yet.') + '</div>');
+}
+/* ================= relation graph ================= */
+function buildPairs(model){
+  var map = {}, list = [];
+  (model.facts || []).forEach(function(f, i){
+    var a = f.sub, b = f.obj; var k = a < b ? a + '|' + b : b + '|' + a;
+    if (!map[k]){ map[k] = {a: a, b: b, label: f.rel, facts: [i], key: k}; list.push(map[k]); }
+    else map[k].facts.push(i);
+  });
+  return list;
+}
+function pairKey(a, b){ return a < b ? a + '|' + b : b + '|' + a; }
+function layoutForce(names, pairs, W, H){
+  var cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.34, n = names.length, pos = {};
+  var MIN = 68;
+  names.forEach(function(nm, i){
+    var ang = -Math.PI / 2 + i * 2 * Math.PI / Math.max(1, n);
+    pos[nm] = {x: cx + R * Math.cos(ang), y: cy + R * Math.sin(ang) * 0.95};
+  });
+  function separate(rounds){
+    for (var k = 0; k < rounds; k++) for (var i = 0; i < n; i++) for (var j = i + 1; j < n; j++){
+      var a = pos[names[i]], b = pos[names[j]];
+      var dx = b.x - a.x, dy = b.y - a.y, d = Math.sqrt(dx * dx + dy * dy) || 0.01;
+      if (d >= MIN) continue;
+      var push = (MIN - d) * 0.5, ux = dx / d, uy = dy / d;
+      a.x -= ux * push; a.y -= uy * push; b.x += ux * push; b.y += uy * push;
+    }
+  }
+  for (var it = 0; it < 260; it++){
+    for (var i = 0; i < n; i++) for (var j = i + 1; j < n; j++){
+      var a = pos[names[i]], b = pos[names[j]];
+      var dx = a.x - b.x, dy = a.y - b.y, d2 = dx * dx + dy * dy + 0.01, d = Math.sqrt(d2);
+      var f = 6000 / d2, fx = dx / d * f, fy = dy / d * f;
+      a.x += fx; a.y += fy; b.x -= fx; b.y -= fy;
+    }
+    pairs.forEach(function(p){
+      var a = pos[p.a], b = pos[p.b]; if (!a || !b) return;
+      var dx = b.x - a.x, dy = b.y - a.y, d = Math.sqrt(dx * dx + dy * dy) + 0.001;
+      var f = (d - 122) * 0.02, fx = dx / d * f, fy = dy / d * f;
+      a.x += fx; a.y += fy; b.x -= fx; b.y -= fy;
+    });
+    separate(3);
+    names.forEach(function(nm){
+      var a = pos[nm];
+      a.x += (cx - a.x) * 0.03; a.y += (cy - a.y) * 0.03;
+      a.x = Math.max(42, Math.min(W - 42, a.x)); a.y = Math.max(40, Math.min(H - 40, a.y));
+    });
+  }
+  separate(120);
+  names.forEach(function(nm){
+    var a = pos[nm];
+    a.x = Math.max(42, Math.min(W - 42, a.x)); a.y = Math.max(40, Math.min(H - 40, a.y));
+  });
+  separate(60);
+  names.forEach(function(nm){
+    var a = pos[nm];
+    a.x = Math.max(42, Math.min(W - 42, a.x)); a.y = Math.max(40, Math.min(H - 40, a.y));
+  });
+  return pos;
+}
+function layoutCircle(names, W, H){
+  var cx = W / 2, cy = H / 2, rx = W / 2 - 64, ry = H / 2 - 58, n = names.length, pos = {};
+  names.forEach(function(nm, i){
+    var ang = -Math.PI / 2 + i * 2 * Math.PI / Math.max(1, n);
+    pos[nm] = {x: cx + rx * Math.cos(ang), y: cy + ry * Math.sin(ang)};
+  });
+  return pos;
+}
+function layoutStar(names, pairs, center, W, H){
+  var cx = W / 2, cy = H / 2, pos = {}, adj = {};
+  pairs.forEach(function(p){ (adj[p.a] = adj[p.a] || []).push(p.b); (adj[p.b] = adj[p.b] || []).push(p.a); });
+  var near = (adj[center] || []).filter(function(x){ return names.indexOf(x) >= 0; });
+  var far = names.filter(function(n){ return n !== center && near.indexOf(n) < 0; });
+  pos[center] = {x: cx, y: cy};
+  near.forEach(function(nm, i){
+    var ang = -Math.PI / 2 + i * 2 * Math.PI / Math.max(1, near.length);
+    pos[nm] = {x: cx + 108 * Math.cos(ang), y: cy + 98 * Math.sin(ang)};
+  });
+  far.forEach(function(nm, i){
+    var ang = -Math.PI / 2 + (i + 0.5) * 2 * Math.PI / Math.max(1, far.length) + 0.5;
+    var x = cx + 150 * Math.cos(ang), y = cy + 162 * Math.sin(ang);
+    pos[nm] = {x: Math.max(42, Math.min(W - 42, x)), y: Math.max(38, Math.min(H - 38, y))};
+  });
+  return pos;
+}
+function layoutTree(names, pairs, center, W, H){
+  var adj = {};
+  pairs.forEach(function(p){ (adj[p.a] = adj[p.a] || []).push(p.b); (adj[p.b] = adj[p.b] || []).push(p.a); });
+  var level = {}, order = [];
+  function bfs(root, lv){
+    var q = [root]; level[root] = lv;
+    while (q.length){
+      var x = q.shift();
+      (adj[x] || []).forEach(function(y){
+        if (names.indexOf(y) < 0 || level[y] !== undefined) return;
+        level[y] = level[x] + 1; q.push(y);
+      });
+    }
+  }
+  bfs(center, 0);
+  var maxLv = 0;
+  names.forEach(function(n){ if (level[n] !== undefined) maxLv = Math.max(maxLv, level[n]); });
+  names.forEach(function(n){ if (level[n] === undefined){ bfs(n, maxLv + 1); } });
+  var levels = {};
+  names.forEach(function(n){ (levels[level[n]] = levels[level[n]] || []).push(n); });
+  var keys = Object.keys(levels).map(Number).sort(function(a, b){ return a - b; });
+  var pos = {}, left = 44, right = W - 44, top = 48, bottom = H - 48;
+  keys.forEach(function(lv, li){
+    var row = levels[lv];
+    var y = keys.length === 1 ? H / 2 : top + (bottom - top) * li / (keys.length - 1);
+    row.forEach(function(nm, i){
+      var x = row.length === 1 ? W / 2 : left + (right - left) * i / (row.length - 1);
+      pos[nm] = {x: x, y: y};
+    });
+  });
+  return pos;
+}
+function renderGraph(){
+  var box = $('#graphBox'); if (!box) return;
+  var chars = (MODEL && MODEL.chars) || [];
+  var sel = $('#gCenter');
+  if (sel){
+    var opts = chars.map(function(c){ return '<option value="' + escAttr(c.id) + '">' + escHtml(c.name) + '</option>'; }).join('');
+    if (sel.getAttribute('data-opts') !== opts){ sel.innerHTML = opts; sel.setAttribute('data-opts', opts); }
+    var cid = S.graphCenter;
+    if (!MODEL || !MODEL.byId[cid]){ cid = chars.length ? chars[0].id : ''; S.graphCenter = cid; }
+    sel.value = cid;
+  }
+  $$('#gModeSeg button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-gmode') === S.graphMode); });
+  var coBox = $('#gCo'); if (coBox) coBox.checked = !!S.coShow;
+  if (!BOOK){ box.innerHTML = '<div class="empty" style="padding:18px">' + T('打开一本书后，这里会画出人物关系。', 'Open a book and its relations map will be drawn here.') + '</div>'; $('#gInfo').innerHTML = ''; return; }
+  if (!chars.length){
+    box.innerHTML = '<div class="empty" style="padding:18px">' + T('这本书里还没有识别到人物，暂时画不出关系图。', 'No characters recognised in this book yet, so there is no map to draw.') + '</div>';
+    $('#gInfo').innerHTML = ''; return;
+  }
+  var names = chars.map(function(c){ return c.id; });
+  var pairs = buildPairs(MODEL);
+  var center = (MODEL.byId[S.graphCenter] ? S.graphCenter : names[0]);
+  var W = 380, H = 430, pos;
+  if (S.graphMode === 'circle') pos = layoutCircle(names, W, H);
+  else if (S.graphMode === 'star') pos = layoutStar(names, pairs, center, W, H);
+  else if (S.graphMode === 'tree') pos = layoutTree(names, pairs, center, W, H);
+  else pos = layoutForce(names, pairs, W, H);
+
+  var pairSet = {};
+  pairs.forEach(function(p){ pairSet[p.key] = 1; });
+  GCO = (MODEL.co || []).filter(function(c){ return c.n >= 2 && !pairSet[pairKey(c.a, c.b)]; }).slice(0, 10);
+  var svg = '<svg id="graphSvg" viewBox="0 0 380 430" role="img" aria-label="' + escAttr(T('人物关系图', 'Relations map')) + '">';
+  var colabs = [];
+  if (S.coShow){
+    GCO.forEach(function(c, i){
+      var a = pos[c.a], b = pos[c.b]; if (!a || !b) return;
+      var g = edgeLine(a, b, 29);
+      svg += '<line class="coedge" data-gco="' + i + '" x1="' + g.x1.toFixed(1) + '" y1="' + g.y1.toFixed(1) + '" x2="' + g.x2.toFixed(1) + '" y2="' + g.y2.toFixed(1) + '"><title>' + escHtml(T('同场推测 ×{1}', 'Co-mention guess ×{1}', c.n)) + '</title></line>';
+    });
+    GCO.forEach(function(c, i){
+      var a = pos[c.a], b = pos[c.b]; if (!a || !b) return;
+      colabs.push({x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + 12, t: '×' + c.n, w: 13 * (String(c.n).length + 1) + 4});
+    });
+  }
+  var labs = [];
+  pairs.forEach(function(p, i){
+    var a = pos[p.a], b = pos[p.b]; if (!a || !b) return;
+    var g = edgeLine(a, b, 29);
+    var labT = relLabel(p.label);
+    labs.push({a: a, b: b, ux: g.ux, uy: g.uy, t: labT, w: (LANG === 'en' ? labT.length * 5.8 : labT.length * 12.2) + 8});
+    svg += '<line class="gedge" data-gedge="' + i + '" x1="' + g.x1.toFixed(1) + '" y1="' + g.y1.toFixed(1) + '" x2="' + g.x2.toFixed(1) + '" y2="' + g.y2.toFixed(1) + '"><title>' + escHtml(p.a + ' \u2192 ' + p.b + T('\uff1a', ': ') + relLabel(p.label)) + '</title></line>';
+  });
+  var nodes = [];
+  names.forEach(function(nm){ if (pos[nm]) nodes.push(pos[nm]); });
+  function hits(x, y, w, h){
+    var x0 = x - w / 2, x1 = x + w / 2, y0 = y - h / 2, y1 = y + h / 2;
+    for (var i = 0; i < nodes.length; i++){
+      var n = nodes[i];
+      if (x1 > n.x - 30 && x0 < n.x + 30 && y1 > n.y - 30 && y0 < n.y + 30) return true;
+    }
+    for (var j = 0; j < colabs.length; j++){
+      var c = colabs[j];
+      if (x1 > c.x - c.w / 2 - 3 && x0 < c.x + c.w / 2 + 3 && y1 > c.y - 11 && y0 < c.y + 11) return true;
+    }
+    return false;
+  }
+  var placed = [];
+  labs.forEach(function(L){
+    var ax = L.a.x, ay = L.a.y, dx = L.b.x - ax, dy = L.b.y - ay, hh = 16;
+    var ts = [0.4, 0.34, 0.46, 0.28, 0.52, 0.22, 0.58, 0.16, 0.64];
+    var offs = [0, 12, -12, 24, -24, 36, -36, 48, -48, 60, -60, 72, -72, 84, -84, 98, -98];
+    var best = null, bestHits = 1e9;
+    for (var oi = 0; oi < offs.length && bestHits > 0; oi++){
+      for (var ti = 0; ti < ts.length; ti++){
+        var off = offs[oi], tt = ts[ti];
+        var x = ax + dx * tt - L.uy * off, y = ay + dy * tt + L.ux * off;
+        if (x < L.w / 2 + 4 || x > W - L.w / 2 - 4 || y < 10 || y > H - 10) continue;
+        var cnt = 0;
+        if (hits(x, y, L.w + 4, hh)) cnt++;
+        for (var q = 0; q < placed.length; q++){
+          var Q = placed[q];
+          if (Math.abs(x - Q.x) < (L.w + Q.w) / 2 + 3 && Math.abs(y - Q.y) < hh) cnt++;
+        }
+        if (cnt < bestHits){ bestHits = cnt; best = {x: x, y: y}; }
+        if (cnt === 0) break;
+      }
+    }
+    if (!best){ var tx = ax + dx * 0.4, ty = ay + dy * 0.4; best = {x: Math.max(L.w / 2 + 4, Math.min(W - L.w / 2 - 4, tx)), y: Math.max(10, Math.min(H - 10, ty))}; }
+    L.x = best.x; L.y = best.y;
+    placed.push(L);
+  });
+  placed.forEach(function(l){
+    svg += '<text class="elab" x="' + l.x.toFixed(1) + '" y="' + l.y.toFixed(1) + '">' + escHtml(l.t) + '</text>';
+  });
+  colabs.forEach(function(l){
+    var lx = Math.max(l.w / 2 + 4, Math.min(W - l.w / 2 - 4, l.x));
+    var ly = Math.max(9, Math.min(H - 9, l.y));
+    svg += '<text class="colab" x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '">' + escHtml(l.t) + '</text>';
+  });
+  names.forEach(function(nm){
+    var c = pos[nm]; if (!c) return;
+    var root = (nm === center && (S.graphMode === 'star' || S.graphMode === 'tree')) ? ' root' : '';
+    var fs = nm.length >= 4 ? 12 : (nm.length === 3 ? 14 : 15.5);
+    svg += '<g class="gnode' + root + '" data-gnode="' + escAttr(nm) + '" transform="translate(' + c.x.toFixed(1) + ',' + c.y.toFixed(1) + ')"><circle r="28"/><text style="font-size:' + fs + 'px">' + escHtml(nm) + '</text></g>';
+  });
+  svg += '</svg>';
+  box.innerHTML = svg;
+  if (GINFO) showGraphInfo(GINFO.type, GINFO.key, true);
+  else setGraphHint();
+}
+function edgeLine(a, b, inset){
+  var dx = b.x - a.x, dy = b.y - a.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
+  var ux = dx / d, uy = dy / d;
+  return {x1: a.x + ux * inset, y1: a.y + uy * inset, x2: b.x - ux * inset, y2: b.y - uy * inset, ux: ux, uy: uy};
+}
+function setGraphHint(){
+  GINFO = null;
+  var info = $('#gInfo'); if (!info) return;
+  if (!BOOK || !MODEL || !MODEL.chars.length){ info.innerHTML = ''; return; }
+  info.innerHTML = T('点<b>人物</b>看卡片，点<b>实线</b>看原文依据。<br>实线＝原文「A 是 B 的某某」抽出的明确关系（线上短词是 A 对 B 的关系词）；虚线＝同场推测，只表示常出现在同一句，不等于有关系。',
+    'Click a <b>circle</b> for its card, a <b>solid line</b> for the original sentence.<br>Solid = an explicit relation taken from a sentence like “A is B’s …” (the short tag is what A is to B); dashed = co-mention guess: it only means they often share a sentence, not a relation.');
+}
+function showGraphInfo(type, key, silent){
+  var info = $('#gInfo'); if (!info || !MODEL) return;
+  GINFO = {type: type, key: key};
+  if (type === 'node'){
+    var c = MODEL.byId[key]; if (!c){ setGraphHint(); return; }
+    var fl = factsFor(key);
+    var fc = c.first && BOOK.chapters[c.first.ch] ? BOOK.chapters[c.first.ch].title : '';
+    var html = '<b>' + escHtml(c.name) + '</b>' + (c.aliases.length ? T('（{1}）', ' (aka {1})', escHtml(c.aliases.join(LANG === 'en' ? ', ' : '、'))) : '') + T(' · 出现 {1} 次', ' · mentioned ×{1}', c.count) + (fc ? T(' · 首见「{1}」', ' · first in “{1}”', escHtml(fc)) : '');
+    if (fl.length){
+      fl.slice(0, 4).forEach(function(f){
+        html += '<div class="fact">' + stmtHTML(f.fact, key) + (f.fact.ev[0] ? '<div class="quote">“' + escHtml(trunc(f.fact.ev[0].quote, 70)) + '”</div>' : '') + '</div>';
+      });
+    } else html += '<div class="fact">' + T('还没有抽到明确关系句，可看虚线推测或原文。', 'No explicit relation sentence found yet; check the dashed guesses or the original text.') + '</div>';
+    html += '<div class="pop-row"><button class="btn small" data-act="setCenter" data-cid="' + escAttr(key) + '">' + T('以 TA 为中心', 'Center on them') + '</button><button class="btn small" data-act="charPopFromGraph" data-cid="' + escAttr(key) + '">' + T('打开人物卡', 'Open card') + '</button></div>';
+    info.innerHTML = html;
+  } else if (type === 'edge'){
+    var pairs = buildPairs(MODEL), p = pairs[key]; if (!p){ setGraphHint(); return; }
+    var h = '<b>' + escHtml(p.a) + T(' 与 ', ' &amp; ') + escHtml(p.b) + '</b>' + T(' 的原文依据：', ' — evidence from the text:');
+    p.facts.forEach(function(fi){
+      var f = MODEL.facts[fi];
+      h += '<div class="fact">' + stmtHTML(f) + (f.ev[0] ? '<div class="quote">“' + escHtml(trunc(f.ev[0].quote, 80)) + '”</div>' : '') + '<button class="lnk" data-act="factGo" data-i="' + fi + '">' + T('看原文', 'Show in text') + '</button></div>';
+    });
+    info.innerHTML = h;
+  } else if (type === 'co'){
+    var c2 = GCO[key]; if (!c2){ setGraphHint(); return; }
+    var chT = BOOK.chapters[c2.ch] ? BOOK.chapters[c2.ch].title : '';
+    info.innerHTML = '<b>' + T('同场推测（不是明确关系）', 'Co-mention guess (not a relation)') + '</b><div class="fact">' + T('「{1}」与「{2}」在原文同一句中出现 <b>{3}</b> 次，例如{4}：<div class="quote">“{5}”</div>仅说明两人常被一起提到，不等于师徒、亲友等关系。</div>',
+      '“{1}” and “{2}” appear in the same sentence <b>{3}</b> time(s), e.g. {4}:<div class="quote">“{5}”</div>This only means they are mentioned together often — it does not imply mentor, family or any other relation.</div>',
+      escHtml(c2.a), escHtml(c2.b), c2.n, (chT ? '“' + escHtml(chT) + '”' : T('（本句）', '(this one)')), escHtml(trunc(c2.quote, 90)));
+  }
+}
+function stmtHTML(f, focusId){
+  var sub = escHtml(f.sub), obj = escHtml(f.obj), rel = '<b>' + escHtml(relLabel(f.rel)) + '</b>';
+  if (LANG === 'en'){
+    if (focusId && f.sub === focusId) return 'is ' + obj + '’s ' + rel;
+    if (focusId && f.obj === focusId) return sub + ' is their ' + rel;
+    return sub + ' is ' + obj + '’s ' + rel;
+  }
+  if (focusId && f.sub === focusId) return '是 ' + obj + ' 的 ' + rel;
+  if (focusId && f.obj === focusId) return sub + ' 是 TA 的 ' + rel;
+  return sub + ' 是 ' + obj + ' 的 ' + rel;
+}
+function factsFor(id){
+  var out = [];
+  (MODEL.facts || []).forEach(function(f, i){ if (f.sub === id || f.obj === id) out.push({idx: i, fact: f}); });
+  out.sort(function(a, b){ return (b.fact.ev.length) - (a.fact.ev.length); });
+  return out;
+}
+
+/* ================= edit pane ================= */
+function renderEditPane(){
+  var box = $('#pane-edit'); if (!box || !BOOK) return;
+  var list = '';
+  if (MODEL){
+    var seen = {};
+    MODEL.tokens.forEach(function(t){ if (!seen[t]){ seen[t] = 1; list += '<option value="' + escAttr(t) + '">'; } });
+  }
+  box.innerHTML = '<p class="pane-note">' + T('所有修改只作用于本机副本，不写回你的原文件；第一次修改会自动保留导入时的原始文本作备份。', 'All edits apply to the copy on this device only — your original file is never written to. The text as imported is backed up automatically before your first change.') + '</p>'
+    + '<div class="help-tip">✎ ' + T('<b>就地改错字</b>：在正文里<b>双击任意一段</b>即可直接编辑（只改文字），改完点「保存修改」，按 Esc 取消。', '<b>Fix typos in place</b>: <b>double-click any paragraph</b> in the text to edit it (text only), then click “Save”; press Esc to cancel.') + '</div>'
+    + '<div class="sec-title">' + T('查找与替换', 'Find &amp; replace') + '</div>'
+    + '<div class="field-row"><input type="text" id="repFind" placeholder="' + escAttr(T('查找内容', 'Find')) + '"></div>'
+    + '<div class="field-row"><input type="text" id="repWith" placeholder="' + escAttr(T('替换为（可留空＝删除）', 'Replace with (empty = delete)')) + '"><button class="btn primary" data-act="repAll">' + T('全部替换', 'Replace all') + '</button></div>'
+    + '<div class="sec-title" style="margin-top:16px">' + T('人名全书统一', 'Unify a name across the book') + '</div>'
+    + '<p class="pane-note" style="margin-bottom:8px">' + T('修正错字、统一异写或把称呼改为本名，全书一次性替换。', 'Fix a typo, settle a variant spelling or change a nickname to the real name everywhere at once.') + '</p>'
+    + '<div class="field-row"><input type="text" id="uniFrom" list="charList" placeholder="' + escAttr(T('原写法', 'As written now')) + '"><input type="text" id="uniTo" list="charList" placeholder="' + escAttr(T('统一为', 'Change to')) + '"></div>'
+    + '<div class="btn-row"><button class="btn primary" data-act="uniGo">' + T('全书统一', 'Unify all') + '</button><button class="btn" data-act="mergeHint">' + T('合并误拆的人物？', 'Merge a split character?') + '</button></div>'
+    + '<datalist id="charList">' + list + '</datalist>'
+    + '<div class="divider"></div>'
+    + '<div class="sec-title">' + T('备份与还原', 'Backup &amp; restore') + '</div>'
+    + '<div id="bakState" class="backup-state"></div>'
+    + '<div class="btn-row"><button class="btn small" data-act="expBackup">' + T('下载原始备份', 'Download original backup') + '</button><button class="btn small danger" data-act="restoreOrig">' + T('还原为原始文本', 'Restore original text') + '</button></div>'
+    + '<div class="divider"></div>'
+    + '<div class="sec-title">' + T('导出', 'Export') + '</div>'
+    + '<div class="btn-row"><button class="btn small" data-act="expTxt">' + T('本书 TXT', 'Book as TXT') + '</button>' + (BOOK.format === 'epub' ? '<button class="btn small" data-act="expEpub">' + T('修订版 EPUB', 'Revised EPUB') + '</button>' : '') + '<button class="btn small" data-act="expMd">' + T('人物关系 Markdown', 'Relations (Markdown)') + '</button></div>';
+  renderBakState();
+}
+function renderBakState(){
+  var el = $('#bakState'); if (!el) return;
+  if (!BOOK){ el.innerHTML = ''; return; }
+  if (BOOK.backupTs){
+    el.className = 'backup-state';
+    el.innerHTML = T('<b>已保留原始备份</b>（{1}）· 当前：{2}', '<b>Original backup kept</b> ({1}) · now: {2}', escHtml(fmtTime(BOOK.backupTs)), BOOK.modified ? T('已修改', 'edited') : T('与原始相同', 'identical to the original'));
+  } else {
+    el.className = 'backup-state warn';
+    el.innerHTML = T('<b>尚未修改</b> · 原始文本已随书保存，第一次修改时会自动记下备份时间。', '<b>No edits yet</b> · the original text is stored with the book; the backup time is recorded automatically on your first change.');
+  }
+}
+function restoreOrigFlow(){
+  if (!BOOK) return;
+  if (!BOOK.modified && JSON.stringify(BOOK.chapters) === JSON.stringify(BOOK.orig)){ toast(T('当前就是原始文本，不用还原', 'This already is the original text — nothing to restore.')); return; }
+  openConfirm(T('还原为原始文本', 'Restore the original text'),
+    T('会丢弃导入后做的所有修改，恢复成导入时的原始文本。<br><br>（原始文本本来就没有被动过，当前修改版如需保留请先用「导出」另存。）',
+      'All edits made since import will be discarded and the text as imported is restored.<br><br>(The original was never altered; if you want to keep the edited version, export it first.)'),
+    T('确认还原', 'Restore'), function(){
+      BOOK.chapters = cloneChapters(BOOK.orig);
+      BOOK.modified = false;
+      cur.edit = null;
+      afterMutation(T('已还原为原始文本', 'Restored to the original text.'));
+    });
+}
+
+/* ================= popover ================= */
+function cardHTML(id){
+  var c = MODEL && MODEL.byId[id]; if (!c) return '';
+  var fl = factsFor(id);
+  var relHtml = fl.map(function(f){
+    var ev = f.fact.ev[0] || {ch: 0, quote: ''};
+    return '<li><span class="rel-tx">' + stmtHTML(f.fact, id) + '</span>' + (ev.quote ? '<span class="quote">“' + escHtml(trunc(ev.quote, 56)) + '”</span>' : '') + '<button class="lnk" data-act="factGo" data-i="' + f.idx + '">' + T('看原文', 'Show in text') + '</button></li>';
+  }).join('');
+  var aliases = c.aliases.length ? '<div class="pop-alias">' + c.aliases.map(function(a){ return '<span class="chip">' + escHtml(a) + '</span>'; }).join('') + '</div>' : '';
+  var chc = (MODEL.chCounts && MODEL.chCounts[id]) || {};
+  var nCh = (BOOK && BOOK.chapters) ? BOOK.chapters.length : 0;
+  var cells = '';
+  for (var ci = 0; ci < nCh; ci++){
+    var nn = chc[ci] || 0;
+    cells += nn
+      ? '<button class="sm-cell l' + (nn >= 5 ? 3 : (nn >= 3 ? 2 : 1)) + '" data-act="goCh" data-i="' + ci + '" title="' + escAttr(T('第 {1} 章 ×{2}', 'Ch. {1} ×{2}', ci + 1, nn)) + '">' + (ci + 1) + '</button>'
+      : '<span class="sm-cell off">' + (ci + 1) + '</span>';
+  }
+  var chLine = nCh ? '<div class="pop-sec">' + T('出场章节', 'APPEARS IN CHAPTERS') + '</div><div class="sm-cells pop-cells">' + cells + '</div>' : '';
+  var fc = c.first && BOOK.chapters[c.first.ch] ? BOOK.chapters[c.first.ch].title : '';
+  var others = MODEL.chars.filter(function(x){ return x.id !== id; });
+  var opts = others.map(function(x){ return '<option value="' + escAttr(x.id) + '">' + escHtml(x.name) + '</option>'; }).join('');
+  return '<div class="pop-head"><div><div class="pop-name">' + escHtml(c.name) + '</div><div class="pop-sub">' + T('出现 {1} 次', 'Mentioned ×{1}', c.count) + (fc ? T(' · 首见「{1}」', ' · first in “{1}”', escHtml(fc)) : '') + '</div></div><button class="pop-x" data-act="closePop" aria-label="' + escAttr(T('关闭', 'Close')) + '">×</button></div>'
+    + aliases
+    + chLine
+    + '<div class="pop-sec">' + T('人物关系（原文依据）', 'RELATIONS (WITH EVIDENCE)') + '</div>'
+    + (relHtml ? '<ul class="rel-list">' + relHtml + '</ul>' : '<div class="pane-note" style="margin:0">' + T('暂未从原文抽到明确关系句。到「关系」里可看同场推测。', 'No explicit relation sentence extracted yet. Open “Relations” for co-mention guesses.') + '</div>')
+    + '<div class="pop-sec">' + T('操作', 'ACTIONS') + '</div>'
+    + '<div class="pop-row"><button class="btn small" data-act="centerGo" data-cid="' + escAttr(id) + '">' + T('关系图居中', 'Center in map') + '</button><button class="btn small" data-act="findGo" data-cid="' + escAttr(id) + '">' + T('查找此人', 'Find this name') + '</button></div>'
+    + (others.length ? '<div class="pop-row"><select id="mergeSel" title="' + escAttr(T('选择要并入的人物', 'Choose the character to merge into')) + '">' + opts + '</select><button class="btn small" data-act="mergeGo" data-cid="' + escAttr(id) + '">' + T('把 TA 并入所选人物', 'Merge into selected') + '</button></div><p class="pane-note" style="margin:5px 0 0;font-size:11.5px">' + T('若同一个人被误拆成两条，可在这里合并（保留所选人物的本名）。', 'If one person was split into two entries, merge them here (the selected name is kept).') + '</p>' : '');
+}
+function showCharPop(id, rect){
+  if (!MODEL || !MODEL.byId[id]) return;
+  var pop = $('#pop');
+  pop.setAttribute('data-cid', id);
+  pop.innerHTML = cardHTML(id);
+  pop.classList.remove('hidden');
+  var w = pop.offsetWidth, h = pop.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
+  var left = rect ? rect.left + rect.width / 2 - w / 2 : vw / 2 - w / 2;
+  var top = rect ? rect.bottom + 10 : 80;
+  if (top + h > vh - 10){ top = rect ? rect.top - h - 10 : Math.max(10, vh - h - 10); }
+  top = Math.max(10, Math.min(top, vh - h - 10));
+  left = Math.max(8, Math.min(left, vw - w - 8));
+  pop.style.left = left + 'px'; pop.style.top = top + 'px';
+}
+function hidePop(){ var pop = $('#pop'); if (pop) pop.classList.add('hidden'); }
+
+/* ================= export helpers ================= */
+function downloadBlob(name, blob){
+  var a = document.createElement('a');
+  var url = URL.createObjectURL(blob);
+  a.href = url; a.download = name; a.style.display = 'none';
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ try{ URL.revokeObjectURL(url); }catch(e){} if (a.parentNode) a.parentNode.removeChild(a); }, 1600);
+}
+function downloadBytes(name, bytes, mime){ downloadBlob(name, new Blob([bytes], {type: mime || 'application/octet-stream'})); }
+function downloadText(name, text, mime){ downloadBytes(name, new TextEncoder().encode('\uFEFF' + text), mime || 'text/plain;charset=utf-8'); }
+function buildTxt(book, useOrig){
+  var chs = (useOrig ? book.orig : book.chapters) || [];
+  return chs.map(function(ch){
+    var body = String(ch.text || '').split('\n').filter(Boolean).join('\r\n\r\n');
+    return (ch.title ? ch.title + '\r\n\r\n' : '') + body + '\r\n';
+  }).join('\r\n\r\n');
+}
+function buildCharactersMd(book, model){
+  var L = [], en = LANG === 'en';
+  if (en){
+    L.push('# Characters & relations — ' + book.title, '');
+    L.push('> Organised offline by Emendleaf 0.3. Assisted reading only. Rule-based extraction can be wrong; please refer to the original text.', '');
+    L.push('## Characters (' + model.chars.length + ')', '');
+    model.chars.forEach(function(c){
+      var fc = c.first && book.chapters[c.first.ch] ? ', first in “' + book.chapters[c.first.ch].title + '”' : '';
+      L.push('- **' + c.name + '**' + (c.aliases.length ? ' (aka ' + c.aliases.join(', ') + ')' : '') + ' — mentioned ' + c.count + ' time(s)' + fc);
+    });
+    L.push('', '## Explicit relations (with evidence)', '');
+    if (!model.facts.length) L.push('(no explicit relation sentence extracted)');
+    model.facts.forEach(function(f){
+      var ev = f.ev[0];
+      var chT = ev && book.chapters[ev.ch] ? book.chapters[ev.ch].title : '';
+      L.push('- ' + f.sub + ' is ' + f.obj + '’s **' + relLabel(f.rel) + '**' + (ev ? ' — “' + ev.quote + '”' + (chT ? ' (' + chT + ')' : '') : ''));
+    });
+    L.push('', '## Co-mention guesses (not relations)', '');
+    var pairSetE = {};
+    model.facts.forEach(function(f){ pairSetE[pairKey(f.sub, f.obj)] = 1; });
+    var cosE = model.co.filter(function(c){ return c.n >= 2 && !pairSetE[pairKey(c.a, c.b)]; }).slice(0, 20);
+    if (!cosE.length) L.push('(none)');
+    cosE.forEach(function(c){
+      L.push('- ' + c.a + ' ↔ ' + c.b + ': in the same sentence ' + c.n + ' time(s) (e.g. “' + trunc(c.quote, 48) + '”)');
+    });
+    L.push('', '---', 'Rule note: explicit relations only come from sentences shaped like “A is B’s …” or “A’s … is B”; co-mention only means appearing in nearby text together — it is a guess.');
+    L.push('', '© 永远的兰兰 (Lanlan Eternal)');
+    return L.join('\n');
+  }
+  L.push('# 《' + book.title + '》人物与关系', '');
+  L.push('> 由 Emendleaf 0.3 离线整理，仅供辅助阅读。规则抽取可能有误，请以原文为准。', '');
+  L.push('## 人物（' + model.chars.length + '）', '');
+  model.chars.forEach(function(c){
+    var fc = c.first && book.chapters[c.first.ch] ? '，首见「' + book.chapters[c.first.ch].title + '」' : '';
+    L.push('- **' + c.name + '**' + (c.aliases.length ? '（别名：' + c.aliases.join('、') + '）' : '') + ' — 出现 ' + c.count + ' 次' + fc);
+  });
+  L.push('', '## 明确关系（有原文依据）', '');
+  if (!model.facts.length) L.push('（未抽取到明确关系句）');
+  model.facts.forEach(function(f){
+    var ev = f.ev[0];
+    var chT = ev && book.chapters[ev.ch] ? book.chapters[ev.ch].title : '';
+    L.push('- ' + f.sub + ' 是 ' + f.obj + ' 的 **' + f.rel + '**' + (ev ? ' —「' + ev.quote + '」' + (chT ? '（' + chT + '）' : '') : ''));
+  });
+  L.push('', '## 同场推测（不是明确关系）', '');
+  var pairSet = {};
+  model.facts.forEach(function(f){ pairSet[pairKey(f.sub, f.obj)] = 1; });
+  var cos = model.co.filter(function(c){ return c.n >= 2 && !pairSet[pairKey(c.a, c.b)]; }).slice(0, 20);
+  if (!cos.length) L.push('（暂无）');
+  cos.forEach(function(c){
+    L.push('- ' + c.a + ' ↔ ' + c.b + '：同一句出现 ' + c.n + ' 次（例：「' + trunc(c.quote, 48) + '」）');
+  });
+  L.push('', '---', '规则说明：明确关系只取「A 是 B 的某某」「A 的某某是 B」句式；同场只表示常在相邻文字中出现，属于推测。');
+  L.push('', '© 永远的兰兰（Lanlan Eternal）');
+  return L.join('\n');
+}
+function doExport(kind){
+  if (!BOOK){ toast(T('先打开一本书', 'Open a book first.')); return; }
+  closeDrops();
+  if (kind === 'txt'){
+    downloadText(safeName(BOOK.title) + (BOOK.modified ? T('-修订版', '-revised') : '') + '.txt', buildTxt(BOOK, false));
+    toast(T('已导出 TXT（UTF-8）', 'Exported as TXT (UTF-8).'));
+  } else if (kind === 'epub'){
+    if (BOOK.format !== 'epub'){ toast(T('这不是 EPUB 书；TXT 书请导出 TXT', 'This is not an EPUB book; export it as TXT instead.')); return; }
+    downloadBytes(safeName(BOOK.title) + T('-修订版.epub', '-revised.epub'), buildEpub(BOOK), 'application/epub+zip');
+    toast(T('已导出修订版 EPUB（按当前文字重新排版）', 'Exported the revised EPUB (re-typeset from the current text).'));
+  } else if (kind === 'md'){
+    if (!MODEL || !MODEL.chars.length){ toast(T('这本书还没有识别到人物', 'No characters recognised in this book yet.')); return; }
+    downloadText(safeName(BOOK.title) + T('-人物关系.md', '-characters.md'), buildCharactersMd(BOOK, MODEL), 'text/markdown;charset=utf-8');
+    toast(T('已导出人物关系 Markdown', 'Exported the character map as Markdown.'));
+  } else if (kind === 'story'){
+    if (!BOOK.chapters.length){ toast(T('这本书还没有章节', 'This book has no chapters yet.')); return; }
+    downloadText(safeName(BOOK.title) + T('-故事脉络.md', '-story-outline.md'), buildStoryMd(BOOK, MODEL), 'text/markdown;charset=utf-8');
+    toast(T('已导出故事脉络 Markdown（规则摘录）', 'Exported the story outline as Markdown (rule-based excerpts).'));
+  } else if (kind === 'backup'){
+    var orig = BOOK.orig || BOOK.chapters;
+    downloadText(safeName(BOOK.title) + T('-原始备份.txt', '-original-backup.txt'), buildTxt({title: BOOK.title, chapters: orig}, false));
+    toast(T('已下载原始备份', 'Original backup downloaded.'));
+  }
+}
+
+/* ================= modal / docs ================= */
+var MODAL_CB = null;
+function openModal(title, bodyHTML, opts){
+  opts = opts || {};
+  var mask = $('#modalMask');
+  mask.innerHTML = '<div class="modal' + (opts.small ? ' small' : '') + '" role="dialog" aria-modal="true"><div class="modal-head"><h2 class="modal-title">' + escHtml(title) + '</h2><button class="modal-x" data-act="closeModal" aria-label="' + escAttr(T('关闭', 'Close')) + '">×</button></div><div class="modal-body">' + bodyHTML + '</div></div>';
+  mask.classList.remove('hidden');
+  hidePop(); closeDrops();
+}
+function closeModal(){ var mask = $('#modalMask'); if (!mask) return; mask.classList.add('hidden'); mask.innerHTML = ''; MODAL_CB = null; }
+function openConfirm(title, msg, okLabel, cb){
+  MODAL_CB = cb;
+  openModal(title, '<p>' + msg + '</p><div class="modal-foot"><button class="btn" data-act="closeModal">' + T('取消', 'Cancel') + '</button><button class="btn primary" data-act="confirmOK">' + escHtml(okLabel || T('确认', 'Confirm')) + '</button></div>', {small: true});
+}
+var MIT_LIC_TXT = 'MIT License\n\nCopyright (c) 2026 Lanlan Eternal\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the "Software"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.';
+var DOCS = {
+  help: { title: ['使用说明', 'User guide'], html: [
+    '<p class="muted">Emendleaf 0.3 · 轻量辅助阅读器 · 单文件 HTML / Windows 桌面版</p>'
+    + '<h3>三步上手</h3><ol>'
+    + '<li><b>导入</b>：点顶栏「导入」选 TXT 或 EPUB（也可以把文件直接拖进窗口）；已有的书在「书架」里。</li>'
+    + '<li><b>阅读</b>：默认翻页，点底栏「上一页 / 下一页」，或按 <span class="kbd">←</span> <span class="kbd">→</span>（滚动模式用方向键切章，<span class="kbd">PageUp</span> <span class="kbd">PageDown</span> 翻动）。「排版」里可改滚动/翻页、单双栏、字号、行距、字体、主题（浅色、深色与多种护眼底色）、纸张宽度，以及界面语言（中文 / English）。</li>'
+    + '<li><b>辅助阅读</b>：正文人名会自动标出，<b>点名字</b>弹出人物卡；顶栏「人物」看名单，「关系」看关系图——实线是原文明确关系，点线看原文句子；虚线是同场推测；「脉络」按章列出出场人物、关系线索与关键句（离线规则摘录，点一句跳回原文）。「查找」「修改」在同一个侧栏里。</li>'
+    + '</ol>'
+    + '<h3>改错字与修订</h3><ul>'
+    + '<li>正文里<b>双击任意一段</b>即可就地改字（只改文字），点「保存修改」；Esc 取消。</li>'
+    + '<li>「修改」面板：查找替换、人名全书统一、下载原始备份、一键还原原始文本。</li>'
+    + '<li>「更多」里可导出 TXT、修订版 EPUB、人物关系 Markdown、故事脉络 Markdown、原始备份。</li>'
+    + '</ul>'
+    + '<h3>快捷键</h3><ul>'
+    + '<li>翻页模式：<span class="kbd">←</span> <span class="kbd">→</span> <span class="kbd">PageUp</span> <span class="kbd">PageDown</span> <span class="kbd">空格</span> 翻页；滚动模式：<span class="kbd">←</span> <span class="kbd">→</span> 切换上下章。</li>'
+    + '<li>Esc：关闭弹窗 / 人物卡 / 侧栏，取消正在进行的就地编辑。</li>'
+    + '</ul>'
+    + '<h3>数据与隐私</h3>'
+    + '<p>所有文字、分析、修改都在本机完成，<b>本版不发起任何网络请求</b>；不注册、不登录、不统计。数据存本机 IndexedDB / localStorage，换浏览器、换设备或清缓存前请先导出需要的书或备份。</p>'
+    + '<p class="sign">© 永远的兰兰（Lanlan Eternal）</p>',
+    '<p class="muted">Emendleaf 0.3 · a light reading companion · single-file HTML / Windows desktop build</p>'
+    + '<h3>Three steps</h3><ol>'
+    + '<li><b>Import</b>: click “Import” on the top bar and choose a TXT or EPUB (you can also drag a file into the window). Books already here are in “Shelf”.</li>'
+    + '<li><b>Read</b>: page-turning is the default — use “Prev / Next” on the bottom bar or the <span class="kbd">←</span> <span class="kbd">→</span> keys (in scroll mode the arrows switch chapters and <span class="kbd">PageUp</span> <span class="kbd">PageDown</span> scroll). “Layout” lets you change scroll/paged, one or two columns, font size, line height, typeface, theme (light, dark and several eye-care tints), page width and the interface language (中文 / English).</li>'
+    + '<li><b>Reading aids</b>: names in the text are marked automatically — <b>click a name</b> for its character card. “People” on the top bar lists everyone; “Relations” draws the map: solid lines are explicit relations from the text (click one to see the sentence), dashed lines are co-mention guesses; “Story” outlines each chapter’s cast, relation clues and key lines (rule-based excerpts — click a line to jump back). “Find” and “Edit” live in the same side panel.</li>'
+    + '</ol>'
+    + '<h3>Fixing typos &amp; revising</h3><ul>'
+    + '<li><b>Double-click any paragraph</b> in the text to edit it in place (text only), then click “Save”; press Esc to cancel.</li>'
+    + '<li>The “Edit” panel has find &amp; replace, unify-a-name across the book, download the original backup and restore the original text in one click.</li>'
+    + '<li>“More” exports the book as TXT, a revised EPUB, a character-map Markdown file, a story-outline Markdown file, and the original backup.</li>'
+    + '</ul>'
+    + '<h3>Keyboard</h3><ul>'
+    + '<li>Paged mode: <span class="kbd">←</span> <span class="kbd">→</span> <span class="kbd">PageUp</span> <span class="kbd">PageDown</span> <span class="kbd">Space</span> turn pages; scroll mode: <span class="kbd">←</span> <span class="kbd">→</span> go to the previous / next chapter.</li>'
+    + '<li>Esc closes a dialog, character card or the side panel, and cancels an in-place edit.</li>'
+    + '</ul>'
+    + '<h3>Data &amp; privacy</h3>'
+    + '<p>All text, analysis and edits are done on this device; <b>this version makes no network requests at all</b>. No sign-up, no login, no analytics. Data is kept in the local IndexedDB / localStorage — export the books or backups you need before switching browsers or devices, or clearing site data.</p>'
+    + '<p class="sign">© 永远的兰兰 (Lanlan Eternal)</p>'
+  ] },
+  faq: { title: ['常见问题', 'FAQ'], html: [
+    '<h3>支持什么格式？</h3><p>TXT（UTF-8 / UTF-16 / GB18030 自动识别）和 EPUB（按书脊顺序抽取文字，自动分章）。EPUB 的图片、复杂排版暂不还原；导出「修订版 EPUB」时按当前文字重新生成一本新 EPUB，不会碰你的原文件。</p>'
+    + '<h3>人物是怎么识别出来的？</h3><p>完全离线：常见姓氏 + 对话/动作提示词前的姓名出现次数统计；别名来自「绰号叫…」「都叫某某…」这类句式。不是大模型，不联网；可能出现漏识或误识，可在人物卡里合并被误拆的人、用「修改」统一人名。</p>'
+    + '<h3>关系准吗？</h3><p>明确关系只抽取「A 是 B 的某某」「A 的某某是 B」这类句子，并附原文原句，点一下就能跳回原文。关系图里的<b>虚线</b>只是同场推测（常出现在同一句），不等于真的有关系。重要人物设定请以原文为准。</p>'
+    + '<h3>「脉络」是怎么来的？</h3><p>按章列出出场人物、把本章第一次出现的明确关系作为线索，再从原文里挑出最多 3 句关键句——全部是离线规则摘录，<b>不是完整摘要</b>，会漏掉线索，也不能代替读原文；点任意一句可以跳回原文核对。</p>'
+    + '<h3>会改坏原书吗？</h3><p>不会直接写回你的文件：修改只发生在本机副本。第一次修改前会自动保留导入时的原始文本（可在「修改」或「更多」里下载原始备份，也可一键还原）。</p>'
+    + '<h3>数据存在哪？</h3><p>IndexedDB（书架、正文、修改）与 localStorage（设置、进度）。清浏览器/应用数据会一起清掉；换设备前请导出需要的书或备份。</p>'
+    + '<h3>有哪些主题和语言？</h3><p>「排版」里有 8 套配色：浅色系素纸、米黄、浅绿、雾蓝、暖粉，深色系夜间、墨黑、暮蓝；界面可在「排版 → 语言」里切换中文 / English。</p>'
+    + '<h3>怎么这么小？</h3><p>这是一份单文件 HTML，不打包语音模型、不内置浏览器内核、不接在线 AI。Windows 桌面版用系统自带的 WebView2 装同一份 HTML；安卓版规划中。后续可选的自带 Key AI 会默认关闭。</p>'
+    + '<h3>为什么选了双栏却没生效？</h3><p>屏幕太窄或纸张宽度不足时，双栏会自动降回单栏，以免每行只剩一两个字；放大窗口或换宽屏设备再试。</p>'
+    + '<p class="sign">还有没写到的，请直接反馈；原型阶段按你的意见迭代。</p>',
+    '<h3>Which formats are supported?</h3><p>TXT (UTF-8 / UTF-16 / GB18030 detected automatically) and EPUB (text extracted in spine order and split into chapters). Images and complex layout inside EPUB are not restored yet; “Export revised EPUB” builds a fresh EPUB from the current text and never touches your original file.</p>'
+    + '<h3>How are characters recognised?</h3><p>Fully offline: common Chinese surnames plus a count of names appearing in front of speech / action cues; aliases come from sentence patterns such as “nicknamed …” or “everyone calls him …”. No large language model, no network; misreads and misses happen — merge a split character in its card, or unify a name with “Edit”.</p>'
+    + '<h3>How reliable are the relations?</h3><p>Explicit relations are only taken from sentences shaped like “A is B’s …” or “A’s … is B”, and each one comes with its original sentence — click it to jump back to the text. <b>Dashed</b> lines in the map are only co-mention guesses (often in the same sentence) and do not mean a real relation. For anything that matters, trust the text itself.</p>'
+    + '<h3>How is the “Story” outline made?</h3><p>Per chapter it lists who appears, the explicit relations first stated there, and up to 3 key lines picked from the text — all excerpted by offline rules. It is <b>not a full summary</b>, will miss things, and is no substitute for the text; click any line to jump back and check it.</p>'
+    + '<h3>Will it damage my book?</h3><p>No: edits go to the copy on this device, never back to your file. The text as imported is kept automatically before your first change (download it from “Edit” or “More”, or restore it in one click).</p>'
+    + '<h3>Where is my data stored?</h3><p>IndexedDB (shelf, text, edits) and localStorage (settings, progress). Clearing browser or app data removes them too — export what you need before switching devices.</p>'
+    + '<h3>Themes and languages?</h3><p>“Layout” offers 8 colour schemes: light — Paper, Sepia, Green, Mist, Rose; dark — Night, Ink, Dusk. Switch the interface between 中文 and English in “Layout → Language”.</p>'
+    + '<h3>Why is it so small?</h3><p>It is one HTML file with no speech model, no bundled browser engine and no online AI. The Windows desktop build wraps the very same HTML in the system WebView2; an Android build is planned. Any future bring-your-own-key AI stays off by default.</p>'
+    + '<h3>Why does two-column not seem to work?</h3><p>On a narrow window or with a narrow page width it falls back to one column so lines never end up with one or two characters. Enlarge the window or use a wider screen.</p>'
+    + '<p class="sign">Anything not covered here? Just ask — this is a preview and changes with your feedback.</p>'
+  ] },
+  disclaimer: { title: ['免责声明', 'Disclaimer'], html: [
+    '<p>本软件为本地电子书阅读与辅助整理工具（原型版本），不是任何阅读平台或作品的官方产品，与任何第三方品牌无关联。</p>'
+    + '<p>人物识别、关系抽取与同场推测均由离线规则自动生成，<b>可能存在错误、遗漏或误读</b>，仅作为阅读时的辅助线索，不构成对原作的权威解读；修改、导出前请自行核对并保留原始文件。</p>'
+    + '<p>软件不下载、不分发版权内容；导入的书籍内容由使用者自行提供，请支持正版、遵守当地法律法规。</p>'
+    + '<p>软件按「现状」提供（MIT 许可），作者不对使用后果承担责任。使用即表示理解以上说明。</p>'
+    + '<p>本软件以 MIT 许可开源，版权与署名：© 2026 永远的兰兰（Lanlan Eternal）。再分发或改编时请保留版权声明、许可声明与作者署名。</p>'
+    + '<p class="sign">© 永远的兰兰（Lanlan Eternal）</p>',
+    '<p>This software is a local e-book reader and study aid (preview build). It is not an official product of any reading platform or work, and is not affiliated with any third-party brand.</p>'
+    + '<p>Character recognition, relation extraction and co-mention guesses are produced automatically by offline rules and <b>may be wrong, incomplete or misleading</b>. They are reading hints only and not an authoritative reading of the work; check and keep your original files before editing or exporting.</p>'
+    + '<p>The software does not download or distribute copyrighted content; the books you import are supplied by you. Please support lawful, licensed copies and follow the laws of your jurisdiction.</p>'
+    + '<p>The software is provided “as is” (MIT licence) without warranty of any kind; the author accepts no liability for consequences of use. Using it means you understand the above.</p>'
+    + '<p>Released under the MIT License, © 2026 永远的兰兰 (Lanlan Eternal). When redistributing or adapting it, keep the copyright notice, the licence notice and the author credit.</p>'
+    + '<p class="sign">© 永远的兰兰 (Lanlan Eternal)</p>'
+  ] },
+  open: { title: ['开源与许可', 'Open source & licence'], html: [
+    '<h3>许可证</h3>'
+    + '<p><b>Emendleaf</b> 以 <b>MIT 许可证</b>发布，版权归 <b>© 2026 永远的兰兰（Lanlan Eternal）</b>所有。<b>永久免费</b>，不设付费版本，也没有「高级版」「会员版」。</p>'
+    + '<p>MIT 许可允许任何人免费使用、复制、修改、合并、发布、分发、再授权及销售本软件及其副本，<b>唯一的强制义务是保留版权声明与本许可声明</b>。你可以自由使用、修改、再发布（含商用），但不能把「© 2026 永远的兰兰（Lanlan Eternal）」以及界面「关于」页里的作者署名抹掉或换成自己的；修改版可以署上你自己的名字，同时必须保留原作者署名。</p>'
+    + '<h3>署名保留（重要）</h3>'
+    + '<p><b>署名：</b>© 2026 永远的兰兰（Lanlan Eternal）· 软件名 Emendleaf。再分发、转载、打包或二次开发时，请保留 <code>LICENSE</code> 文件与界面里的作者署名——这是 MIT 许可的义务，不是可选项。若作二次开发，建议在 README 或关于页留一行「基于 Emendleaf © 2026 永远的兰兰（Lanlan Eternal）」。</p>'
+    + '<h3>MIT 许可全文</h3>'
+    + '<pre class="lic-box">' + escHtml(MIT_LIC_TXT) + '</pre>'
+    + '<p class="muted">完整文本也随发行包以 <code>LICENSE</code> 文件提供（英文标准全文，一字不改），README 里同放一份。注意：<code>LICENSE</code> 保持纯英文标准 MIT 全文，便于托管平台自动识别许可类型。</p>'
+    + '<h3>第三方组件</h3><ul>'
+    + '<li><code>.NET Framework</code> / Windows Forms 与 <code>Microsoft Edge WebView2</code> —— Windows 桌面版用 Windows 自带的系统组件渲染界面；WebView2 随系统提供，本项目不修改、不随包再分发。</li>'
+    + '<li><code>pythonnet</code>（MIT）—— 仅 Windows 桌面壳用于调用 WebView2 的互操作 DLL。</li>'
+    + '<li><code>PyInstaller</code>（GPL-2.0 附 bootloader 例外条款）—— 只用于把打包脚本打成单文件 exe，不影响本项目的 MIT 授权。</li>'
+    + '<li>页面、样式、人物与关系分析规则、ZIP / EPUB 解析、故事脉络摘录、打包与自检脚本均为原创实现，同样以 MIT 授权。</li>'
+    + '</ul>'
+    + '<p class="sign">© 2026 永远的兰兰（Lanlan Eternal）</p>',
+    '<h3>Licence</h3>'
+    + '<p><b>Emendleaf</b> is released under the <b>MIT License</b>, © 2026 永远的兰兰 (Lanlan Eternal). Free of charge, with no paid tier and no “pro” edition.</p>'
+    + '<p>The MIT License lets anyone use, copy, modify, merge, publish, distribute, sublicense and sell the software and its copies, on one mandatory condition: <b>keep the copyright notice and this licence notice</b>. You may use, change and redistribute it freely (commercial use included), but you may not remove or replace the attribution “© 2026 永远的兰兰 (Lanlan Eternal)” or the author credit on the About page. A modified version may carry your own name, but must also keep the original author’s notice.</p>'
+    + '<h3>Attribution must be kept (important)</h3>'
+    + '<p><b>Credit:</b> © 2026 永远的兰兰 (Lanlan Eternal) · Emendleaf. When you redistribute, repost, repackage or build on it, keep the <code>LICENSE</code> file and the author credit in the interface — this is a condition of the MIT License, not a request. If you build on it, a line such as “Based on Emendleaf © 2026 永远的兰兰 (Lanlan Eternal)” in your README or About page is appreciated.</p>'
+    + '<h3>MIT License (full text)</h3>'
+    + '<pre class="lic-box">' + escHtml(MIT_LIC_TXT) + '</pre>'
+    + '<p class="muted">The same full text ships with the release as the <code>LICENSE</code> file and appears in the README. <code>LICENSE</code> stays plain ASCII MIT so hosting platforms recognise the licence automatically.</p>'
+    + '<h3>Third-party components</h3><ul>'
+    + '<li><code>.NET Framework</code> / Windows Forms and <code>Microsoft Edge WebView2</code> — the Windows desktop build renders the page with components that come with Windows; WebView2 is not modified or redistributed here.</li>'
+    + '<li><code>pythonnet</code> (MIT) — only the Windows host uses it to call the WebView2 interop DLLs.</li>'
+    + '<li><code>PyInstaller</code> (GPL-2.0 with bootloader exception) — build tool only; it does not affect the MIT licence of this project.</li>'
+    + '<li>The page, styles, character and relation rules, ZIP / EPUB parsing, story-outline extraction, build and self-check scripts are original work, also MIT-licensed.</li>'
+    + '</ul>'
+    + '<p class="sign">© 2026 永远的兰兰 (Lanlan Eternal)</p>'
+  ] },
+  about: { title: ['关于 Emendleaf', 'About Emendleaf'], html: [
+    '<p><b>Emendleaf</b>（emend 校订 + leaf 书页）是一个轻量辅助阅读器：排版够舒服，人物卡与关系图帮你随时看清“谁是谁”，还能就地把错字改掉；「脉络」按章摘录出场人物、关系线索与关键句。</p>'
+    + '<h3>版本</h3><p>v0.3.0 原型 · 单文件 HTML（约 190 KB）· 离线运行 · 中文 / English</p>'
+    + '<h3>体积目标</h3><p>单文件 HTML、Windows 桌面版、Android 版都要比同类商业阅读器小：不打包语音模型、不内置浏览器内核，只做阅读与辅助整理。</p>'
+    + '<h3>隐私口径</h3><p>本版<b>不发起任何网络请求</b>：不注册、不登录、不统计、不收集、不传内容。所有解析、人物分析、修改与导出都在本机完成。人物与关系来自离线规则，不是在线大模型。</p>'
+    + '<h3>许可与署名</h3><p><b>MIT License</b> · © 2026 永远的兰兰（Lanlan Eternal）· 永久免费</p>'
+    + '<p class="muted">MIT 许可允许任何人免费使用、复制、修改、合并、发布、分发、再授权及销售本软件，<b>唯一的强制义务是保留版权声明与许可声明</b>：「© 2026 永远的兰兰（Lanlan Eternal）」署名与界面里的作者署名请勿移除或替换；软件按「现状」提供，不附带任何担保。完整 MIT 全文见「开源与许可」。</p>'
+    + '<p class="sign">名字取“会校订的书页”。原型阶段，功能和措辞都会继续改。</p>',
+    '<p><b>Emendleaf</b> (emend + leaf) is a light reading companion: comfortable typesetting, character cards and a relations map that keep “who’s who” at hand, and typo fixes right where you read; “Story” outlines each chapter’s cast, relation clues and key lines.</p>'
+    + '<h3>Version</h3><p>v0.3.0 preview · single-file HTML (about 190 KB) · runs offline · 中文 / English</p>'
+    + '<h3>Size goal</h3><p>The single-file HTML, the Windows desktop build and the planned Android build all aim to stay smaller than comparable commercial readers: no speech model, no bundled browser engine — just reading and study aids.</p>'
+    + '<h3>Privacy</h3><p>This version <b>makes no network requests at all</b>: no sign-up, no login, no analytics, no collection, nothing uploaded. Parsing, character analysis, editing and export all happen on this device. Characters and relations come from offline rules, not an online model.</p>'
+    + '<h3>Licence &amp; attribution</h3><p><b>MIT License</b> · © 2026 永远的兰兰 (Lanlan Eternal) · free of charge</p>'
+    + '<p class="muted">The MIT licence lets anyone use, copy, modify, merge, publish, distribute, sublicense and sell the software free of charge; <b>the only mandatory condition is keeping the copyright and licence notices</b>: do not remove or replace the credit “© 2026 永远的兰兰 (Lanlan Eternal)” or the author credit shown in the interface. The software is provided “as is”, without warranty of any kind. Full MIT text: see “Open source &amp; licence”.</p>'
+    + '<p class="sign">Named for “a leaf that emends”. This is a preview — features and wording will keep changing.</p>'
+  ] }
+};
+function openDoc(key){ var d = DOCS[key]; if (!d) return; openModal(LANG === 'en' ? d.title[1] : d.title[0], LANG === 'en' ? d.html[1] : d.html[0]); }
+/* ================= dropdowns ================= */
+function closeDrops(){ var a = $('#typePop'), b = $('#menuPop'); if (a) a.classList.add('hidden'); if (b) b.classList.add('hidden'); }
+function toggleDrop(id){
+  var el = $(id); if (!el) return;
+  var wasOpen = !el.classList.contains('hidden');
+  closeDrops();
+  if (wasOpen || MODAL_OPEN()) return;
+  el.classList.remove('hidden');
+}
+function MODAL_OPEN(){ var m = $('#modalMask'); return m && !m.classList.contains('hidden'); }
+
+/* ================= shelf ================= */
+async function openShelf(){
+  var all = [];
+  try{ all = await dbAll(); }catch(e){ toast(T('读取书架失败', 'Could not read the shelf.')); return; }
+  all.sort(function(a, b){ return (b.added || 0) - (a.added || 0); });
+  var prog = progAll();
+  var rows = all.map(function(b){
+    var p = prog[b.id]; var pct = p ? Math.round(((p.ch + (p.frac || 0)) / Math.max(1, b.chapters.length)) * 100) : 0;
+    var fmt = (b.format || 'txt').toUpperCase(); if (fmt === 'DEMO') fmt = 'TXT';
+    return '<div class="sh-row"><div class="sh-ico">' + escHtml(fmt.slice(0, 3)) + '</div><div class="sh-main"><div class="sh-title">' + escHtml(b.title) + '</div><div class="sh-sub">' + escHtml(b.author || T('未知作者', 'Unknown author')) + T(' · {1} 章 · 已读 {2}%', ' · {1} ch. · {2}% read', b.chapters.length, Math.min(100, pct)) + (b.modified ? T(' · 已修改', ' · edited') : '') + '</div></div><div class="sh-btns"><button class="btn small primary" data-act="openRec" data-id="' + escAttr(b.id) + '">' + T('打开', 'Open') + '</button><button class="btn small danger" data-act="delRec" data-id="' + escAttr(b.id) + '">' + T('删除', 'Delete') + '</button></div></div>';
+  }).join('');
+  var html = (rows || '<div class="empty" style="padding:6px 2px">' + T('书架还是空的。导入一本 TXT 或 EPUB 开始，或先打开内置的示例书体验。', 'The shelf is empty. Import a TXT or EPUB to start, or try the built-in sample book first.') + '</div>')
+    + '<div class="btn-row" style="margin-top:12px"><button class="btn primary" data-act="importFromShelf">' + T('导入 TXT / EPUB', 'Import TXT / EPUB') + '</button><button class="btn" data-act="addDemo">' + T('添加示例书《雾川夜航》', 'Add the sample book') + '</button></div>'
+    + '<p class="muted" style="margin-top:12px">' + T('书架保存在本机（IndexedDB）；换设备或清缓存前请先导出需要的书。也可以把文件直接拖进窗口导入。', 'The shelf is stored on this device (IndexedDB). Export the books you need before switching devices or clearing site data. You can also drag files straight into the window.') + '</p>'
+    + '<p class="sh-sign"><button class="lnk" data-act="doc" data-doc="open">' + T('© 2026 永远的兰兰（Lanlan Eternal） · MIT 开源许可 · 保留署名', '© 2026 Lanlan Eternal · MIT licence · attribution kept') + '</button></p>';
+  openModal(T('书架', 'Shelf'), html);
+}
+function deleteRec(id){
+  dbGet(id).then(function(rec){
+    if (!rec){ toast(T('记录不存在', 'Record not found.')); return; }
+    openConfirm(T('删除书架里的{1}？', 'Delete {1} from the shelf?', qt(rec.title)), T('只删除本机书架副本（含修改记录）；不会影响你的原始文件。', 'Only the copy on this device is removed (edits included); your original file is untouched.'), T('删除', 'Delete'), function(){
+      dbDel(id).then(function(){
+        if (BOOK && BOOK.id === id){ BOOK = null; MODEL = null; FIND = []; GINFO = null; closeSide(); renderWelcome(); }
+        openShelf();
+        toast(T('已从书架删除', 'Removed from the shelf.'));
+      });
+    });
+  });
+}
+
+/* ================= import / open ================= */
+async function importFiles(fileList){
+  var arr = Array.prototype.slice.call(fileList || []);
+  if (!arr.length) return;
+  var done = 0, errs = [], lastRec = null;
+  for (var i = 0; i < arr.length; i++){
+    var f = arr[i], name = f.name || T('未命名', 'Untitled'), low = name.toLowerCase();
+    try{
+      var buf = await f.arrayBuffer();
+      var rec;
+      if (low.slice(-5) === '.epub' || f.type === 'application/epub+zip'){
+        var ep = await parseEpub(new Uint8Array(buf), name);
+        rec = makeBook(ep.title, ep.author, 'epub', ep.chapters);
+      } else if (low.slice(-4) === '.txt' || low.slice(-5) === '.text' || low.slice(-3) === '.md' || (f.type || '').indexOf('text/') === 0){
+        var txt = decodeText(buf);
+        var title = name.replace(/\.[^.]+$/, '') || T('未命名', 'Untitled');
+        rec = makeBook(title, '', 'txt', splitChapters(txt, title));
+      } else {
+        errs.push(name + T('：暂不支持这种格式（支持 TXT、EPUB）', ': unsupported format (TXT and EPUB are supported)')); continue;
+      }
+      await dbPut(rec); done++; lastRec = rec;
+    }catch(e){ errs.push(name + T('：', ': ') + ((e && e.message) ? e.message : T('导入失败', 'import failed'))); }
+  }
+  if (done && lastRec) await openBook(lastRec.id);
+  if (done) toast(T('已导入 {1} 本书{2}', 'Imported {1} book(s){2}', done, errs.length ? T('，{1} 本失败', ', {1} failed', errs.length) : ''));
+  if (errs.length) openModal(T('导入结果', 'Import results'), '<p>' + T('成功 {1} 本，失败 {2} 本：', '{1} imported, {2} failed:', done, errs.length) + '</p><ul>' + errs.map(function(e){ return '<li>' + escHtml(e) + '</li>'; }).join('') + '</ul>');
+}
+async function openBook(id){
+  var rec = null;
+  try{ rec = await dbGet(id); }catch(e){}
+  if (!rec){ toast(T('打不开这本书', 'Could not open this book.')); return; }
+  if (!rec.orig) rec.orig = cloneChapters(rec.chapters);
+  if (!rec.manual) rec.manual = {};
+  BOOK = rec; cur.edit = null; hidePop();
+  try{ reanalyze(); }catch(e){ MODEL = {chars:[],byId:{},facts:[],co:[],aliasMap:{},tokens:[],_src:'',names:[]}; }
+  FIND = []; GINFO = null; cur.frac = 0;
+  var pr = loadProgress(id) || {ch: 0, page: 0, frac: 0};
+  cur.ch = Math.max(0, Math.min(pr.ch || 0, Math.max(0, BOOK.chapters.length - 1)));
+  cur.page = 0;
+  closeModal(); closeDrops(); closeSide();
+  try{ localStorage.setItem(LAST_KEY, id); }catch(e){}
+  renderReader(false);
+  if (S.mode === 'paged'){ cur.page = Math.max(0, Math.min(pr.page || 0, cur.pages - 1)); applyPage(true); updateBar(); }
+  else { var box = $('#reader'); box.scrollTop = (pr.frac || 0) * Math.max(0, box.scrollHeight - box.clientHeight); cur.frac = pr.frac || 0; updateBar(); }
+  updateTitle();
+  if (SIDE_OPEN){ renderPane(SIDE_TAB); }
+}
+
+/* ================= misc actions ================= */
+function mergeCharacters(sourceId, targetId){
+  if (!BOOK || !MODEL) return;
+  if (!sourceId || !targetId || sourceId === targetId) return;
+  if (!MODEL.byId[sourceId] || !MODEL.byId[targetId]) return;
+  BOOK.manual = BOOK.manual || {};
+  var arr = BOOK.manual[targetId] || (BOOK.manual[targetId] = []);
+  if (arr.indexOf(sourceId) < 0) arr.push(sourceId);
+  // move source's manual merges to target too
+  if (BOOK.manual[sourceId]){
+    BOOK.manual[sourceId].forEach(function(x){ if (arr.indexOf(x) < 0) arr.push(x); });
+    delete BOOK.manual[sourceId];
+  }
+  markBackup(); BOOK.modified = true;
+  hidePop();
+  try{ reanalyze(); }catch(e){ toast(T('合并后分析失败：{1}', 'Analysis failed after merging: {1}', e.message)); return; }
+  renderReader(true); updateTitle();
+  if (SIDE_OPEN) renderPane(SIDE_TAB);
+  saveBookRemote(); saveProgressNow();
+  toast(T('已把「{1}」并入「{2}」', 'Merged “{1}” into “{2}”.', sourceId, targetId));
+}
+function setTheme(theme){
+  if (!theme) return; S.theme = theme; applySettings(); saveSettings();
+}
+function setType(key, val){
+  if (key === 'mode' || key === 'font' || key === 'width' || key === 'cols' || key === 'lh') S[key] = (key === 'cols' ? parseInt(val, 10) : val);
+  else if (key === 'lang'){ S.lang = (val === 'en' ? 'en' : 'zh'); applySettings(); saveSettings(); applyLang(); return; }
+  applySettings(); saveSettings();
+  if (BOOK){ hidePop(); renderReader(true); if (S.mode === 'scroll' && $('#reader')) { var box = $('#reader'); /* keep frac */ } }
+}
+function changeSize(delta){
+  S.size = Math.max(15, Math.min(30, (parseInt(S.size, 10) || 19) + delta));
+  applySettings(); saveSettings();
+  if (BOOK) renderReader(true);
+}
+async function addDemoFromAnywhere(){
+  var rec = demoRecord(); await dbPut(rec);
+  await openBook('demo');
+  toast(T('已打开示例书《雾川夜航》', 'Opened the sample book.'));
+}
+
+/* ================= event handling ================= */
+function handleAct(act, el){
+  switch(act){
+    case 'shelf': openShelf(); break;
+    case 'import': closeDrops(); $('#file').click(); break;
+    case 'importFromShelf': $('#file').click(); break;
+    case 'toggleType': toggleDrop('#typePop'); break;
+    case 'toggleMenu': toggleDrop('#menuPop'); break;
+    case 'side': openSide(el.getAttribute('data-tab')); break;
+    case 'closeSide': closeSide(); break;
+    case 'prevCh': prevCh(); break;
+    case 'nextCh': nextCh(); break;
+    case 'prevPg': prevPg(); break;
+    case 'nextPg': nextPg(); break;
+    case 'goCh': goChapter(parseInt(el.getAttribute('data-i'), 10)); break;
+    case 'charPop': showCharPop(el.getAttribute('data-cid'), el.getBoundingClientRect()); break;
+    case 'charPopFromGraph': {
+      var gnode = $('#graphSvg [data-gnode="' + (window.CSS && CSS.escape ? CSS.escape(el.getAttribute('data-cid')) : el.getAttribute('data-cid')) + '"]');
+      showCharPop(el.getAttribute('data-cid'), gnode ? gnode.getBoundingClientRect() : el.getBoundingClientRect());
+      break;
+    }
+    case 'closePop': hidePop(); break;
+    case 'closeModal': closeModal(); break;
+    case 'confirmOK': { var cb = MODAL_CB; MODAL_CB = null; closeModal(); if (cb) cb(); break; }
+    case 'doc': openDoc(el.getAttribute('data-doc')); break;
+    case 'openRec': openBook(el.getAttribute('data-id')); break;
+    case 'delRec': deleteRec(el.getAttribute('data-id')); break;
+    case 'addDemo': addDemoFromAnywhere(); break;
+    case 'addDemoOpen': addDemoFromAnywhere(); break;
+    case 'mergeGo': {
+      var src = el.getAttribute('data-cid');
+      var sel = $('#mergeSel'); var dst = sel ? sel.value : '';
+      if (dst && dst !== src) mergeCharacters(src, dst);
+      break;
+    }
+    case 'centerGo': {
+      var cid = el.getAttribute('data-cid');
+      S.graphCenter = cid; GINFO = null; saveSettings();
+      hidePop(); openSide('graph'); renderGraph(); setGraphHint();
+      break;
+    }
+    case 'findGo': {
+      var nm = el.getAttribute('data-cid');
+      hidePop(); openSide('find');
+      var fi = $('#findInput'); if (fi){ fi.value = nm; runFind(); }
+      break;
+    }
+    case 'factGo': {
+      var idx = parseInt(el.getAttribute('data-i'), 10), f = MODEL && MODEL.facts[idx];
+      if (f && f.ev && f.ev[0]) jumpToQuote(f.ev[0].ch, f.ev[0].quote);
+      break;
+    }
+    case 'quoteGo': {
+      var qch = parseInt(el.getAttribute('data-ch'), 10), qq = el.getAttribute('data-q') || '';
+      if (window.innerWidth <= 820) closeSide();
+      if (!isNaN(qch)) jumpToQuote(qch, qq);
+      break;
+    }
+    case 'runFind': runFind(); break;
+    case 'findGoRes': {
+      var r = FIND[parseInt(el.getAttribute('data-i'), 10)];
+      if (r){ goChapter(r.ch); setTimeout(function(){ revealPara(r.p, true); }, 30); }
+      if (window.innerWidth <= 820) closeSide();
+      break;
+    }
+    case 'szDec': changeSize(-1); break;
+    case 'szInc': changeSize(1); break;
+    case 'resetType': {
+      var keep = {coShow: S.coShow, graphMode: S.graphMode, graphCenter: S.graphCenter, lang: S.lang};
+      S = {}; for (var k in DEF) S[k] = DEF[k];
+      S.coShow = keep.coShow; S.graphMode = keep.graphMode; S.graphCenter = keep.graphCenter; S.lang = keep.lang;
+      applySettings(); saveSettings(); renderReader(true); applyLang(); toast(T('排版已恢复默认', 'Layout reset to defaults.'));
+      break;
+    }
+    case 'savePara': savePara(); break;
+    case 'cancelPara': cancelPara(); break;
+    case 'repAll': replaceAllFlow($('#repFind') ? $('#repFind').value : '', $('#repWith') ? $('#repWith').value : '', '替换', 'Replaced'); break;
+    case 'uniGo': replaceAllFlow($('#uniFrom') ? $('#uniFrom').value.trim() : '', $('#uniTo') ? $('#uniTo').value.trim() : '', '统一人名', 'Unified'); break;
+    case 'mergeHint': openModal(T('合并误拆的人物', 'Merging a split character'), T('<p>如果同一个人被识别成了两条（例如本名和简称各算一个）：</p><ol><li>打开顶栏「人物」；</li><li>点开要并走的那一条，弹出人物卡；</li><li>在卡片底部下拉框里选中要保留的那个人，点「把 TA 并入所选人物」。</li></ol><p class="muted">合并只影响本机的分析结果，不改正文文字；之后所有出现位置都会按保留的人物统计、高亮和画关系。</p>', '<p>If one person was recognised twice (for example the full name and a short form):</p><ol><li>Open “People” on the top bar;</li><li>Click the entry you want to merge away to open its card;</li><li>At the bottom of the card choose the character to keep, then click “Merge into selected”.</li></ol><p class="muted">Merging only changes the analysis on this device and never edits the text; from then on every mention counts, highlights and draws relations under the name you kept.</p>')); break;
+    case 'restoreOrig': restoreOrigFlow(); break;
+    case 'expTxt': doExport('txt'); break;
+    case 'expEpub': doExport('epub'); break;
+    case 'expMd': doExport('md'); break;
+    case 'expStory': doExport('story'); break;
+    case 'expBackup': doExport('backup'); break;
+    case 'setCenter': {
+      var cid2 = el.getAttribute('data-cid');
+      S.graphCenter = cid2; saveSettings(); GINFO = null; renderGraph(); setGraphHint();
+      break;
+    }
+    default: break;
+  }
+}
+function bindGlobal(){
+  // delegated clicks
+  document.addEventListener('click', function(e){
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var a = t.closest('[data-act]');
+    if (a){ handleAct(a.getAttribute('data-act'), a); return; }
+    var stab = t.closest('.stab');
+    if (stab){ SIDE_TAB = stab.getAttribute('data-stab'); renderPane(SIDE_TAB); return; }
+    var gmode = t.closest('#gModeSeg button');
+    if (gmode){ S.graphMode = gmode.getAttribute('data-gmode'); saveSettings(); renderGraph(); setGraphHint(); return; }
+    var gn = t.closest('[data-gnode]');
+    if (gn){ showGraphInfo('node', gn.getAttribute('data-gnode')); return; }
+    var ge = t.closest('[data-gedge]');
+    if (ge){ showGraphInfo('edge', parseInt(ge.getAttribute('data-gedge'), 10)); return; }
+    var gc = t.closest('[data-gco]');
+    if (gc){ showGraphInfo('co', parseInt(gc.getAttribute('data-gco'), 10)); return; }
+    var cn = t.closest('.cname');
+    if (cn){
+      var cid = cn.getAttribute('data-cid');
+      var pop = $('#pop');
+      if (!pop.classList.contains('hidden') && pop.getAttribute('data-cid') === cid){ hidePop(); return; }
+      // mark focused name
+      $$('.cname.on').forEach(function(x){ x.classList.remove('on'); });
+      cn.classList.add('on');
+      showCharPop(cid, cn.getBoundingClientRect());
+      return;
+    }
+    // typePop controls
+    var segBtn = t.closest('#typePop .seg button');
+    if (segBtn){
+      var key = segBtn.parentNode.getAttribute('data-key');
+      setType(key, segBtn.getAttribute('data-val'));
+      return;
+    }
+    var thBtn = t.closest('#themeBtns button');
+    if (thBtn){ setTheme(thBtn.getAttribute('data-theme')); return; }
+    // outside clicks
+    var pop2 = $('#pop');
+    if (pop2 && !pop2.classList.contains('hidden') && !t.closest('#pop')){
+      if (!t.closest('.cname')){ hidePop(); $$('.cname.on').forEach(function(x){ x.classList.remove('on'); }); }
+    }
+    if (!t.closest('#typePop') && !t.closest('[data-act="toggleType"]')){ var tp = $('#typePop'); if (tp) tp.classList.add('hidden'); }
+    if (!t.closest('#menuPop') && !t.closest('[data-act="toggleMenu"]')){ var mp = $('#menuPop'); if (mp) mp.classList.add('hidden'); }
+  });
+
+  // modal mask backdrop
+  $('#modalMask').addEventListener('click', function(e){ if (e.target === this) closeModal(); });
+
+  // change events
+  document.addEventListener('change', function(e){
+    var t = e.target;
+    if (t.id === 'optHL'){ S.highlight = !!t.checked; applySettings(); saveSettings(); if (BOOK) renderReader(true); }
+    else if (t.id === 'gCo'){ S.coShow = !!t.checked; saveSettings(); renderGraph(); setGraphHint(); }
+    else if (t.id === 'gCenter'){ S.graphCenter = t.value; saveSettings(); GINFO = null; renderGraph(); setGraphHint(); }
+    else if (t.id === 'file'){
+      var files = t.files; t.value = '';
+      importFiles(files);
+    }
+  });
+
+  // click on reader: paragraph popover + double-click edit
+  var reader = $('#reader');
+  reader.addEventListener('dblclick', function(e){
+    if (!BOOK) return;
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('.cname') || t.closest('.editbar') || t.classList.contains('editing')) return;
+    var p = t.closest('p.para');
+    if (!p || p.classList.contains('empty')) return;
+    if (cur.edit !== null) return;
+    var pIdx = parseInt(p.getAttribute('data-p'), 10);
+    if (isNaN(pIdx)) return;
+    beginEdit(pIdx, p);
+  });
+  // scroll tracking in scroll mode
+  reader.addEventListener('scroll', function(){
+    if (!BOOK || S.mode !== 'scroll') return;
+    var max = Math.max(1, reader.scrollHeight - reader.clientHeight);
+    cur.frac = Math.max(0, Math.min(1, reader.scrollTop / max));
+    updateBar(); saveProgressSoon();
+  }, {passive: true});
+
+  // find input enter
+  document.addEventListener('keydown', function(e){
+    var t = e.target; var tag = (t && t.tagName) ? t.tagName.toLowerCase() : '';
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || (t && t.isContentEditable)){
+      if (e.key === 'Enter' && t.id === 'findInput'){ e.preventDefault(); runFind(); }
+      if (e.key === 'Escape'){ if (t.id === 'findInput'){ t.blur(); } }
+      return;
+    }
+    if (e.key === 'Escape'){
+      if (MODAL_OPEN()){ closeModal(); return; }
+      var pop = $('#pop'); if (pop && !pop.classList.contains('hidden')){ hidePop(); return; }
+      var openDrop = $('#typePop:not(.hidden), #menuPop:not(.hidden)'); if (openDrop){ closeDrops(); return; }
+      if (cur.edit !== null){ cancelPara(); return; }
+      if (SIDE_OPEN){ closeSide(); return; }
+      return;
+    }
+    if (!BOOK) return;
+    var k = e.key;
+    if (S.mode === 'paged'){
+      if (k === 'ArrowRight' || k === 'PageDown' || k === ' '){ e.preventDefault(); nextPg(); }
+      else if (k === 'ArrowLeft' || k === 'PageUp' || (k === ' ' && e.shiftKey)){ e.preventDefault(); prevPg(); }
+    } else {
+      if (k === 'ArrowLeft'){ e.preventDefault(); prevCh(); }
+      else if (k === 'ArrowRight'){ e.preventDefault(); nextCh(); }
+    }
+  });
+
+  // drag & drop import
+  window.addEventListener('dragover', function(e){ e.preventDefault(); });
+  window.addEventListener('drop', function(e){
+    e.preventDefault();
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) importFiles(e.dataTransfer.files);
+  });
+
+  window.addEventListener('resize', function(){
+    if (BOOK && S.mode === 'paged' && $('#pgInner')){
+      clearTimeout(window.__rz);
+      window.__rz = setTimeout(function(){ pgReset(true); }, 120);
+    }
+  });
+  window.addEventListener('beforeunload', saveProgressNow);
+}
+
+/* ================= boot ================= */
+async function boot(){
+  applySettings();
+  applyLang();
+  bindGlobal();
+  try{ await openDB(); }catch(e){ /* fallback to memory store */ }
+  var all = [];
+  try{ all = await dbAll(); }catch(e){ all = []; }
+  if (!all.length){ try{ await seedDemo(); }catch(e){} all = await dbAll(); }
+  var last = ''; try{ last = localStorage.getItem(LAST_KEY) || ''; }catch(e){}
+  var rec = null;
+  for (var i = 0; i < all.length; i++) if (all[i].id === last) rec = all[i];
+  if (!rec && all.length) rec = all[0];
+  if (rec) await openBook(rec.id);
+  else renderWelcome();
+}
+
+/* test hooks (non-invasive) */
+window.EL = {
+  VERSION: '0.3.0',
+  analyzeBook: analyzeBook,
+  splitChapters: splitChapters,
+  decodeText: decodeText,
+  parseEpub: parseEpub,
+  buildEpub: buildEpub,
+  buildTxt: buildTxt,
+  buildCharactersMd: buildCharactersMd,
+  buildStory: buildStory,
+  buildStoryMd: buildStoryMd,
+  renderStory: renderStory,
+  unzip: unzip,
+  makeZip: makeZip,
+  importFiles: importFiles,
+  saveBookRemote: saveBookRemote,
+  openBook: openBook,
+  openSide: openSide,
+  closeSide: closeSide,
+  goChapter: goChapter,
+  nextPg: nextPg, prevPg: prevPg, nextCh: nextCh, prevCh: prevCh,
+  runFind: runFind,
+  mergeCharacters: mergeCharacters,
+  showCharPop: showCharPop,
+  replaceAllFlow: replaceAllFlow,
+  jumpToQuote: jumpToQuote,
+  renderGraph: renderGraph,
+  getBook: function(){ return BOOK; },
+  getModel: function(){ return MODEL; },
+  getCur: function(){ return cur; },
+  getS: function(){ return S; },
+  getFind: function(){ return FIND; },
+  getPG: function(){ return PG; },
+  setS: function(k, v){ S[k] = v; },
+  setType: setType,
+  setTheme: setTheme,
+  applyLang: applyLang,
+  openDoc: openDoc,
+  refresh: function(){ if (BOOK){ reanalyze(); renderReader(true); updateTitle(); } }
+};
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+else boot();
+})();
+
+</script>
+</body>
+</html>
