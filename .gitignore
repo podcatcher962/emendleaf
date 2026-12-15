@@ -1,0 +1,7 @@
+_win/build/
+_win/dist/
+_win/*.spec
+_shots/
+__pycache__/
+*.pyc
+*.exe
