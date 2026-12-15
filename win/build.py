@@ -2,7 +2,7 @@
 """Build dist/Emendleaf.exe (PyInstaller onefile, windowed).
 
 Run with Python 3.12 (the interpreter that has PyInstaller 6.20 + pythonnet + pywebview's WebView2 interop DLLs):
-    C:\\Users\\shenq\\AppData\\Local\\Programs\\Python\\Python312\\python.exe build.py
+    python build.py        # Python 3.12 with the build dependencies installed
 """
 import importlib.util
 import os
