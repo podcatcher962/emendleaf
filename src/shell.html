@@ -135,9 +135,13 @@
   <div class="tp-row"><label data-i18n="行距">行距</label>
     <div class="seg" data-key="lh"><button data-val="1.6" data-i18n="紧凑">紧凑</button><button data-val="1.85" data-i18n="适中">适中</button><button data-val="2.1" data-i18n="舒展">舒展</button></div>
   </div>
+  <div class="tp-row"><label data-i18n="段距">段距</label>
+    <div class="seg" data-key="ps"><button data-val="0.3" data-i18n="紧凑">紧凑</button><button data-val="0.5" data-i18n="适中">适中</button><button data-val="0.9" data-i18n="舒展">舒展</button></div>
+  </div>
   <div class="tp-row"><label data-i18n="语言">语言</label>
     <div class="seg" data-key="lang"><button data-val="zh">中文</button><button data-val="en">English</button></div>
   </div>
+  <div class="tp-note" id="tpNarrow" style="display:none"></div>
   <label class="sw"><input type="checkbox" id="optHL"> <span data-i18n="正文人名高亮，点名字看人物卡">正文人名高亮，点名字看人物卡</span></label>
   <div class="drop-sep"></div>
   <div class="pop-row" style="justify-content:space-between">
@@ -151,7 +155,7 @@
   <button class="menu-item" data-act="doc" data-doc="faq"><span class="m-ico">…</span><span data-i18n="常见问题">常见问题</span></button>
   <button class="menu-item" data-act="doc" data-doc="disclaimer"><span class="m-ico">§</span><span data-i18n="免责声明">免责声明</span></button>
   <button class="menu-item" data-act="doc" data-doc="open"><span class="m-ico">©</span><span data-i18n="开源与许可">开源与许可</span></button>
-  <button class="menu-item" data-act="doc" data-doc="about"><span class="m-ico">i</span><span data-i18n="关于 Emendleaf">关于 Emendleaf</span><small data-i18n="v0.3 原型">v0.3 原型</small></button>
+  <button class="menu-item" data-act="doc" data-doc="about"><span class="m-ico">i</span><span data-i18n="关于 Emendleaf">关于 Emendleaf</span><small data-i18n="v0.4 原型">v0.4 原型</small></button>
   <div class="drop-sep"></div>
   <button class="menu-item" data-act="expTxt"><span class="m-ico">↓</span><span data-i18n="导出本书 TXT">导出本书 TXT</span><small data-i18n="按当前文字">按当前文字</small></button>
   <button class="menu-item" data-act="expEpub"><span class="m-ico">↓</span><span data-i18n="导出修订版 EPUB">导出修订版 EPUB</span><small data-i18n="EPUB 书">EPUB 书</small></button>
@@ -163,6 +167,7 @@
 <!-- The reader (including its copyright and MIT licence notice) is embedded below. -->
 <input type="file" id="file" accept=".txt,.epub,.text,text/plain,application/epub+zip" multiple hidden>
 <div id="modalMask" class="modal-mask hidden"></div>
+<div id="editFloat" class="edit-float hidden"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
