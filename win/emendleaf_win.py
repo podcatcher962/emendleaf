@@ -31,7 +31,7 @@ import time
 from pathlib import Path
 
 APP_NAME = 'Emendleaf'
-VERSION = '0.9.0'
+VERSION = '0.11.0'
 BUILD = '2026-12-16'
 
 BG_RGB = (246, 244, 238)
@@ -134,6 +134,9 @@ EXT_PREFIXES = (
     'https://gh-proxy.com/https://github.com/podcatcher962/',
     'https://ghfast.top/https://github.com/podcatcher962/',
     'https://ghproxy.net/https://github.com/podcatcher962/',
+    # free-key guidance in the AI settings dialog (sign-up pages, opened in the system browser)
+    'https://open.bigmodel.cn/',
+    'https://cloud.siliconflow.cn/',
 )
 
 
@@ -554,7 +557,8 @@ NET_HOSTS_OK = ('https://podcatcher962.github.io', 'https://github.com',
                 # optional AI rewrite: quick-fill presets only; nothing is sent unless
                 # the user saves an endpoint and presses "AI rewrite" (their own key)
                 'https://api.deepseek.com', 'https://dashscope.aliyuncs.com',
-                'https://api.moonshot.cn', 'https://api.siliconflow.cn')
+                'https://api.moonshot.cn', 'https://api.siliconflow.cn',
+                'https://open.bigmodel.cn', 'https://cloud.siliconflow.cn')
 
 
 def _net_hosts(text):
