@@ -1,10 +1,10 @@
 # Emendleaf · 轻量辅助阅读器
 
-**Emendleaf**（emend 校订 + leaf 书页）是一个单文件、平时离线的辅助阅读器：排版舒服，人物卡与关系图随时看清“谁是谁”，点一句话就能划线、写想法、查生词；「伴读」可按章预读，先告诉你这一章讲什么、有哪些生词典故，也能就地解释这一句、追问、问词；错字可以就地改掉（也可选接自己的接口做局部改稿）；「脉络」按章摘录出场人物、关系线索与关键句。
+**Emendleaf**（emend 校订 + leaf 书页）是一个单文件、平时离线的辅助阅读器：排版舒服，人物卡与关系图随时看清“谁是谁”，点一句话就能划线、写想法、加标签、查生词；可以给页面或句子加书签、按 1–10 档自动阅读、切换翻页动画；「伴读」可按章预读，先告诉你这一章讲什么、有哪些生词典故，也能就地解释这一句、追问、问词；错字可以就地改掉（也可选接自己的接口做局部改稿）；「脉络」按章摘录出场人物、关系线索与关键句。
 
-- 单文件 HTML：`Emendleaf.html`（约 400 KB，双击即可在浏览器打开）
+- 单文件 HTML：`Emendleaf.html`（约 440 KB，双击即可在浏览器打开）
 - Windows 桌面版：`Emendleaf.exe`（约 12 MB，不安装、不注册，用系统自带的 WebView2 渲染）
-- 安卓版：`Emendleaf.apk`（约 0.19 MB，用系统 WebView 渲染，Android 5.0+；无需存储、相机、录音权限）
+- 安卓版：`Emendleaf.apk`（约 0.20 MB，用系统 WebView 渲染，Android 5.0+；无需存储、相机、录音权限）
 - 目标：体积小于同类商业阅读器（Reeden Windows 安装包约 57.7 MB 的约 1/5）；不打包语音模型、不内置浏览器内核、不打包本地模型、不捆绑任何密钥
 
 > 名字取“会校订的书页”。非官方产品，与任何阅读平台或第三方品牌无关联。
@@ -15,18 +15,18 @@
 
 | | |
 |---|---|
-| 📖 阅读与长书 | TXT（UTF-8 / UTF-16 / GB18030 自动识别）、EPUB（按书脊抽文字并分章）与纯文本 MD；**ZIP 压缩包当「书箱」**：包里的 TXT / MD / EPUB 逐个解开导入（封面图、__MACOSX 自动略过；带密码 / ZIP64 / 嵌套包请先手动解压），RAR / 7Z / PDF 认出来并明确提示暂不支持；丢了后缀的文件靠文件头识别；翻页 / 滚动、单双栏、字号、行距、段距、字体、纸张宽度；点屏幕左半边上一页、右半边下一页，手机也可左右滑动翻页。**长书优化**：「卷一 第一章」类标题正确分章、超长章自动分节、人物与关系分片整理并缓存，几百万字（实测 378 万字 / 1214 章）的《大魏芳华》在手机上打开约 0.7 秒、后台整理约 1 秒，期间界面不卡 |
+| 📖 阅读与长书 | TXT（UTF-8 / UTF-16 / GB18030 自动识别）、EPUB（按书脊抽文字并分章）与纯文本 MD；**ZIP 压缩包当「书箱」**：包里的 TXT / MD / EPUB 逐个解开导入（封面图、__MACOSX 自动略过；带密码 / ZIP64 / 嵌套包请先手动解压），RAR / 7Z / PDF 认出来并明确提示暂不支持；丢了后缀的文件靠文件头识别；翻页 / 滚动、单双栏、字号、行距、段距、字体、纸张宽度；**翻页动画三档**（滑动 / 淡入淡出 / 无动画，滚动模式下不可选）；**自动阅读**可定速度（1–10 档：翻页模式约 2.5–25 秒翻一页、滚动模式约 10–64 像素/秒平滑滚动，章末自动进下一章、全书末自停；手动翻页、点句子、滚轮、开弹窗或侧栏都会暂停）；**书签**：底栏 ☆ 给当前页加书签（翻页模式记页码与段落，滚动模式记位置比例与段落）、句读卡上给某一句加书签、目录面板顶部列出全部书签可一键跳回或删除、章节行显示 ★ 计数；点屏幕左半边上一页、右半边下一页，手机也可左右滑动翻页。**长书优化**：「卷一 第一章」类标题正确分章、超长章自动分节、人物与关系分片整理并缓存，几百万字（实测 378 万字 / 1214 章）的《大魏芳华》在手机上打开约 0.7 秒、后台整理约 1 秒，期间界面不卡 |
 | 🗂️ 自定义书架 | 书架弹窗里可新建、改名、清空、删除书架，把书归入任意书架（一本书可同时属于多个），按书名 / 作者搜索、按最近 / 书名 / 作者 / 大小排序；删除书架不动书，书始终留在「全部」 |
-| 🎨 主题与双语 | 8 套护眼配色：浅色 素纸 / 米黄 / 浅绿 / 雾蓝 / 暖粉，深色 夜间 / 墨黑 / 暮蓝；界面中文 / English 一键切换（文档、菜单、提示、导出跟随） |
+| 🎨 主题与双语 | 8 套护眼配色：浅色 素纸 / 米黄 / 浅绿 / 雾蓝 / 暖粉，深色 夜间 / 墨黑 / 暮蓝；界面中文 / English / **中英双语**（中文为主、英文小字叠排）一键切换（菜单、提示、导出跟随）；**首页欢迎屏就有三组开关**：主题 浅色 / 深色、阅读模式 滚动 / 翻页、语言 中文 / English / 双语 |
 | 👤 人物卡 | 正文人名自动标出，点名字弹出人物卡：出现次数、别名、首见章节、出场章节热力格、带原文依据的关系；人物面板可搜索、可把不是人名的词「忽略」；容易认错的常见词不列 |
 | 🕸️ 关系图 | 4 种布局（全图 / 环形 / 星图 / 树）；**默认只画 30 位核心人物**，可切「只看有关系的 / 全部人物」，顶部写明当前画了多少位、总数多少；实线＝原文明确关系（每条可点回原句），虚线＝同场推测（并说明不等于真实关系） |
 | 🧵 故事脉络 | 按章列出出场人物、本章首次出现的明确关系线索、最多 3 句关键句；顶部「人物出场」是全书章节热力条（canvas 绘制，点任意位置跳到那一章），分章卡片按当前章的窗口显示（前 20 章 / 后 20 章 / 回到当前章），大书不卡；可导出 Markdown |
-| ✍️ 划线 · 想法 · 句读卡 | 在阅读页轻点（手机在翻页模式下点屏幕中间区域）或选中一句话，弹出「句读卡」：四色划线、写想法 / 改想法、复制、取消划线；已划线处点一下可重新选中；所有划线按章归档在「伴读」面板的「划线笔记」里，可跳回原句、可删除 |
+| ✍️ 划线 · 想法 · 句读卡 | 在阅读页轻点（手机在翻页模式下点屏幕中间区域）或选中一句话，弹出「句读卡」：四色划线、写想法 / 改想法、复制、取消划线、给这一句加书签；写想法弹窗里有 5 个快捷标签（伏笔 / 人物 / 疑问 / 好句 / 背景）、弹窗内可直接改颜色或删除划线、带字数计数；句读卡上显示标签与想法预览；已划线处点一下可重新选中；所有划线按章归档在「伴读」面板的「划线笔记」里，可按文字 / 标签搜索、按颜色筛选、只看有想法或标签的条目，每条可跳回原句、「改想法」或删除 |
 | 📚 离线小词典 | 内置约 220 条古人名、官职、制度、地名、民族等常见词（不联网）；选中句子时，句子里命中的词在句读卡上列出，点一下看释义，也可「在书里找」或「问伴读」 |
-| ✦ 伴读预读（可选 · 自备接口） | 默认不配置、不联网。在「更多 → AI 接口设置」里填一个 OpenAI 兼容接口（DeepSeek、通义千问、Kimi、硅基流动，或本机 Ollama / LM Studio 等）和密钥（只存在这台设备上）：**预读本章 / 预读后 5 章 / 整本预读**（可暂停、可清空），按章生成导读、原文里真出现的词条（附释义与类别）、旁注（带可点回原文的句子）、本章小结；当前章预读好后，正文里有词条的词带点状下划线，目录里已预读的章带 ✦；句读卡上可对任意一句「解释这句」（带上下文，结果缓存）、「问词」、「追问」（多轮）；预读时只发当前章原文与上一章小结，不发全书 |
+| ✦ 伴读预读（可选 · 自备接口） | 默认不配置、不联网。在「更多 → AI 接口设置」里填一个 OpenAI 兼容接口（DeepSeek、通义千问、Kimi、硅基流动，或本机 Ollama / LM Studio 等）和密钥（只存在这台设备上）；没有密钥时设置页有「没有 key？先用免费的」引导，可去智谱（GLM-4-Flash）或硅基流动领一个免费 key 再回来填：**预读本章 / 预读后 5 章 / 整本预读**（可暂停、可清空），按章生成导读、原文里真出现的词条（附释义与类别）、旁注（带可点回原文的句子）、本章小结；当前章预读好后，正文里有词条的词带点状下划线，目录里已预读的章带 ✦；句读卡上可对任意一句「解释这句」（带上下文，结果缓存）、「问词」、「追问」（多轮）；预读时只发当前章原文与上一章小结，不发全书 |
 | ✏️ 就地改错字 | 正文双击任意一段直接改文字（手机在翻页模式下长按本段约半秒进入改字，底部有保存 / 取消）；查找替换、人名全书统一（异写 / 称呼改本名）；修改前自动保留导入时的原始文本，可一键还原、可下载备份 |
 | ✨ AI 改稿（可选） | 默认关闭。与伴读共用「更多 → AI 接口设置」里的自备接口；改字时点「✦ AI 改稿」，只把**正在改的这一段**发给该接口，建议出来后你看过、可改文字，再决定「采纳并保存」；采纳前自动留原始备份。密钥只存本机、不进导出文件 |
-| 📤 导出 | 当前文本 TXT、修订版 EPUB（按当前文字重新排版的新书，不碰原文件）、人物关系 Markdown、故事脉络 Markdown、**划线笔记与伴读 Markdown**（按章列出你的划线和想法，并附上各章伴读预读）、原始备份 |
+| 📤 导出 | 当前文本 TXT、**修订版 EPUB（任何书都能导，TXT 也行：按当前文字重新排版的新书，不碰原文件）**、人物关系 Markdown、故事脉络 Markdown、**划线笔记与伴读 Markdown**（按章列出你的划线与想法及颜色 / 标签，单列「书签」一节，并附上各章伴读预读）、原始备份 |
 | 🔄 升级与直达 | 「更多 → 关于 Emendleaf」顶部有当前版本与三个按钮：**检查更新 · 升级最新版**（有新版直接给出本机对应安装包：APK / EXE / 单文件 HTML，带大小与 sha256，可换镜像或 GitHub 直连）、**兰兰软件集**、**GitHub 仓库**；平时不联网，只有点「检查更新」才读一次版本清单 |
 | 🔒 隐私 | 平时不发起任何网络请求：不注册、不登录、不统计、不上传；所有解析、分析、划线、词典、导出都在本机完成。只在你主动做这些事时才联网：点「检查更新」读取一次版本清单（约 100 KB，不带书、不带设备标识）；或在「更多 → AI 接口设置」里自己填了接口、又主动点了 AI 功能——AI 改稿只发正在改的那一段，伴读预读只发那一章原文与上一章小结，解释 / 问词 / 追问只发那一句与你的问题；不发全书、不带设备标识。不配置、不点击就一个请求都没有；点下载由系统浏览器打开官方发布页（安卓版页面由本机回环 127.0.0.1 提供，仅本机可访问，服务只监听回环地址） |
 
@@ -64,14 +64,16 @@
 
 **Emendleaf** is a single-file, offline-by-default reading companion: comfortable typesetting, character cards and a relations map that keep “who’s who” at hand; tap a sentence to highlight it in four colours, add a note, look up a word in the offline mini dictionary, or have the companion explain it, take a follow-up or gloss a word; the companion can pre-read chapter by chapter (a guide, hard words and allusions, margin notes and a summary — using an OpenAI-compatible endpoint you configure yourself, off by default); in-place typo fixes with an automatic original backup; and a chapter-by-chapter “Story” outline. Every relation clue and key line links back to the source sentence.
 
-- `Emendleaf.html` — one self-contained HTML file (~400 KB), open in any modern browser.
+- `Emendleaf.html` — one self-contained HTML file (~440 KB), open in any modern browser.
 - `Emendleaf.exe` — Windows desktop host (~12 MB, no installer, renders with the system WebView2).
-- `Emendleaf.apk` — Android build (~0.19 MB, renders with the system WebView, Android 5.0+; no storage / camera / microphone permission).
+- `Emendleaf.apk` — Android build (~0.20 MB, renders with the system WebView, Android 5.0+; no storage / camera / microphone permission).
 - Offline by default: **no network requests are made unless you do it yourself** — pressing “Check for updates” in “More → About Emendleaf” fetches the version list once (about 100 KB; no book, no device identifier); the download button then opens the official release page in your system browser, while “Lanlan’s software collection” and “GitHub repository” open those pages. If (and only if) you enter your own OpenAI-compatible endpoint under “AI settings” and press an AI feature yourself: AI rewrite sends the paragraph you are editing; a companion pre-read sends that chapter and the previous summary; explain / ask a word / follow-up send that sentence and your question. Never the whole book, no device identifiers. Configure nothing, press nothing — no request at all. Characters, relations and the story outline come from offline rules; companion output comes from the third-party endpoint you configured — both may be wrong, incomplete or misleading, so trust the text itself. On Android the page is served from a loopback-only 127.0.0.1 listener inside the app; exports go to `Download/Emendleaf`.
 - Upgrading: check for updates in About; on Android install the downloaded APK over the old one, on Windows replace the old `Emendleaf.exe` — your shelf, settings and progress stay.
-- 8 eye-care themes (5 light / 3 dark), 中文 / English interface, TXT / EPUB / ZIP-archive (book box) import, TXT / revised EPUB / character-map MD / story-outline MD / highlights-and-companion MD / original-backup export.
+- 8 eye-care themes (5 light / 3 dark), 中文 / English / bilingual interface (English set smaller under the Chinese), three sets of switches right on the welcome screen (theme light / dark, reading mode scroll / paged, language), TXT / EPUB / ZIP-archive (book box) import, TXT / revised EPUB (any book, TXT included) / character-map MD / story-outline MD / highlights-and-companion MD / original-backup export.
 - Custom shelves (create, rename, clear, delete, assign, search, sort); large books (millions of characters) open in under a second on a phone with analysis running in the background without freezing the UI.
-- Highlights & notes: tap a sentence (or the middle of the page) to open the sentence card — four highlight colours, notes, copy, explain, ask a word, follow-up; all highlights and notes are listed under Companion → Notes, can jump back to the sentence, and can be exported as Markdown.
+- Highlights & notes: tap a sentence (or the middle of the page) to open the sentence card — four highlight colours, notes, copy, explain, ask a word, follow-up, bookmark this sentence; the note dialog offers five quick tags (Foreshadow / Character / Question / Quote / Context), recolouring and deleting the highlight right there, and a character counter; the note list can be searched by text or tag, filtered by colour or “has a note or tag only”, and each entry can jump back, be re-edited or deleted; all of it exports as Markdown with colours, tags and a Bookmarks section.
+- Bookmarks: the ☆ button in the bottom bar bookmarks the current page (or scroll position), the sentence card can bookmark a sentence; the contents panel lists every bookmark at the top with jump-to and delete, and chapter rows show a ★ count.
+- Page turns: slide / fade / none; auto-read with 10 speeds (about 2.5–25 s per page in paged mode, a smooth 10–64 px/s scroll in scroll mode; advancing to the next chapter at a chapter end, stopping at the end of the book, pausing on any manual turn, tap, wheel, dialog or side panel).
 - Companion pre-read (bring your own endpoint, off by default): pre-read this chapter / the next 5 / the whole book (pausable, clearable); guide, verified terms with glosses, margin notes and a chapter summary; terms underlined in the text, pre-read chapters marked ✦ in the contents; explain-this-sentence with context and caching; ask-a-word; multi-turn follow-up.
 - Offline mini dictionary: about 220 entries for offices, institutions, places and peoples commonly met in historical fiction.
 - Optional AI rewrite (your own key): while editing a paragraph press “✦ AI rewrite”; only that paragraph goes to your endpoint. You review and can edit the suggestion before accepting; the original is backed up first.
