@@ -31,7 +31,7 @@ import time
 from pathlib import Path
 
 APP_NAME = 'Emendleaf'
-VERSION = '0.6.0'
+VERSION = '0.9.0'
 BUILD = '2026-12-16'
 
 BG_RGB = (246, 244, 238)
