@@ -1,5 +1,5 @@
 /*!
- * Emendleaf 0.9.0 — a light reading companion (single-file HTML, bilingual zh / en)
+ * Emendleaf 0.11.0 — a light reading companion (single-file HTML, bilingual zh / en)
  * Copyright (c) 2026 永远的兰兰 (Lanlan Eternal)
  * Released under the MIT License. Keep this copyright notice and the licence
  * notice in all copies or substantial portions of the Software.
@@ -10,8 +10,9 @@
 
 /* ================= i18n ================= */
 var LANG = 'zh';
+var BILINGUAL = false;
 function T(zh, en, a, b, c, d){
-  var s = (LANG === 'en' ? en : zh);
+  var s = (LANG === 'en' ? en : ((BILINGUAL && zh !== en) ? (zh + ' ｜ ' + en) : zh));
   if (arguments.length > 2){
     if (a !== undefined) s = s.split('{1}').join(String(a));
     if (b !== undefined) s = s.split('{2}').join(String(b));
@@ -48,10 +49,12 @@ var STATIC_EN = {
   '减小字号':'Smaller text','增大字号':'Larger text','语言':'Language',
   '正文人名高亮，点名字看人物卡':'Highlight names in text; click a name for its card',
   '改动即时生效并记住':'Changes apply at once and are remembered','恢复默认':'Reset defaults',
-  '使用说明':'User guide','常见问题':'FAQ','免责声明':'Disclaimer','开源与许可':'Open source & licence','关于 Emendleaf':'About Emendleaf','v0.9 预览':'v0.9 preview',
+  '使用说明':'User guide','常见问题':'FAQ','免责声明':'Disclaimer','开源与许可':'Open source & licence','关于 Emendleaf':'About Emendleaf','v0.11 预览':'v0.11 preview',
   '导出故事脉络 Markdown':'Export story outline (MD)','分章脉络':'chapter threads',
   '导出本书 TXT':'Export this book as TXT','按当前文字':'current text',
-  '导出修订版 EPUB':'Export revised EPUB','EPUB 书':'EPUB books',
+  '导出 EPUB':'Export EPUB','修订版 · TXT 也能导':'revised · TXT too','双语':'Bilingual',
+  '翻页动画':'Page turn','滑动':'Slide','淡入淡出':'Fade','无动画':'None',
+  '自动阅读':'Auto-read','自动':'Auto','暂停':'Pause','慢一点':'Slower','快一点':'Faster','浅色':'Light','深色':'Dark',
   '导出人物关系 Markdown':'Export character map (MD)','人物+关系':'people + relations',
   '导出划线笔记与伴读 Markdown':'Export highlights &amp; companion (MD)','笔记+伴读':'notes + companion',
   'AI 接口设置':'AI settings','可选 · 自备接口':'optional · bring your own',
@@ -59,12 +62,17 @@ var STATIC_EN = {
 };
 function applyLang(){
   LANG = (S.lang === 'en') ? 'en' : 'zh';
+  BILINGUAL = (S.lang === 'both');
   var h = document.documentElement;
   h.setAttribute('lang', LANG === 'en' ? 'en' : 'zh-CN');
-  h.setAttribute('data-lang', LANG);
+  h.setAttribute('data-lang', LANG === 'en' ? 'en' : (BILINGUAL ? 'both' : 'zh'));
   function tr(el, att, k){
-    var v = LANG === 'en' ? (STATIC_EN[k] || k) : k;
-    if (att) el.setAttribute(att, v); else el.textContent = v;
+    var en = STATIC_EN[k] || k;
+    var v = LANG === 'en' ? en : ((BILINGUAL && en !== k) ? (k + ' ｜ ' + en) : k);
+    if (att) el.setAttribute(att, v);
+    else if (BILINGUAL && LANG !== 'en' && en !== k && el.tagName !== 'OPTION'){
+      el.innerHTML = escHtml(k) + '<span class="bi-en">' + escHtml(en) + '</span>';
+    } else el.textContent = v;
   }
   $$('[data-i18n]').forEach(function(el){ tr(el, '', el.getAttribute('data-i18n')); });
   $$('[data-i18n-ph]').forEach(function(el){ tr(el, 'placeholder', el.getAttribute('data-i18n-ph')); });
@@ -78,6 +86,7 @@ function applyLang(){
     updateTitle(); updateBar();
     if (SIDE_OPEN) renderPane(SIDE_TAB);
   }
+  try{ syncAutoUI(); syncHomeUI(); }catch(e){}
 }
 
 /* ================= utils ================= */
@@ -108,7 +117,7 @@ function toast(msg, ms){
 var LS_KEY = 'emendleaf_settings_v1';
 var LAST_KEY = 'emendleaf_last_v1';
 var PROG_KEY = 'emendleaf_progress_v1';
-var DEF = { theme:'paper', font:'serif', size:19, lh:1.85, ps:0.5, width:'720', mode:'paged', cols:1, highlight:true, coShow:true, graphMode:'force', graphCenter:'', lang:'zh' };
+var DEF = { theme:'paper', font:'serif', size:19, lh:1.85, ps:0.5, width:'720', mode:'paged', anim:'slide', cols:1, autoSpeed:4, highlight:true, coShow:true, graphMode:'force', graphCenter:'', lang:'zh' };
 var S = loadSettings();
 function loadSettings(){
   try{ var o = JSON.parse(localStorage.getItem(LS_KEY) || '{}'); var out = {}; for (var k in DEF) out[k] = (o[k] !== undefined ? o[k] : DEF[k]); return out; }
@@ -126,6 +135,7 @@ function applySettings(){
   h.style.setProperty('--ps', String(S.ps) + 'em');
   h.style.setProperty('--pw', S.width + 'px');
   syncTypeUI();
+  try{ syncHomeUI(); syncAutoUI(); }catch(e){}
 }
 function syncTypeUI(){
   $$('#typePop .seg').forEach(function(seg){
@@ -141,6 +151,10 @@ function syncTypeUI(){
     var two = b.getAttribute('data-val') === '2';
     b.disabled = (S.mode !== 'paged') || (two && !canTwo);
     b.title = (two && !canTwo) ? T('屏幕或纸张不够宽，双栏会自动退回单栏', 'Screen or page too narrow for two columns') : '';
+  });
+  $$('#typePop .seg[data-key="anim"] button').forEach(function(b){
+    b.disabled = (S.mode !== 'paged');
+    b.title = (S.mode !== 'paged') ? T('翻页动画只在翻页模式下生效', 'Page-turn animation applies in paged mode only') : '';
   });
   var narrow = avail < 620;
   $$('#typePop .seg[data-key="width"] button').forEach(function(b){
@@ -1111,6 +1125,241 @@ function reanalyze(){
   cacheModelSoon();
 }
 
+/* ================= 0.11 书签 / 自动阅读 / 首页开关 / 笔记标签 ================= */
+var BMARKS = [];
+function bmSave(){ if (!BOOK) return; try{ auxPut('bm:' + BOOK.id, BMARKS).catch(function(){}); }catch(e){} }
+function bmLoad(id){
+  BMARKS = [];
+  return auxGet('bm:' + id).then(function(a){
+    if (Array.isArray(a)) BMARKS = a.filter(function(b){ return b && typeof b.ch === 'number'; });
+  }).catch(function(){});
+}
+function bmById(id){ for (var i = 0; i < BMARKS.length; i++) if (BMARKS[i].id === id) return BMARKS[i]; return null; }
+function bmExcerpt(ch, p){
+  var lines = String((BOOK && BOOK.chapters[ch] && BOOK.chapters[ch].text) || '').split('\n');
+  var t = String(p >= 0 ? (lines[p] || '') : '').replace(/\s+/g, ' ').trim();
+  if (!t){ for (var i = 0; i < lines.length; i++){ var l = String(lines[i] || '').trim(); if (l){ t = l; break; } } }
+  return trunc(t, 60);
+}
+function bmPageFirstPara(){
+  if (!BOOK || S.mode !== 'paged') return -1;
+  var box = $('#reader'); if (!box) return -1;
+  var step = PG.pw + PG.gap, paras = $$('#reader .para[data-p]', box);
+  if (!paras.length) return -1;
+  var boxRect = box.getBoundingClientRect();
+  var baseLeft = boxRect.left + (box.clientWidth - PG.pw) / 2;
+  var best = -1, bestP = -1;
+  for (var i = 0; i < paras.length; i++){
+    var pr = parseInt(paras[i].getAttribute('data-p'), 10);
+    var r = paras[i].getBoundingClientRect();
+    var col = Math.round((r.left - baseLeft + cur.page * step) / step);
+    if (col < 0) col = 0;
+    var pg = PG.cols === 2 ? Math.floor(col / 2) : col;
+    if (pg >= cur.page && (best < 0 || pg < best || (pg === best && (bestP < 0 || pr < bestP)))){ best = pg; bestP = pr; }
+  }
+  if (bestP < 0){ for (var k = 0; k < paras.length; k++){ var pk = parseInt(paras[k].getAttribute('data-p'), 10); if (pk > bestP) bestP = pk; } }
+  return bestP;
+}
+function bmScrollPara(){
+  if (!BOOK || S.mode !== 'scroll') return -1;
+  var box = $('#reader'); if (!box) return -1;
+  var top = box.scrollTop + 6, paras = $$('#reader .para[data-p]', box), last = -1;
+  for (var i = 0; i < paras.length; i++){
+    var pr = parseInt(paras[i].getAttribute('data-p'), 10);
+    if (paras[i].offsetTop >= top - 1) return pr;
+    last = pr;
+  }
+  return last;
+}
+function bmAtPos(){
+  if (!BOOK) return null;
+  for (var i = 0; i < BMARKS.length; i++){
+    var b = BMARKS[i]; if (b.ch !== cur.ch || b.s >= 0) continue;
+    var bm = b.mode || 'paged';
+    if (S.mode === 'paged'){ if (bm !== 'scroll' && b.page === cur.page) return b; }
+    else if (bm === 'scroll' && Math.abs((b.frac || 0) - (cur.frac || 0)) < 0.015) return b;
+  }
+  return null;
+}
+function bmAtSent(){
+  if (!BOOK || !SENT) return null;
+  for (var i = 0; i < BMARKS.length; i++){
+    var b = BMARKS[i];
+    if (b.ch === SENT.ch && b.p === SENT.p && b.s === SENT.s && b.e === SENT.e) return b;
+  }
+  return null;
+}
+function bmMake(o){
+  var b = {id: uid('k'), ch: o.ch, mode: o.mode || S.mode, page: (typeof o.page === 'number' && o.page >= 0) ? o.page : 0, frac: (typeof o.frac === 'number' ? o.frac : 0), p: (typeof o.p === 'number' ? o.p : -1), s: (typeof o.s === 'number' ? o.s : -1), e: (typeof o.e === 'number' ? o.e : -1), text: o.text || '', ts: Date.now()};
+  BMARKS.push(b); return b;
+}
+function bmRefreshUI(){
+  updateBar();
+  if (SENT) showSBar();
+  if (SIDE_OPEN && SIDE_TAB === 'toc') renderTOC();
+}
+function bmToggleCurrent(){
+  if (!BOOK) return null;
+  var hit = bmAtPos();
+  if (hit){ bmDel(hit.id); return null; }
+  var p = (S.mode === 'paged') ? bmPageFirstPara() : bmScrollPara();
+  var b = bmMake({ch: cur.ch, page: cur.page, frac: (cur.frac || 0), p: p, text: bmExcerpt(cur.ch, p)});
+  bmSave(); bmRefreshUI();
+  toast(T('已加书签：第 {1} 章 · {2}', 'Bookmarked: ch. {1} · {2}', cur.ch + 1, trunc(b.text || BOOK.chapters[cur.ch].title, 16)));
+  return b;
+}
+function bmToggleSent(){
+  if (!BOOK || !SENT) return null;
+  var hit = bmAtSent();
+  if (hit){ bmDel(hit.id); return null; }
+  var b = bmMake({ch: SENT.ch, p: SENT.p, s: SENT.s, e: SENT.e, page: (SENT.ch === cur.ch ? cur.page : 0), frac: (SENT.ch === cur.ch ? (cur.frac || 0) : 0), text: trunc(SENT.text, 80)});
+  bmSave(); bmRefreshUI();
+  toast(T('已给这句加书签', 'Bookmarked this sentence.'));
+  return b;
+}
+function bmDel(id){
+  var b = bmById(id); if (!b) return;
+  BMARKS = BMARKS.filter(function(x){ return x.id !== id; });
+  bmSave(); bmRefreshUI();
+  toast(T('已删除书签', 'Bookmark removed.'));
+}
+function bmPageOfPara(pIdx){
+  if (!BOOK || S.mode !== 'paged') return -1;
+  var box = $('#reader'), el = $('#reader .para[data-p="' + pIdx + '"]');
+  if (!box || !el) return -1;
+  var step = PG.pw + PG.gap, boxRect = box.getBoundingClientRect(), r = el.getBoundingClientRect();
+  var baseLeft = boxRect.left + (box.clientWidth - PG.pw) / 2;
+  var col = Math.round((r.left - baseLeft) / step);
+  if (col < 0) col = 0;
+  var pg = PG.cols === 2 ? Math.floor(col / 2) : col;
+  return Math.max(0, Math.min(cur.pages - 1, pg));
+}
+function bmGo(id){
+  var b = bmById(id); if (!b || !BOOK) return;
+  hidePop(); closeDrops(); clearNameOn(); cancelTapTurn();
+  if (window.innerWidth <= 820 && SIDE_OPEN) closeSide();
+  autoStop(true);
+  goChapter(b.ch);
+  if (S.mode === 'paged'){
+    var pg = -1;
+    if (b.p >= 0) pg = bmPageOfPara(b.p);
+    if (pg < 0) pg = Math.min(cur.pages - 1, Math.max(0, b.page || 0));
+    cur.page = pg; applyPage(true); updateBar(); saveProgressSoon();
+    if (b.p >= 0){ var el = $('#reader .para[data-p="' + b.p + '"]'); if (el){ el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); setTimeout(function(){ el.classList.remove('flash'); }, 1700); } }
+  } else {
+    if (b.p >= 0){ revealPara(b.p, true); }
+    else { var box = $('#reader'); box.scrollTop = (b.frac || 0) * Math.max(0, box.scrollHeight - box.clientHeight); cur.frac = b.frac || 0; updateBar(); saveProgressSoon(); }
+  }
+  updateBar();
+}
+
+/* ---------- 自动阅读（可调速，翻页按页停、滚动平滑滚） ---------- */
+var AUTO = { on: false, timer: 0, raf: 0, last: 0, acc: 0, step: false };
+function autoSpeed(){ var v = parseInt(S.autoSpeed, 10); if (!(v >= 1)) v = 4; return Math.max(1, Math.min(10, v)); }
+function autoPageSec(){ return Math.max(2.5, 25 - (autoSpeed() - 1) * 2.5); }
+function autoPxPerSec(){ return 4 + autoSpeed() * 6; }
+function autoNoteText(){
+  var sec = Math.round(autoPageSec() * 10) / 10, px = autoPxPerSec();
+  if (S.mode === 'paged') return T('速度 {1} / 10：翻页模式约每 {2} 秒翻一页（滚动模式约每秒 {3} 像素）。', 'Speed {1} / 10: about {2} s per page in paged mode (about {3} px/s in scroll mode).', autoSpeed(), sec, px);
+  return T('速度 {1} / 10：滚动模式约每秒 {2} 像素（翻页模式约每 {3} 秒翻一页）。', 'Speed {1} / 10: about {2} px/s in scroll mode (about {3} s per page in paged mode).', autoSpeed(), px, sec);
+}
+function syncAutoUI(){
+  var on = !!AUTO.on;
+  var b1 = $('#autoToggle');
+  if (b1){ b1.textContent = on ? '⏸' : '▶'; b1.classList.toggle('on', on); b1.title = on ? T('暂停自动阅读', 'Pause auto-read') : T('开始自动阅读', 'Start auto-read'); b1.setAttribute('aria-label', b1.title); }
+  var b2 = $('#autoBtn2');
+  if (b2){ b2.textContent = on ? '⏸ ' + T('暂停', 'Pause') : '▶ ' + T('自动', 'Auto'); b2.classList.toggle('primary', on); }
+  var sv = $('#autoVal'); if (sv) sv.textContent = String(autoSpeed());
+  var nt = $('#autoNote'); if (nt) nt.textContent = autoNoteText();
+}
+function autoStop(silent){
+  if (!AUTO.on && !AUTO.timer && !AUTO.raf) return;
+  AUTO.on = false;
+  if (AUTO.timer){ clearTimeout(AUTO.timer); AUTO.timer = 0; }
+  if (AUTO.raf){ try{ cancelAnimationFrame(AUTO.raf); }catch(e){} AUTO.raf = 0; }
+  syncAutoUI();
+  if (!silent && BOOK) toast(T('自动阅读已暂停', 'Auto-read paused.'));
+}
+function autoSchedulePage(){
+  if (AUTO.timer){ clearTimeout(AUTO.timer); AUTO.timer = 0; }
+  if (!AUTO.on || !BOOK || S.mode !== 'paged') return;
+  AUTO.timer = setTimeout(function(){
+    AUTO.timer = 0;
+    if (!AUTO.on || !BOOK || S.mode !== 'paged') return;
+    var last = (cur.ch >= BOOK.chapters.length - 1) && (cur.page >= cur.pages - 1);
+    if (last){ autoStop(true); toast(T('已经到全书末尾，自动阅读已停', 'Reached the end of the book; auto-read stopped.')); return; }
+    AUTO.step = true;
+    try{ nextPg(); } catch(e){} finally { AUTO.step = false; }
+    if (AUTO.on) autoSchedulePage();
+  }, Math.round(autoPageSec() * 1000));
+}
+function autoScrollTick(ts){
+  if (!AUTO.on || !BOOK || S.mode !== 'scroll'){ AUTO.raf = 0; return; }
+  var box = $('#reader');
+  if (!box){ AUTO.raf = 0; return; }
+  var now = (typeof ts === 'number') ? ts : ((window.performance && performance.now) ? performance.now() : Date.now());
+  if (!AUTO.last) AUTO.last = now;
+  var dt = Math.min(0.25, Math.max(0, (now - AUTO.last) / 1000));
+  AUTO.last = now;
+  AUTO.acc += autoPxPerSec() * dt;
+  var move = Math.floor(AUTO.acc);
+  if (move > 0){
+    AUTO.acc -= move;
+    var max = Math.max(0, box.scrollHeight - box.clientHeight);
+    if (box.scrollTop + move >= max - 1){
+      box.scrollTop = max;
+      if (cur.ch < BOOK.chapters.length - 1){
+        AUTO.acc = 0; AUTO.step = true;
+        try{ goChapter(cur.ch + 1); } catch(e){} finally { AUTO.step = false; }
+        if (AUTO.on){ AUTO.last = 0; AUTO.raf = requestAnimationFrame(autoScrollTick); }
+        return;
+      }
+      autoStop(true);
+      toast(T('已经到全书末尾，自动阅读已停', 'Reached the end of the book; auto-read stopped.'));
+      return;
+    }
+    box.scrollTop += move;
+  }
+  AUTO.raf = requestAnimationFrame(autoScrollTick);
+}
+function autoStart(silent){
+  if (!BOOK){ toast(T('先打开一本书', 'Open a book first.')); return; }
+  closeDrops(); hidePop(); clearNameOn();
+  if (S.mode === 'paged' && cur.ch >= BOOK.chapters.length - 1 && cur.page >= cur.pages - 1){ toast(T('已经是最后一页了', 'Already on the last page.')); return; }
+  if (AUTO.on){ if (S.mode === 'paged') autoSchedulePage(); return; }
+  AUTO.on = true; AUTO.acc = 0; AUTO.last = 0;
+  syncAutoUI();
+  if (!silent) toast(T('自动阅读已开始（{1} / 10 档，可在「排版」里调速）', 'Auto-read started (speed {1} / 10; adjust it in Layout).', autoSpeed()));
+  if (S.mode === 'paged') autoSchedulePage(); else { AUTO.raf = requestAnimationFrame(autoScrollTick); }
+}
+function autoToggle(){ if (AUTO.on) autoStop(); else autoStart(); }
+function autoStepSpeed(delta){
+  S.autoSpeed = Math.max(1, Math.min(10, autoSpeed() + delta));
+  saveSettings(); syncAutoUI();
+  if (AUTO.on && S.mode === 'paged') autoSchedulePage();
+  toast(T('自动阅读速度：{1} / 10', 'Auto-read speed: {1} / 10', autoSpeed()), 1400);
+}
+
+/* ---------- 首页快捷开关（浅色 / 深色 · 滚动 / 翻页 · 语言） ---------- */
+function homeThemeFamily(){ return (S.theme === 'night' || S.theme === 'ink' || S.theme === 'dusk') ? 'dark' : 'light'; }
+function syncHomeUI(){
+  var box = document.querySelector('.w-toggles'); if (!box) return;
+  var fam = homeThemeFamily();
+  $$('.w-toggles [data-home="theme"] button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-val') === fam); });
+  $$('.w-toggles [data-home="mode"] button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-val') === S.mode); });
+  $$('.w-toggles [data-home="lang"] button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-val') === S.lang); });
+}
+
+/* ---------- 笔记标签 / 筛选 ---------- */
+var MK_TAGS = [['伏笔', 'Foreshadow'], ['人物', 'Character'], ['疑问', 'Question'], ['好句', 'Quote'], ['背景', 'Context']];
+var NTQ = { q: '', col: 'all', only: false };
+function mkTagLabel(t){ for (var i = 0; i < MK_TAGS.length; i++) if (MK_TAGS[i][0] === t) return LANG === 'en' ? MK_TAGS[i][1] : MK_TAGS[i][0]; return t; }
+function mkTagEn(t){ for (var i = 0; i < MK_TAGS.length; i++) if (MK_TAGS[i][0] === t) return MK_TAGS[i][1]; return t; }
+function mkTagsHtml(m){
+  if (!m || !m.tags || !m.tags.length) return '';
+  return (m.tags || []).map(function(t){ return '<span class="mk-tag ro">' + escHtml(mkTagLabel(t)) + '</span>'; }).join('');
+}
+
 /* ================= reader rendering ================= */
 function paraHTML(text){
   if (!MODEL || !MODEL._src || !S.highlight) return escHtml(text);
@@ -1129,15 +1378,23 @@ function renderWelcome(){
   var box = $('#reader');
   box.style.clipPath = '';
   box.className = 'scrollbox';
+  box.removeAttribute('data-anim');
   box.innerHTML = '<div class="welcome">'
     + '<div class="w-mark"><span class="leaf"></span>Emendleaf</div>'
     + '<h1>' + T('一本会帮你看清“谁是谁”的轻量阅读器', 'A light reader that helps you keep track of who’s who') + '</h1>'
-    + '<p>' + T('导入 <b>TXT</b>、<b>EPUB</b> 或 <b>ZIP</b> 压缩包（解开逐本导入），舒适地读。正文里的人名自动标出；<b>点一句话</b>可划四色线、写想法，或让<b>伴读</b>解释这一句、追问、查词；「伴读」还能按章预读，先告诉你这一章讲什么、有哪些生词与典故；内置离线小词典，另有自定义书架、人物 / 关系 / 脉络、就地改字与查找替换。',
-        'Import a <b>TXT</b>, <b>EPUB</b> or a <b>ZIP</b> archive (unpacked book by book) and read comfortably. Names are marked automatically; <b>tap a sentence</b> to highlight it in four colours, add a note, or ask the <b>companion</b> to explain it, take a follow-up or gloss a word. The companion can also pre-read chapter by chapter (what happens, hard words and allusions), and there is an offline mini dictionary, custom shelves, people / relations / story threads, in-place editing and find &amp; replace.') + '</p>'
+    + '<p>' + T('导入 <b>TXT</b>、<b>EPUB</b> 或 <b>ZIP</b> 压缩包（解开逐本导入），舒适地读。正文里的人名自动标出；<b>点一句话</b>可划四色线、写想法、加书签，或让<b>伴读</b>解释这一句、追问、查词；「伴读」还能按章预读，先告诉你这一章讲什么、有哪些生词与典故；内置离线小词典，另有自定义书架、人物 / 关系 / 脉络、就地改字与查找替换。',
+        'Import a <b>TXT</b>, <b>EPUB</b> or a <b>ZIP</b> archive (unpacked book by book) and read comfortably. Names are marked automatically; <b>tap a sentence</b> to highlight it in four colours, add a note, bookmark it, or ask the <b>companion</b> to explain it, take a follow-up or gloss a word. The companion can also pre-read chapter by chapter (what happens, hard words and allusions), and there is an offline mini dictionary, custom shelves, people / relations / story threads, in-place editing and find &amp; replace.') + '</p>'
     + '<div class="w-btns"><button class="btn primary" data-act="import">' + T('导入一本书', 'Import a book') + '</button><button class="btn" data-act="addDemoOpen">' + T('打开示例书《雾川夜航》', 'Open the sample book') + '</button><button class="btn" data-act="shelf">' + T('书架', 'Shelf') + '</button></div>'
-    + '<p class="w-note">' + T('v0.9 预览 · 平时离线：不注册、不收集、不上传 · 只有点「检查更新」，或你配置接口后点 AI 功能（AI 改稿 / 伴读预读 / 解释 / 问词 / 追问）时才联网，且只发该段、该章或该句', 'v0.9 preview · offline by default: no sign-up, no tracking, nothing uploaded · online only when you press “Check for updates”, or an AI feature (rewrite / companion pre-read / explain / ask a word / follow-up) after you configure an endpoint — and only that paragraph, chapter or sentence is sent') + '</p>'
+    + '<div class="w-toggles">'
+    + '<div class="w-tg"><span class="w-tg-lab">' + T('主题', 'Theme') + '</span><div class="seg" data-home="theme"><button data-act="homeTheme" data-val="light">' + T('浅色', 'Light') + '</button><button data-act="homeTheme" data-val="dark">' + T('深色', 'Dark') + '</button></div></div>'
+    + '<div class="w-tg"><span class="w-tg-lab">' + T('阅读模式', 'Reading mode') + '</span><div class="seg" data-home="mode"><button data-act="homeMode" data-val="scroll">' + T('滚动', 'Scroll') + '</button><button data-act="homeMode" data-val="paged">' + T('翻页', 'Pages') + '</button></div></div>'
+    + '<div class="w-tg"><span class="w-tg-lab">' + T('语言', 'Language') + '</span><div class="seg" data-home="lang"><button data-act="homeLang" data-val="zh">中文</button><button data-act="homeLang" data-val="en">English</button><button data-act="homeLang" data-val="both">' + T('双语', 'Bilingual') + '</button></div></div>'
+    + '</div>'
+    + '<p class="w-note">' + T('更多排版（字体、字号、行距、翻页动画、自动阅读速度、8 套配色）在打开书后的「排版」里。', 'More layout options (typeface, size, line height, page-turn animation, auto-read speed, 8 colour schemes) are under “Layout” once a book is open.') + '</p>'
+    + '<p class="w-note">' + T('v0.11 预览 · 平时离线：不注册、不收集、不上传 · 只有点「检查更新」，或你配置接口后点 AI 功能（AI 改稿 / 伴读预读 / 解释 / 问词 / 追问）时才联网，且只发该段、该章或该句', 'v0.11 preview · offline by default: no sign-up, no tracking, nothing uploaded · online only when you press “Check for updates”, or an AI feature (rewrite / companion pre-read / explain / ask a word / follow-up) after you configure an endpoint — and only that paragraph, chapter or sentence is sent') + '</p>'
     + '<p class="w-note w-sign"><button class="lnk" data-act="doc" data-doc="open">' + T('© 2026 永远的兰兰（Lanlan Eternal）· MIT 开源许可 · 保留署名', '© 2026 Lanlan Eternal · MIT licence · attribution kept') + '</button></p>'
     + '</div>';
+  syncHomeUI();
   updateTitle(); updateBar();
 }
 function renderReader(keep){
@@ -1192,11 +1449,16 @@ function pgReset(keepPage){
 function applyPage(instant){
   var inner = $('#pgInner'); if (!inner) return;
   var step = PG.pw + PG.gap;
-  if (instant){
+  var anim = (S.anim === 'fade' || S.anim === 'none') ? S.anim : 'slide';
+  var box = $('#reader'); if (box) box.setAttribute('data-anim', anim);
+  if (instant || anim !== 'slide'){
     inner.style.transition = 'none';
     inner.style.transform = 'translateX(' + (-cur.page * step) + 'px)';
+    if (anim === 'fade' && !instant){
+      inner.classList.remove('pgturn'); void inner.offsetWidth; inner.classList.add('pgturn');
+    }
     void inner.offsetWidth;
-    inner.style.transition = '';
+    if (anim === 'slide') inner.style.transition = '';
   } else {
     inner.style.transform = 'translateX(' + (-cur.page * step) + 'px)';
   }
@@ -1204,6 +1466,7 @@ function applyPage(instant){
 }
 function goPage(p){
   if (!BOOK || S.mode !== 'paged') return;
+  if (AUTO.on && !AUTO.step) autoStop();
   if (p < 0) p = 0; if (p > cur.pages - 1) p = cur.pages - 1;
   if (p === cur.page) return;
   hidePop(); clearNameOn();
@@ -1211,6 +1474,7 @@ function goPage(p){
 }
 function nextPg(){
   if (!BOOK) return;
+  if (AUTO.on && !AUTO.step) autoStop();
   if (S.mode !== 'paged'){ nextCh(); return; }
   if (cur.page < cur.pages - 1) goPage(cur.page + 1);
   else if (cur.ch < BOOK.chapters.length - 1) goChapter(cur.ch + 1);
@@ -1218,6 +1482,7 @@ function nextPg(){
 }
 function prevPg(){
   if (!BOOK) return;
+  if (AUTO.on && !AUTO.step) autoStop();
   if (S.mode !== 'paged'){ prevCh(); return; }
   if (cur.page > 0) goPage(cur.page - 1);
   else if (cur.ch > 0){
@@ -1227,6 +1492,7 @@ function prevPg(){
 }
 function goChapter(i){
   if (!BOOK) return;
+  if (AUTO.on && !AUTO.step) autoStop();
   if (i < 0 || i >= BOOK.chapters.length){ return; }
   cancelTapTurn(); cancelEditSilent();
   cur.ch = i; cur.page = 0; cur.frac = 0; hidePop();
@@ -1248,6 +1514,8 @@ function updateBar(){
   var pfill = $('#pfill'), binfo = $('#binfo'), pginfo = $('#pginfo');
   var prevP = $('#bar [data-act="prevPg"]'), nextP = $('#bar [data-act="nextPg"]');
   if (!BOOK){ binfo.textContent = T('打开一本书开始阅读', 'Open a book to start reading'); pfill.style.width = '0%'; pginfo.textContent = '1 / 1'; return; }
+  var bmB = $('#bmToggle');
+  if (bmB){ var bmOn = !!bmAtPos(); bmB.textContent = bmOn ? '★' : '☆'; bmB.classList.toggle('on', bmOn); bmB.title = bmOn ? T('取消本页书签', 'Remove bookmark for this page') : T('给本页加书签', 'Bookmark this page'); bmB.setAttribute('aria-label', bmB.title); }
   var n = BOOK.chapters.length, pct;
   if (S.mode === 'paged'){
     pct = ((cur.ch + (cur.page + 1) / cur.pages) / n) * 100;
@@ -1482,6 +1750,7 @@ function renderPane(tab){
 function openSide(tab){
   if (!BOOK){ toast(T('先导入或打开一本书', 'Import or open a book first.')); return; }
   if (SIDE_OPEN && SIDE_TAB === tab){ closeSide(); return; }
+  if (AUTO.on) autoStop(true);
   SIDE_OPEN = true; SIDE_TAB = tab;
   $('#side').classList.add('open');
   if (window.innerWidth <= 820) $('#scrim').classList.add('show');
@@ -2050,9 +2319,9 @@ function doExport(kind){
     downloadText(safeName(BOOK.title) + (BOOK.modified ? T('-修订版', '-revised') : '') + '.txt', buildTxt(BOOK, false));
     toast(T('已导出 TXT（UTF-8）', 'Exported as TXT (UTF-8).'));
   } else if (kind === 'epub'){
-    if (BOOK.format !== 'epub'){ toast(T('这不是 EPUB 书；TXT 书请导出 TXT', 'This is not an EPUB book; export it as TXT instead.')); return; }
-    downloadBytes(safeName(BOOK.title) + T('-修订版.epub', '-revised.epub'), buildEpub(BOOK), 'application/epub+zip');
-    toast(T('已导出修订版 EPUB（按当前文字重新排版）', 'Exported the revised EPUB (re-typeset from the current text).'));
+    var isEp = (BOOK.format === 'epub');
+    downloadBytes(safeName(BOOK.title) + (isEp ? T('-修订版.epub', '-revised.epub') : T('-EPUB.epub', '.epub')), buildEpub(BOOK), 'application/epub+zip');
+    toast(isEp ? T('已导出修订版 EPUB（按当前文字重新排版）', 'Exported the revised EPUB (re-typeset from the current text).') : T('已把这本书导出为 EPUB（按当前文字，章节保留）', 'Exported this book as EPUB (current text, chapters kept).'));
   } else if (kind === 'md'){
     if (!MODEL || !MODEL.chars.length){ toast(T('这本书还没有识别到人物', 'No characters recognised in this book yet.')); return; }
     downloadText(safeName(BOOK.title) + T('-人物关系.md', '-characters.md'), buildCharactersMd(BOOK, MODEL), 'text/markdown;charset=utf-8');
@@ -2072,6 +2341,7 @@ function doExport(kind){
 var MODAL_CB = null;
 function openModal(title, bodyHTML, opts){
   opts = opts || {};
+  if (AUTO.on) autoStop(true);
   var mask = $('#modalMask');
   mask.innerHTML = '<div class="modal' + (opts.small ? ' small' : '') + '" role="dialog" aria-modal="true"><div class="modal-head"><h2 class="modal-title">' + escHtml(title) + '</h2><button class="modal-x" data-act="closeModal" aria-label="' + escAttr(T('关闭', 'Close')) + '">×</button></div><div class="modal-body">' + bodyHTML + '</div></div>';
   mask.classList.remove('hidden');
@@ -2085,19 +2355,19 @@ function openConfirm(title, msg, okLabel, cb){
 var MIT_LIC_TXT = 'MIT License\n\nCopyright (c) 2026 Lanlan Eternal\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the "Software"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.';
 var DOCS = {
   help: { title: ['使用说明', 'User guide'], html: [
-    '<p class="muted">Emendleaf 0.9 · 轻量辅助阅读器 · 单文件 HTML / Windows 桌面版 / 安卓 APK</p>'
+    '<p class="muted">Emendleaf 0.11 · 轻量辅助阅读器 · 单文件 HTML / Windows 桌面版 / 安卓 APK</p>'
     + '<h3>三步上手</h3><ol>'
     + '<li><b>导入</b>：点顶栏「导入」选 TXT、EPUB 或 ZIP 压缩包（ZIP 会解开逐本导入；也可以把文件直接拖进窗口）；已有的书在「书架」里，可以新建自己的书架分类、改名、清空或删除书架（只动分类，不删书）。</li>'
-    + '<li><b>阅读</b>：默认翻页——<b>点屏幕左侧上一页、右侧下一页</b>（手机也可左右滑动；底栏按钮与 <span class="kbd">←</span> <span class="kbd">→</span>、<span class="kbd">PageUp</span> <span class="kbd">PageDown</span>、空格同样能翻）；<b>点屏幕正中（或滚动模式下直接点句子）</b>会选中这一句，弹出句读卡。「排版」里可改滚动/翻页、单双栏、字号、行距、段距、字体、主题、纸张宽度和界面语言。</li>'
+    + '<li><b>阅读</b>：默认翻页——<b>点屏幕左侧上一页、右侧下一页</b>（手机也可左右滑动；底栏按钮与 <span class="kbd">←</span> <span class="kbd">→</span>、<span class="kbd">PageUp</span> <span class="kbd">PageDown</span>、空格同样能翻）；<b>点屏幕正中（或滚动模式下直接点句子）</b>会选中这一句，弹出句读卡。「排版」里可改滚动/翻页、翻页动画（滑动 / 淡入淡出 / 无动画）、单双栏、字号、行距、段距、字体、主题、纸张宽度、界面语言（中文 / English / 中英双语）和自动阅读速度；底栏 ☆ 给当前页加书签、▶ 开始 / 暂停自动阅读，「目录」面板顶部列出书签，句读卡里也能给选中的句子加书签。</li>'
     + '<li><b>辅助阅读</b>：正文人名自动标出，点名字弹人物卡；顶栏「人物」可搜索、可忽略不是人名的词，「关系」是关系图（默认只画前 30 位核心人物，可切换「只看有关系的 / 全部人物」），「脉络」按章列出出场人物、关系线索与关键句（离线规则摘录），「伴读」见下。</li>'
     + '</ol>'
     + '<h3>划线 · 想法 · 句读卡</h3><ul>'
-    + '<li>点一句话弹出底部<b>句读卡</b>：四色圆形按钮划黄 / 绿 / 蓝 / 粉线；「写想法」记笔记；「取消划线」「复制」；有疑问点「✦ 解释这句」「问词」「追问」。</li>'
-    + '<li>划线和想法只存在本机，随书保存；在「伴读」面板下半部分或「导出」里可看全部划线笔记，并导出 Markdown（连同伴读预读一起）。</li>'
+    + '<li>点一句话弹出底部<b>句读卡</b>：四色圆形按钮划黄 / 绿 / 蓝 / 粉线；「写想法」记笔记（可加伏笔 / 人物 / 疑问 / 好句 / 背景标签，弹窗里也能改色）；「取消划线」「复制」「☆ 加书签」；有疑问点「✦ 解释这句」「问词」「追问」。</li>'
+    + '<li>划线和想法只存在本机，随书保存；在「伴读」面板下半部分或「导出」里可看全部划线笔记（可按颜色筛选、只看有想法、按文字 / 标签搜索，还能直接「改想法」），并导出 Markdown（连同伴读预读、书签一起）。</li>'
     + '<li>改字后，对不上原文的划线会自动移除并提示。</li>'
     + '</ul>'
     + '<h3>伴读预读（可选 · 自备接口）</h3><ul>'
-    + '<li>在「更多 → AI 接口设置」填一个 OpenAI 兼容接口（DeepSeek、通义千问、Kimi、硅基流动、本机 Ollama / LM Studio 等）和密钥，只存在这台设备上。</li>'
+    + '<li>在「更多 → AI 接口设置」填一个 OpenAI 兼容接口和密钥，只存在这台设备上。<b>没有 key？设置里有免费引导</b>：智谱 GLM-4-Flash（长期免费、中文好）、硅基流动免费模型，注册就能领，不用充值；也可用 DeepSeek、通义千问、Kimi 等按量付费接口或本机 Ollama / LM Studio。</li>'
     + '<li>打开「伴读」面板：「预读本章」「预读后 5 章」或「整本预读」。每一章只发<b>当前章原文</b>和<b>上一章小结</b>，不发全书、不带设备标识。预读包有导读、生词与典故（词条在正文里有下划点，点开看解释）、旁注、小结；目录里带 ✦ 的是已预读的章。</li>'
     + '<li>读的时候点句子，可让伴读<b>解释这句</b>（只发这一句与前后一点上下文）、<b>问词</b>、<b>追问</b>；解释结果会缓存在本机。</li>'
     + '<li>伴读内容由 AI 生成，<b>可能有错误、遗漏或误读</b>，只是提示，请以原文与可靠资料为准；费用按你选的接口计。预读可随时暂停、清空本书伴读。</li>'
@@ -2107,7 +2377,7 @@ var DOCS = {
     + '<li>正文里<b>双击任意一段</b>（手机 / 触屏上<b>长按段落约半秒</b>）即可就地改字（只改文字），点「保存修改」；Esc 取消。</li>'
     + '<li>「修改」面板：查找替换、人名全书统一、下载原始备份、一键还原原始文本。</li>'
     + '<li><b>AI 改稿</b>：改字时点「✦ AI 改稿」，只把<b>正在改的这一段</b>发给接口，给出建议后你看过再采纳。</li>'
-    + '<li>「更多」里可导出 TXT、修订版 EPUB、人物关系 Markdown、故事脉络 Markdown、划线笔记与伴读 Markdown、原始备份。</li>'
+    + '<li>「更多」里可导出 TXT、EPUB（修订版；TXT 书也能导出为 EPUB）、人物关系 Markdown、故事脉络 Markdown、划线笔记与伴读 Markdown、原始备份。</li>'
     + '</ul>'
     + '<h3>鼠标与快捷键</h3><ul>'
     + '<li>翻页模式：点阅读区左侧上一页、右侧下一页，正中选句；<span class="kbd">←</span> <span class="kbd">→</span> <span class="kbd">↑</span> <span class="kbd">↓</span> <span class="kbd">PageUp</span> <span class="kbd">PageDown</span> <span class="kbd">空格</span> 翻页；滚动模式：<span class="kbd">←</span> <span class="kbd">→</span> 切换上下章，点句子打开句读卡。</li>'
@@ -2116,19 +2386,19 @@ var DOCS = {
     + '<h3>数据与隐私</h3>'
     + '<p>所有文字、解析、分析、划线与修改都在本机完成。<b>平时不发起任何网络请求</b>：不注册、不登录、不统计、不收集。只在你主动做这些事时才联网：一是在「更多 → 关于 Emendleaf」里点「检查更新」，读取一次版本清单（约 100 KB，不传书、不带设备标识）；二是你自己在「AI 接口设置」里填了接口，并主动点 AI 功能——AI 改稿只发<b>正在改的那一段</b>；伴读预读只发<b>那一段/那一章原文与上一章小结</b>；解释、问词、追问只发<b>那一句与问题</b>。不发全书、不发其它段落、不带设备标识。不配置、不点击就一个请求都没有；点「下载」由系统浏览器打开官方发布页。数据存本机 IndexedDB / localStorage，AI 密钥单独存在本机 localStorage 里、不进导出文件；换浏览器、换设备或清缓存前请先导出需要的书或备份。</p>'
     + '<p class="sign">© 永远的兰兰（Lanlan Eternal）</p>',
-    '<p class="muted">Emendleaf 0.9 · a light reading companion · single-file HTML / Windows desktop build / Android APK</p>'
+    '<p class="muted">Emendleaf 0.11 · a light reading companion · single-file HTML / Windows desktop build / Android APK</p>'
     + '<h3>Three steps</h3><ol>'
     + '<li><b>Import</b>: click “Import” on the top bar and choose a TXT, EPUB or ZIP archive (ZIP archives are unpacked book by book; you can also drag a file into the window). Books already here are in “Shelf”, where you can create your own shelves, rename, clear or delete them (labels only — no book is deleted).</li>'
-    + '<li><b>Read</b>: page-turning is the default — <b>tap the left side for the previous page, the right side for the next</b> (swiping left / right works on a phone; the bottom buttons and <span class="kbd">←</span> <span class="kbd">→</span>, <span class="kbd">PageUp</span> <span class="kbd">PageDown</span>, Space work too); <b>tap the middle of the screen</b> (or just tap a sentence in scroll mode) to pick that sentence and open the sentence card. “Layout” holds scroll/paged, columns, font size, line height, paragraph gap, typeface, theme, page width and language.</li>'
+    + '<li><b>Read</b>: page-turning is the default — <b>tap the left side for the previous page, the right side for the next</b> (swiping left / right works on a phone; the bottom buttons and <span class="kbd">←</span> <span class="kbd">→</span>, <span class="kbd">PageUp</span> <span class="kbd">PageDown</span>, Space work too); <b>tap the middle of the screen</b> (or just tap a sentence in scroll mode) to pick that sentence and open the sentence card. “Layout” holds scroll/paged, page-turn animation (slide / fade / none), columns, font size, line height, paragraph gap, typeface, theme, page width, language (中文 / English / bilingual) and auto-read speed; the ☆ button on the bottom bar bookmarks the current page and ▶ starts / pauses auto-read; the “Contents” panel lists your bookmarks, and the sentence card can bookmark the chosen sentence.</li>'
     + '<li><b>Reading aids</b>: names are marked automatically — click one for its character card. “People” can be searched and non-name words ignored; “Relations” draws the map (top 30 core characters by default; switch to “with relations / all”); “Story” outlines each chapter by offline rules; “Companion” is described below.</li>'
     + '</ol>'
     + '<h3>Highlights · notes · sentence card</h3><ul>'
-    + '<li>Tap a sentence and a <b>sentence card</b> rises from the bottom: four colour dots (yellow / green / blue / pink), “Add note”, “Remove”, “Copy”, and the companion buttons “✦ Explain this sentence”, “Ask a word”, “Follow-up”.</li>'
-    + '<li>Highlights and notes stay on this device with the book; the lower half of the “Companion” panel lists them all and exports them as Markdown (together with the pre-read packs).</li>'
+    + '<li>Tap a sentence and a <b>sentence card</b> rises from the bottom: four colour dots (yellow / green / blue / pink), “Add note” (with quick tags: foreshadow / character / question / quote / context; the dialog also recolours), “Remove”, “Copy”, “Bookmark”, and the companion buttons “✦ Explain this sentence”, “Ask a word”, “Follow-up”.</li>'
+    + '<li>Highlights and notes stay on this device with the book; the lower half of the “Companion” panel lists them all (filter by colour, notes only, or search text / tags; “Edit” reopens the note) and exports them as Markdown (together with the pre-read packs and bookmarks).</li>'
     + '<li>After a paragraph is edited, highlights that no longer match the text are removed with a notice.</li>'
     + '</ul>'
     + '<h3>Companion pre-read (optional · bring your own endpoint)</h3><ul>'
-    + '<li>In “More → AI settings” enter an OpenAI-compatible endpoint (DeepSeek, Qwen, Kimi, SiliconFlow, local Ollama / LM Studio…) and key. They stay on this device.</li>'
+    + '<li>In “More → AI settings” enter an OpenAI-compatible endpoint and key. They stay on this device. <b>No key? The settings walk you through free ones</b>: Zhipu GLM-4-Flash (free for good, good at Chinese) and SiliconFlow\'s free model — sign up and copy a key, no top-up; or use pay-as-you-go DeepSeek / Qwen / Kimi, or a local Ollama / LM Studio.</li>'
     + '<li>Open the “Companion” panel: “Pre-read this chapter”, “Next 5 chapters” or “Whole book”. Each call sends only <b>that chapter’s text</b> and the <b>previous chapter’s summary</b> — never the whole book, no device identifiers. A pack has a guide, terms and allusions (dotted in the text; tap for a gloss), margin notes and a summary; a ✦ in the contents marks pre-read chapters.</li>'
     + '<li>While reading, tap a sentence to have the companion <b>explain</b> it (only that sentence and a little context), gloss a <b>word</b> or take a <b>follow-up</b>; explanations are cached on this device.</li>'
     + '<li>Companion output is AI-generated and <b>may be wrong, incomplete or misleading</b> — hints only; trust the text and reliable references. Billing follows the provider you chose. Pre-reading can be paused, and packs cleared per book.</li>'
@@ -2138,7 +2408,7 @@ var DOCS = {
     + '<li><b>Double-click any paragraph</b> in the text to edit it in place (text only), then click “Save”; press Esc to cancel. On a phone / touch screen, <b>press and hold a paragraph for about half a second</b> instead.</li>'
     + '<li>The “Edit” panel has find &amp; replace, unify-a-name across the book, download the original backup and restore the original text in one click.</li>'
     + '<li><b>AI rewrite</b>: while editing a paragraph press “✦ AI rewrite” and only <b>that paragraph</b> is sent to your endpoint; you review the suggestion before accepting.</li>'
-    + '<li>“More” exports the book as TXT, a revised EPUB, a character-map Markdown file, a story-outline Markdown file, highlights + companion Markdown, and the original backup.</li>'
+    + '<li>“More” exports the book as TXT, EPUB (revised; TXT books can be exported as EPUB too), a character-map Markdown file, a story-outline Markdown file, highlights + companion Markdown, and the original backup.</li>'
     + '</ul>'
     + '<h3>Mouse &amp; keyboard</h3><ul>'
     + '<li>Paged mode: click the left side for the previous page, the right side for the next, the middle to pick a sentence; <span class="kbd">←</span> <span class="kbd">→</span> <span class="kbd">↑</span> <span class="kbd">↓</span> <span class="kbd">PageUp</span> <span class="kbd">PageDown</span> <span class="kbd">Space</span> turn pages; scroll mode: <span class="kbd">←</span> <span class="kbd">→</span> go to the previous / next chapter, and clicking a sentence opens the sentence card.</li>'
@@ -2149,8 +2419,8 @@ var DOCS = {
     + '<p class="sign">© 永远的兰兰 (Lanlan Eternal)</p>'
   ] },
   faq: { title: ['常见问题', 'FAQ'], html: [
-    '<h3>支持什么格式？</h3><p>TXT（UTF-8 / UTF-16 / GB18030 自动识别）、EPUB（按书脊顺序抽取文字，自动分章）和纯文本的 MD。也可以把 <b>ZIP 压缩包</b>直接当「书箱」导入：包里的 TXT / MD / EPUB 会逐个解开导入，图片、系统缩略图这类非书文件自动略过；带密码、ZIP64 或压缩包套压缩包的要先手动解压。RAR / 7Z / PDF 暂不支持，会明确提示「请先解压再导入」。EPUB 的图片、复杂排版暂不还原；导出「修订版 EPUB」时按当前文字重新生成一本新 EPUB，不会碰你的原文件。</p>'
-    + '<h3>怎么划线、写想法？</h3><p>在正文里<b>点一句话</b>：翻页模式下点屏幕正中间（两侧仍是翻页），滚动模式直接点句子；底部弹出句读卡，点四色圆点划线，点「写想法」记笔记，点「复制」复制这句。手机上点左侧 / 右侧翻页，左右滑动也可翻页。划线可以改色、取消；在「伴读」面板下半部分看全部笔记，点「跳转」回到原文。</p>'
+    '<h3>支持什么格式？</h3><p>TXT（UTF-8 / UTF-16 / GB18030 自动识别）、EPUB（按书脊顺序抽取文字，自动分章）和纯文本的 MD。也可以把 <b>ZIP 压缩包</b>直接当「书箱」导入：包里的 TXT / MD / EPUB 会逐个解开导入，图片、系统缩略图这类非书文件自动略过；带密码、ZIP64 或压缩包套压缩包的要先手动解压。RAR / 7Z / PDF 暂不支持，会明确提示「请先解压再导入」。EPUB 的图片、复杂排版暂不还原；导出 EPUB（修订版）时按当前文字重新生成一本新 EPUB，TXT 书也能导出为 EPUB；都不会碰你的原文件。</p>'
+    + '<h3>怎么划线、写想法？</h3><p>在正文里<b>点一句话</b>：翻页模式下点屏幕正中间（两侧仍是翻页），滚动模式直接点句子；底部弹出句读卡，点四色圆点划线，点「写想法」记笔记，点「复制」复制这句。手机上点左侧 / 右侧翻页，左右滑动也可翻页。划线可以改色、取消，也能给这句加书签；写想法可加伏笔 / 人物 / 疑问 / 好句 / 背景标签，之后还能回来改想法或删除。在「伴读」面板下半部分看全部笔记，可按颜色筛选、只看有想法或按关键词搜索，点「跳转」回到原文、「改想法」直接编辑。</p>'
     + '<h3>伴读预读是什么？会错吗？</h3><p>伴读用<b>你自己填的</b> OpenAI 兼容接口，在正式读一章前先「预读」这一章：给一段导读、圈出可能不懂的词（官职、地名、称谓、典故）并解释、写几条旁注（背景、伏笔、人物关系）、给一句小结供下一章衔接。它由 AI 生成，<b>可能有错误、遗漏或误读</b>，只是提示，请以原文与可靠资料为准。每章只发当前章原文（过长会截取前一部分）和上一章小结；点「解释这句」只发那一句与前后一点上下文。</p>'
     + '<h3>伴读要花钱吗？</h3><p>软件本身免费且不内置任何密钥；预读和解释走你自己的接口账号，按对方的价目计费。面板里会按「1 字≈1 token」粗估整本剩余章节的输入量，实际以接口账单为准。可以随时「暂停」，也可以只预读当前章或后 5 章；「清空本书伴读」只删伴读包，不动划线和正文。</p>'
     + '<h3>离线小词典收了什么？</h3><p>内置约 170 条常见条目：官职（太守、刺史、尚书令、中郎将…）、制度（察举、九品中正、屯田…）、地理（关中、江东、荆州、洛阳…）、民族与器物等，全部离线，不联网。句读卡会自动认出句中的词条并给出「词典」按钮。没有收录的词可以点「问伴读」让 AI 结合上下文解释。</p>'
@@ -2160,13 +2430,13 @@ var DOCS = {
     + '<h3>「脉络」是怎么来的？</h3><p>按章列出出场人物、把本章第一次出现的明确关系作为线索，再从原文里挑出最多 3 句关键句——全部是离线规则摘录，<b>不是完整摘要</b>，会漏掉线索，也不能代替读原文；顶部有前 8 位人物的出场热力条，可以一眼看到全书谁在场，点任意位置跳到那一章；下方每次显示当前章前后 20 章，可前后翻动。</p>'
     + '<h3>自定义书架怎么用？</h3><p>点顶栏「书架」→「＋ 新建书架」起名；在「全部」里点某本书的「书架」按钮，把它归到一个或多个书架；选中某个书架后可改名、清空、删除书架（只动分类，不删书）、把书移出，也可按书名/作者搜索、按最近阅读/导入时间/书名/大小排序。</p>'
     + '<h3>会改坏原书吗？</h3><p>不会直接写回你的文件：修改只发生在本机副本。第一次修改前会自动保留导入时的原始文本（可在「修改」或「更多」里下载原始备份，也可一键还原）。</p>'
-    + '<h3>数据存在哪？</h3><p>IndexedDB（书架、正文、修改、模型缓存、划线、伴读包、解释缓存）与 localStorage（设置、进度、自定义书架、AI 接口配置）。清浏览器/应用数据会一起清掉；换设备前请导出需要的书或备份。</p>'
-    + '<h3>有哪些主题和语言？</h3><p>「排版」里有 8 套配色：浅色系素纸、米黄、浅绿、雾蓝、暖粉，深色系夜间、墨黑、暮蓝；界面可在「排版 → 语言」里切换中文 / English。</p>'
+    + '<h3>数据存在哪？</h3><p>IndexedDB（书架、正文、修改、模型缓存、划线、书签、伴读包、解释缓存）与 localStorage（设置、进度、自定义书架、AI 接口配置）。清浏览器/应用数据会一起清掉；换设备前请导出需要的书或备份。</p>'
+    + '<h3>有哪些主题和语言？</h3><p>「排版」里有 8 套配色：浅色系素纸、米黄、浅绿、雾蓝、暖粉，深色系夜间、墨黑、暮蓝；界面可在「排版 → 语言」里切换中文 / English / 中英双语（中文为主、英文并列）。首页也能直接切换浅色 / 深色、滚动 / 翻页和语言。自动阅读在底栏 ▶ 或「排版 → 自动阅读」：1–10 档调速，翻页模式按页停、滚动模式平滑滚动，手动翻页或点句子会暂停。</p>'
     + '<h3>怎么升级到最新版？</h3><p>打开「更多 → 关于 Emendleaf」，点<b>「检查更新 · 升级最新版」</b>：有新版本会直接给出这台设备对应的安装包（安卓 APK / Windows EXE / 单文件 HTML），点下载后由系统浏览器下载，再覆盖安装或替换旧文件即可——书架、设置、划线笔记与进度都会保留。平时不联网，只有点检查更新才读一次版本清单；也可以点「兰兰软件集」看全部工具和最新版本。</p>'
     + '<h3>AI 功能要联网吗？安全吗？</h3><p>AI 改稿、伴读预读、解释、问词、追问都是<b>默认关闭</b>且<b>自备接口</b>：在「更多 → AI 接口设置」填一个 OpenAI 兼容接口和密钥，密钥只存在本机、不写进导出文件；只有你点了相应按钮才会把那一小段（那一段 / 那一章 / 那一句 + 你的问题）发出去，不发全书、不带设备标识。不填不点就一个请求都不发。AI 给的是提示和建议，采纳或参考前由你判断。</p>'
     + '<p class="sign">还有没写到的，请直接反馈；这一版先这样，按你的意见继续改。</p>',
-    '<h3>Which formats are supported?</h3><p>TXT (UTF-8 / UTF-16 / GB18030 detected automatically), EPUB (text extracted in spine order and split into chapters) and plain-text Markdown. A <b>ZIP archive</b> also works as a book box: the TXT / MD / EPUB files inside are unpacked and imported one by one, while images and system thumbnails are skipped; password-protected, ZIP64 or nested archives need to be unpacked by hand first. RAR / 7Z / PDF are not supported yet — they are recognised and you are told to unpack them first. Images and complex layout inside EPUB are not restored yet; “Export revised EPUB” builds a fresh EPUB from the current text and never touches your original file.</p>'
-    + '<h3>How do I highlight a sentence or add a note?</h3><p><b>Tap a sentence</b> in the text: in paged mode tap the middle of the screen (the sides still turn pages); in scroll mode just tap the sentence. A sentence card rises from the bottom — tap one of the four colour dots to highlight, “Add note” to write, “Copy” to copy. On a phone, tap the left / right side to turn pages or swipe. Highlights can be recoloured or removed; the lower half of the “Companion” panel lists every highlight and note, and “Jump” takes you back to the sentence.</p>'
+    '<h3>Which formats are supported?</h3><p>TXT (UTF-8 / UTF-16 / GB18030 detected automatically), EPUB (text extracted in spine order and split into chapters) and plain-text Markdown. A <b>ZIP archive</b> also works as a book box: the TXT / MD / EPUB files inside are unpacked and imported one by one, while images and system thumbnails are skipped; password-protected, ZIP64 or nested archives need to be unpacked by hand first. RAR / 7Z / PDF are not supported yet — they are recognised and you are told to unpack them first. Images and complex layout inside EPUB are not restored yet; “Export EPUB” builds a fresh EPUB (revised) from the current text — TXT books can be exported as EPUB too — and never touches your original file.</p>'
+    + '<h3>How do I highlight a sentence or add a note?</h3><p><b>Tap a sentence</b> in the text: in paged mode tap the middle of the screen (the sides still turn pages); in scroll mode just tap the sentence. A sentence card rises from the bottom — tap one of the four colour dots to highlight, “Add note” to write, “Copy” to copy. On a phone, tap the left / right side to turn pages or swipe. Highlights can be recoloured or removed, and a sentence can be bookmarked; notes take quick tags (foreshadow / character / question / quote / context) and can be edited later. The lower half of the “Companion” panel lists every highlight and note — filter by colour, notes only, or search by keyword — with “Jump” back to the sentence and “Edit” to change the note.</p>'
     + '<h3>What is a companion pre-read? Can it be wrong?</h3><p>The companion uses the OpenAI-compatible endpoint <b>you</b> entered to pre-read a chapter before you read it: a short guide, hard words (official titles, places, forms of address, allusions) with glosses, margin notes (background, echoes, who is who) and a one-line summary to carry into the next chapter. It is AI-generated and <b>may be wrong, incomplete or misleading</b> — hints only; trust the text and reliable references. Each call sends only that chapter’s text (trimmed if very long) and the previous summary; “Explain this sentence” sends only that sentence with a little context.</p>'
     + '<h3>Does the companion cost money?</h3><p>The app is free and bundles no key; pre-reading and explanations run on your own endpoint account and are billed by that provider. The panel shows a rough input estimate (“1 character ≈ 1 token”) for the chapters left; the provider’s bill is the source of truth. You can pause at any time, pre-read just this chapter or the next five, and “Clear packs” removes only companion packs — highlights and the text stay.</p>'
     + '<h3>What is in the offline mini dictionary?</h3><p>About 170 built-in entries: official titles (governor, inspector, 尚书令, 中郎将…), institutions (recommendation system, nine-rank system, military colonies…), regions (Guanzhong, Jiangdong, Jingzhou, Luoyang…), peoples and objects — all offline. The sentence card recognises entries in a sentence and shows “dict” chips. If a word is missing, tap “Ask companion” to have the AI explain it in context.</p>'
@@ -2176,8 +2446,8 @@ var DOCS = {
     + '<h3>How is the “Story” outline made?</h3><p>Per chapter it lists who appears, the explicit relations first stated there, and up to 3 key lines picked from the text — all excerpted by offline rules. It is <b>not a full summary</b>, will miss things, and is no substitute for the text; click any line to jump back and check it. A heat strip at the top shows where the top 8 characters appear across the book (click to jump to that chapter), and the list below shows 20 chapters before and after the current one.</p>'
     + '<h3>How do custom shelves work?</h3><p>Press “Shelf” on the top bar → “New shelf” and name it; in “All”, press a book’s “Shelves” button to put it on one or more shelves. With a shelf selected you can rename it, clear it, delete it (labels only — books stay), remove books from it, search by title / author and sort by recently read, recently added, title or size.</p>'
     + '<h3>Will it damage my book?</h3><p>No: edits go to the copy on this device, never back to your file. The text as imported is kept automatically before your first change (download it from “Edit” or “More”, or restore it in one click).</p>'
-    + '<h3>Where is my data stored?</h3><p>IndexedDB (shelf, text, edits, model cache, highlights, companion packs, explanation cache) and localStorage (settings, progress, custom shelves, AI endpoint settings). Clearing browser or app data removes them too — export what you need before switching devices.</p>'
-    + '<h3>Themes and languages?</h3><p>“Layout” offers 8 colour schemes: light — Paper, Sepia, Green, Mist, Rose; dark — Night, Ink, Dusk. Switch the interface between 中文 and English in “Layout → Language”.</p>'
+    + '<h3>Where is my data stored?</h3><p>IndexedDB (shelf, text, edits, model cache, highlights, bookmarks, companion packs, explanation cache) and localStorage (settings, progress, custom shelves, AI endpoint settings). Clearing browser or app data removes them too — export what you need before switching devices.</p>'
+    + '<h3>Themes and languages?</h3><p>“Layout” offers 8 colour schemes: light — Paper, Sepia, Green, Mist, Rose; dark — Night, Ink, Dusk. Switch the interface between 中文, English and bilingual (Chinese with English alongside) in “Layout → Language”. The home screen also switches light / dark, scroll / paged and language directly. Auto-read lives on the bottom-bar ▶ button or “Layout → Auto-read”: 10 speeds, timed page turns in paged mode and smooth scrolling in scroll mode; turning a page or tapping a sentence pauses it.</p>'
     + '<h3>How do I upgrade to the latest version?</h3><p>Open “More → About Emendleaf” and press <b>“Check for updates”</b>. When a newer version exists it offers the package for this device (Android APK / Windows EXE / single-file HTML); pressing download opens your system browser, then install over the old copy or replace the old file — your shelf, settings, highlights, notes and progress stay. The app is offline by default: only a manual check fetches the version list once. “Lanlan’s software collection” opens the full catalogue with the latest versions.</p>'
     + '<h3>Do the AI features need the internet? Are they safe?</h3><p>AI rewrite, companion pre-read, explain, ask a word and follow-up are all <b>off by default</b> and <b>bring-your-own-key</b>: enter an OpenAI-compatible endpoint and key in “More → AI settings”; the key stays on this device and is never written into exports. Only when you press the button is that small piece (the paragraph / the chapter / the sentence plus your question) sent out — never the whole book, no device identifiers. Configure nothing, press nothing — no request at all. AI output is a hint; you decide how to use it.</p>'
     + '<p class="sign">Anything not covered here? Just ask — this is a preview and keeps changing with your feedback.</p>'
@@ -2232,17 +2502,17 @@ var DOCS = {
   ] },
   about: { title: ['关于 Emendleaf', 'About Emendleaf'], html: [
     '<p><b>Emendleaf</b>（emend 校订 + leaf 书页）是一个轻量辅助阅读器：排版够舒服，人物卡、关系图与脉络帮你随时看清“谁是谁”；点一句话就能划线、写想法，或让伴读解释、追问、查词；伴读还能按章预读，先告诉你这一章讲什么、有哪些生词典故；也能就地把错字改掉。</p>'
-    + '<h3>版本</h3><p>v0.9.0 预览 · 单文件 HTML（约 400 KB）· Windows 桌面版 / 安卓 APK · 平时离线 · 中文 / English</p>'
+    + '<h3>版本</h3><p>v0.11.0 预览 · 单文件 HTML（约 440 KB）· Windows 桌面版 / 安卓 APK · 平时离线 · 中文 / English / 中英双语</p>'
     + '<h3>体积目标</h3><p>单文件 HTML、Windows 桌面版、Android APK 都要比同类商业阅读器小：不内置浏览器内核，不打包本地模型，不捆绑任何密钥；只做阅读与辅助整理。</p>'
-    + '<h3>这一版新增</h3><p>自定义书架（新建、改名、清空、删除、归类、搜索、排序）；长书优化（「卷一 第一章」类标题正确分章、超长章自动分节、人物与关系分片整理并缓存，几百万字不再卡住）；关系图只画核心人物并可切换范围；脉络加出场热力条与分章窗口；四色划线、想法、句读卡、划线笔记导出；内置离线小词典；以及自备接口的<b>伴读预读</b>：导读、生词典故、旁注、小结、解释这句、问词、追问。</p>'
+    + '<h3>这一版新增</h3><p>书签（底栏 ☆ 给当前页加书签、句读卡给句子加书签、「目录」面板列出并跳转）；任意书都能导出 EPUB（TXT 书同样可以）；翻页动画（滑动 / 淡入淡出 / 无动画）；自动阅读（1–10 档调速，翻页按页停、滚动平滑滚动）；写想法支持快捷标签、弹窗改色、直接删除，笔记列表支持搜索 / 按颜色筛选 / 只看有想法 / 直接改想法；界面新增「中英双语」；首页新增浅色 / 深色、滚动 / 翻页、语言快捷开关。此前版本已有：自定义书架、长书优化、人物与关系、脉络热力条、四色划线、离线小词典、免费 key 引导与自备接口的伴读预读。</p>'
     + '<h3>隐私口径</h3><p><b>平时不发起任何网络请求</b>：不注册、不登录、不统计、不收集、不传内容。只在你主动做这些事时才联网：点「检查更新」时读取一次版本清单（约 100 KB，只说「我要最新版号」，不传书、不带设备标识）；以及你自己在「AI 接口设置」里填了接口、又主动点了 AI 功能时——AI 改稿只发正在改的那一段；伴读预读只发那一章原文与上一章小结；解释、问词、追问只发那一句与问题。不发全书、不带设备标识。不配置、不点击就一个请求都没有；点下载由系统浏览器打开官方发布页。所有解析、人物分析、划线与修改都在本机完成。人物与关系来自离线规则，伴读与解释来自你自备的接口，可能有错误、遗漏或误读。</p>'
     + '<h3>许可与署名</h3><p><b>MIT License</b> · © 2026 永远的兰兰（Lanlan Eternal）· 永久免费</p>'
     + '<p class="muted">MIT 许可允许任何人免费使用、复制、修改、合并、发布、分发、再授权及销售本软件，<b>唯一的强制义务是保留版权声明与许可声明</b>：「© 2026 永远的兰兰（Lanlan Eternal）」署名与界面里的作者署名请勿移除或替换；软件按「现状」提供，不附带任何担保。完整 MIT 全文见「开源与许可」。</p>'
     + '<p class="sign">名字取“会校订的书页”。这一版先这样，功能和措辞都会继续改。</p>',
     '<p><b>Emendleaf</b> (emend + leaf) is a light reading companion: comfortable typesetting, character cards, a relations map and chapter threads that keep “who’s who” at hand; tap a sentence to highlight it, add a note, or have the companion explain it, take a follow-up or gloss a word; the companion can also pre-read chapter by chapter (what happens, hard words and allusions); and you can fix typos right where you read.</p>'
-    + '<h3>Version</h3><p>v0.9.0 preview · single-file HTML (about 400 KB) · Windows desktop build / Android APK · offline by default · 中文 / English</p>'
+    + '<h3>Version</h3><p>v0.11.0 preview · single-file HTML (about 440 KB) · Windows desktop build / Android APK · offline by default · 中文 / English / bilingual</p>'
     + '<h3>Size goal</h3><p>The single-file HTML, the Windows desktop build and the Android APK all aim to stay smaller than comparable commercial readers: no bundled browser engine, no local model, no bundled key — just reading and study aids.</p>'
-    + '<h3>New in this version</h3><p>Custom shelves (create, rename, clear, delete, assign, search, sort); large-book work (headings like “Volume 1, Chapter 1” split correctly, overlong chapters divided, characters and relations organised in background slices and cached, so millions of characters no longer freeze the app); the relations map draws core characters with a switchable range; the story panel gains an appearance heat strip and a chapter window; four-colour highlights, notes, a sentence card and notes export; a built-in offline mini dictionary; and the bring-your-own-endpoint <b>companion pre-read</b>: guide, terms and allusions, margin notes, summary, explain-this-sentence, ask-a-word and follow-up.</p>'
+    + '<h3>New in this version</h3><p>Bookmarks (☆ on the bottom bar for the current page, a button in the sentence card for a sentence, listed and jumpable in “Contents”); any book can be exported as EPUB (TXT books too); page-turn animation (slide / fade / none); auto-read with 10 speeds (timed page turns in paged mode, smooth scrolling in scroll mode); notes gain quick tags, recolouring and deletion in the dialog, and the notes list gains search, colour filter, notes-only and edit-in-place; a new bilingual interface mode; and quick light / dark, scroll / paged and language switches on the home screen. Earlier versions brought custom shelves, large-book work, people &amp; relations, the story heat strip, four-colour highlights, the offline mini dictionary, free-key guidance and the bring-your-own-endpoint <b>companion pre-read</b>.</p>'
     + '<h3>Privacy</h3><p><b>No network requests are made by default</b>: no sign-up, no login, no analytics, no collection, nothing uploaded. Only things you do yourself go online: pressing “Check for updates” fetches the version list once (about 100 KB; it just asks for the latest version number — no book, no device identifier); and if you enter your own endpoint in “AI settings” and press an AI feature yourself — AI rewrite sends the paragraph you are editing; a pre-read pack sends that chapter and the previous summary; explain / ask a word / follow-up send that sentence and your question. Never the whole book, no device identifiers. Configure nothing, press nothing — no request at all. Download opens the official release page in your system browser. Parsing, character analysis, highlights and edits all happen on this device. Characters and relations come from offline rules; companion and explanations come from your own endpoint and may be wrong, incomplete or misleading.</p>'
     + '<h3>Licence &amp; attribution</h3><p><b>MIT License</b> · © 2026 永远的兰兰 (Lanlan Eternal) · free of charge</p>'
     + '<p class="muted">The MIT licence lets anyone use, copy, modify, merge, publish, distribute, sublicense and sell the software free of charge; <b>the only mandatory condition is keeping the copyright and licence notices</b>: do not remove or replace the credit “© 2026 永远的兰兰 (Lanlan Eternal)” or the author credit shown in the interface. The software is provided “as is”, without warranty of any kind. Full MIT text: see “Open source &amp; licence”.</p>'
@@ -2341,7 +2611,7 @@ async function openBook(id){
   BOOK = rec; cur.edit = null; hidePop(); clearNameOn();
   if (SENT) clearSentence();
   hideSBar();
-  banduStopAll();
+  banduStopAll(); autoStop(true);
   PACK_CI = {}; EXP_SENT = null; ASK_CTX = null;
   MODEL = null;
   FIND = []; GINFO = null; cur.frac = 0; STORY_CACHE = null; ST_WIN = null; PEOPLE_Q = ''; PEOPLE_ALL = false;
@@ -2358,12 +2628,15 @@ async function openBook(id){
   else if (!big){ try{ MODEL = hydrateModel(analyzeBook(BOOK)); cacheModelSoon(); }catch(e){ MODEL = emptyModel(); } }
   else MODEL = emptyModel();
   await marksLoad(id);
+  try{ await bmLoad(id); }catch(e){ BMARKS = []; }
+  NTQ.q = ''; NTQ.col = 'all'; NTQ.only = false;
   try{ marksReconcileAll(); }catch(e){}
   try{ await banduLoad(id); }catch(e){ PACK_CI = {}; }
   renderReader(false);
   if (S.mode === 'paged'){ cur.page = Math.max(0, Math.min(pr.page || 0, cur.pages - 1)); applyPage(true); updateBar(); }
   else { var box = $('#reader'); box.scrollTop = (pr.frac || 0) * Math.max(0, box.scrollHeight - box.clientHeight); cur.frac = pr.frac || 0; updateBar(); }
   updateTitle();
+  updateBar();
   if (SIDE_OPEN){ renderPane(SIDE_TAB); }
   if (!hits && big) startAnalysis(rec, sig);
 }
@@ -2394,8 +2667,9 @@ function setTheme(theme){
 }
 function setType(key, val){
   var oldMode = S.mode, oldPage = cur.page, oldPages = cur.pages, oldFrac = cur.frac || 0;
-  if (key === 'mode' || key === 'font' || key === 'width' || key === 'cols' || key === 'lh' || key === 'ps') S[key] = (key === 'cols' ? parseInt(val, 10) : (key === 'ps' ? parseFloat(val) : val));
-  else if (key === 'lang'){ S.lang = (val === 'en' ? 'en' : 'zh'); applySettings(); saveSettings(); applyLang(); return; }
+  if (key === 'anim') S.anim = (val === 'fade' || val === 'none') ? val : 'slide';
+  else if (key === 'mode' || key === 'font' || key === 'width' || key === 'cols' || key === 'lh' || key === 'ps') S[key] = (key === 'cols' ? parseInt(val, 10) : (key === 'ps' ? parseFloat(val) : val));
+  else if (key === 'lang'){ S.lang = (val === 'en' ? 'en' : (val === 'both' ? 'both' : 'zh')); applySettings(); saveSettings(); applyLang(); return; }
   applySettings(); saveSettings();
   if (BOOK){
     hidePop(); cancelTapTurn();
@@ -2412,6 +2686,7 @@ function setType(key, val){
         cur.page = pg; applyPage(true); updateBar(); saveProgressSoon();
       }
     }
+    if (AUTO.on){ autoStop(true); autoStart(true); }
   }
 }
 function changeSize(delta){
@@ -2439,6 +2714,21 @@ function handleAct(act, el){
     case 'nextCh': nextCh(); break;
     case 'prevPg': prevPg(); break;
     case 'nextPg': nextPg(); break;
+    case 'bmToggle': bmToggleCurrent(); break;
+    case 'bmToggleSent': bmToggleSent(); break;
+    case 'bmGo': bmGo(el.getAttribute('data-id')); break;
+    case 'bmDel': bmDel(el.getAttribute('data-id')); break;
+    case 'autoToggle': autoToggle(); break;
+    case 'autoSlower': autoStepSpeed(-1); break;
+    case 'autoFaster': autoStepSpeed(1); break;
+    case 'homeTheme': {
+      var htv = el.getAttribute('data-val');
+      if (htv === 'dark'){ if (homeThemeFamily() !== 'dark') setTheme('night'); }
+      else { if (homeThemeFamily() !== 'light') setTheme('paper'); }
+      break;
+    }
+    case 'homeMode': setType('mode', el.getAttribute('data-val')); break;
+    case 'homeLang': setType('lang', el.getAttribute('data-val')); break;
     case 'goCh': if (window.innerWidth <= 820) closeSide(); goChapter(parseInt(el.getAttribute('data-i'), 10)); break;
     case 'charPop': showCharPop(el.getAttribute('data-cid'), el.getBoundingClientRect()); break;
     case 'charPopFromGraph': {
@@ -2456,6 +2746,7 @@ function handleAct(act, el){
     case 'updGo': openExt(el.getAttribute('data-u')); break;
     case 'aiCfg': aiConfigModal(false); break;
     case 'aiPreset': aiFillPreset(parseInt(el.getAttribute('data-i'), 10)); break;
+    case 'aiSite': openExt(el.getAttribute('data-u')); break;
     case 'aiSave': aiSaveFromModal(); break;
     case 'aiClear': aiClearAll(); break;
     case 'aiRewrite': aiRewriteFlow(); break;
@@ -2505,9 +2796,9 @@ function handleAct(act, el){
     case 'szDec': changeSize(-1); break;
     case 'szInc': changeSize(1); break;
     case 'resetType': {
-      var keep = {coShow: S.coShow, graphMode: S.graphMode, graphCenter: S.graphCenter, lang: S.lang};
+      var keep = {coShow: S.coShow, graphMode: S.graphMode, graphCenter: S.graphCenter, lang: S.lang, autoSpeed: S.autoSpeed};
       S = {}; for (var k in DEF) S[k] = DEF[k];
-      S.coShow = keep.coShow; S.graphMode = keep.graphMode; S.graphCenter = keep.graphCenter; S.lang = keep.lang;
+      S.coShow = keep.coShow; S.graphMode = keep.graphMode; S.graphCenter = keep.graphCenter; S.lang = keep.lang; S.autoSpeed = keep.autoSpeed;
       applySettings(); saveSettings(); renderReader(true); applyLang(); toast(T('排版已恢复默认', 'Layout reset to defaults.'));
       break;
     }
@@ -2594,6 +2885,30 @@ function handleAct(act, el){
     case 'mkNoteSave': saveNoteNow(); break;
     case 'mkOff': removeMarkRange(); banduRefreshNotes(); break;
     case 'mkCopy': copySentence(); break;
+    case 'mkBm': bmToggleSent(); break;
+    case 'mkTag': if (el) el.classList.toggle('on'); break;
+    case 'mkNoteColor': {
+      var mmc = markById(MK_NOTE_ID);
+      if (mmc){
+        mmc.color = el.getAttribute('data-c') || 'yellow'; mmc.ts = Date.now(); markSave();
+        $$('#mkNoteDots .mk-dot').forEach(function(b){ b.classList.toggle('on', b === el); });
+        if (BOOK && mmc.ch === cur.ch) refreshPara(mmc.ch, mmc.p);
+        if (SENT) showSBar();
+      }
+      break;
+    }
+    case 'mkNoteDel': {
+      var dmid = el.getAttribute('data-id'), dm = markById(dmid);
+      closeModal();
+      if (dm){
+        MARKS = MARKS.filter(function(x){ return x.id !== dm.id; });
+        markSave();
+        if (SENT && SENT.ch === dm.ch) refreshPara(dm.ch, dm.p);
+        showSBar(); banduRefreshNotes();
+        toast(T('已删除这条划线', 'Highlight deleted.'));
+      }
+      break;
+    }
     case 'sbClose': clearSentence(); break;
     case 'sbExplain': explainSentence(SENT); break;
     case 'expAgain': explainAgain(); break;
@@ -2626,6 +2941,19 @@ function handleAct(act, el){
         banduRefreshNotes();
         toast(T('已删除这条划线', 'Highlight deleted.'));
       }
+      break;
+    }
+    case 'ntEdit': ntEdit(el.getAttribute('data-id')); break;
+    case 'ntFilter': {
+      NTQ.col = el.getAttribute('data-col') || 'all';
+      $$('#bdNotes .nt-f[data-col]').forEach(function(b){ b.classList.toggle('on', b === el); });
+      ntRefreshBody();
+      break;
+    }
+    case 'ntOnly': {
+      NTQ.only = !NTQ.only;
+      if (el) el.classList.toggle('on', NTQ.only);
+      ntRefreshBody();
       break;
     }
     case 'expNotes': exportNotes(); break;
@@ -2712,6 +3040,7 @@ function bindGlobal(){
     var t = e.target; if (!t) return;
     if (t.id === 'pplQ'){ PEOPLE_Q = t.value; renderPeopleList(); }
     else if (t.id === 'shQ'){ SH.q = t.value; var sl0 = $('#shList'); if (sl0) sl0.innerHTML = shListHTML(); }
+    else if (t.id === 'ntQ'){ NTQ.q = t.value; ntRefreshBody(); }
   });
 
   // click on reader: paragraph popover + double-click edit
@@ -2735,6 +3064,7 @@ function bindGlobal(){
   reader.addEventListener('pointerdown', function(e){
     if (e.pointerType === 'touch'){ TOUCH_MODE = true; var hh = document.documentElement; if (hh && !hh.classList.contains('touch')) hh.classList.add('touch'); }
     cancelTapTurn();
+    if (AUTO.on) autoStop();
     var t = e.target;
     var inter = !!(t && t.closest && t.closest('.cname, .editbar, button, a, input, textarea, select, .editing'));
     var blocked = !BOOK || cur.edit !== null || MODAL_OPEN() || popShown() || dropsOpen() || inter || (typeof e.button === 'number' && e.button !== 0);
@@ -2815,6 +3145,7 @@ function bindGlobal(){
     cur.frac = Math.max(0, Math.min(1, reader.scrollTop / max));
     updateBar(); saveProgressSoon();
   }, {passive: true});
+  reader.addEventListener('wheel', function(){ if (AUTO.on) autoStop(); }, {passive: true});
 
   // find input enter
   document.addEventListener('keydown', function(e){
@@ -2902,7 +3233,7 @@ async function boot(){
    只读版本号、包名、大小、sha256 与下载地址，不带任何本机信息。
    下载交给系统浏览器：安卓壳里 location.href 由 WebViewClient 交给浏览器，
    Windows 壳里 window.open 由宿主改为系统默认浏览器；页面自己不下载、不覆盖安装。 */
-var VER = '0.9.0';
+var VER = '0.11.0';
 var UPD = { busy: false, last: null };
 var UPD_SRC = [
   'https://podcatcher962.github.io/versions.json',
@@ -2917,7 +3248,9 @@ var EXT_ALLOW = [
   'https://raw.githubusercontent.com/podcatcher962/',
   'https://gh-proxy.com/https://github.com/podcatcher962/',
   'https://ghfast.top/https://github.com/podcatcher962/',
-  'https://ghproxy.net/https://github.com/podcatcher962/'
+  'https://ghproxy.net/https://github.com/podcatcher962/',
+  'https://open.bigmodel.cn/',
+  'https://cloud.siliconflow.cn/'
 ];
 function updEnv(){
   var ua = navigator.userAgent || '';
@@ -3087,10 +3420,13 @@ function checkUpdate(){
    密钥只存在本机 localStorage（emendleaf_ai_v1）：不进导出文件、不进日志，只放在发往该接口的请求头里。 */
 var AI_LS = 'emendleaf_ai_v1';
 var AI_PRESETS = [
+  { name: ['智谱 GLM-4-Flash', 'Zhipu GLM-4-Flash'], url: 'https://open.bigmodel.cn/api/paas/v4/chat/completions', model: 'glm-4-flash', free: true,
+    site: 'https://open.bigmodel.cn/', tag: ['永久免费 · 中文好 · 手机号注册', 'free for good · good at Chinese · phone signup'] },
+  { name: ['硅基流动免费模型', 'SiliconFlow free model'], url: 'https://api.siliconflow.cn/v1/chat/completions', model: 'Qwen/Qwen2.5-7B-Instruct', free: true,
+    site: 'https://cloud.siliconflow.cn/', tag: ['送额度 · 部分小模型免费', 'free credit · some small models free'] },
   { name: ['DeepSeek', 'DeepSeek'], url: 'https://api.deepseek.com/chat/completions', model: 'deepseek-chat' },
   { name: ['通义千问', 'Qwen (DashScope)'], url: 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions', model: 'qwen-plus' },
-  { name: ['Kimi', 'Kimi'], url: 'https://api.moonshot.cn/v1/chat/completions', model: 'moonshot-v1-8k' },
-  { name: ['硅基流动', 'SiliconFlow'], url: 'https://api.siliconflow.cn/v1/chat/completions', model: 'deepseek-ai/DeepSeek-V3' }
+  { name: ['Kimi', 'Kimi'], url: 'https://api.moonshot.cn/v1/chat/completions', model: 'moonshot-v1-8k' }
 ];
 function aiLoad(){
   try{
@@ -3212,11 +3548,25 @@ function aiFillPreset(i){
 function aiConfigModal(thenRewrite){
   AI_CFG_THEN = !!thenRewrite;
   var chips = AI_PRESETS.map(function(p, i){
-    return '<button type="button" class="ai-chip" data-act="aiPreset" data-i="' + i + '">' + escHtml(LANG === 'en' ? p.name[1] : p.name[0]) + '</button>';
+    return '<button type="button" class="ai-chip" data-act="aiPreset" data-i="' + i + '">' + escHtml((LANG === 'en' ? p.name[1] : p.name[0]) + (p.free ? T(' · 免费', ' · free') : '')) + '</button>';
+  }).join('');
+  var cards = AI_PRESETS.map(function(p, i){
+    if (!p.free) return '';
+    return '<div class="ai-free-card">'
+      + '<div class="ai-free-top"><b>' + escHtml(LANG === 'en' ? p.name[1] : p.name[0]) + '</b><span class="ai-free-badge">' + T('免费', 'free') + '</span><span class="muted">' + escHtml(LANG === 'en' ? p.tag[1] : p.tag[0]) + '</span></div>'
+      + '<div class="ai-free-desc">' + T('模型 <code>{1}</code>', 'Model <code>{1}</code>', escHtml(p.model)) + '</div>'
+      + '<div class="ai-free-steps">' + T('① 点「去注册 / 领 key」打开官网，注册后新建一个 API Key 并复制 → ② 回来点「填入这一项」→ ③ 把 key 粘贴到下面「API Key」，点保存。', '① Press “Sign up / get a key”, register and copy a new API key → ② come back and press “Fill this in” → ③ paste the key into “API key” below and press Save.') + '</div>'
+      + '<div class="btn-row"><button type="button" class="btn small" data-act="aiSite" data-u="' + p.site + '">' + T('去注册 / 领 key ↗', 'Sign up / get a key ↗') + '</button><button type="button" class="btn small primary" data-act="aiPreset" data-i="' + i + '">' + T('填入这一项', 'Fill this in') + '</button></div>'
+      + '</div>';
   }).join('');
   openModal(T('AI 改稿 · 接口设置（可选）', 'AI rewrite · endpoint settings (optional)'),
     '<p>' + T('这是<b>可选</b>功能，默认关闭：不填、不点「AI 改稿」，软件就不会发出任何 AI 请求。', 'This is <b>optional</b> and off by default: unless you fill it in and press “AI rewrite”, the app sends no AI requests at all.') + '</p>'
-    + '<p>' + T('填一个 <b>OpenAI 兼容</b>接口（DeepSeek、通义千问、Kimi、硅基流动、本机 Ollama / LM Studio 等都行）。改字时只把<b>正在改的那一段</b>发给这个地址：不发全书、不带设备标识、不发其它段落。', 'Fill in an <b>OpenAI-compatible</b> endpoint (DeepSeek, Qwen, Kimi, SiliconFlow, local Ollama / LM Studio, etc.). When you rewrite, only <b>the paragraph you are editing</b> is sent to this address: not the whole book, no device identifiers, no other paragraphs.') + '</p>'
+    + '<div class="ai-free"><div class="ai-free-h">' + T('没有 key？先用免费的', 'No key yet? Start with a free one') + '</div>'
+    + '<p class="ai-free-lead">' + T('下面两家<b>注册就能免费拿 key</b>，不用充值、不用绑卡（免费额度以平台当时规则为准；如果平台要你充值，就别充，换另一家）。<b>智谱 GLM-4-Flash</b> 中文好、长期免费，推荐先试它。', 'Both offer a <b>free key on sign-up</b> — no top-up, no card (limits follow each provider\'s current terms; if it asks you to pay, don\'t — try the other). <b>Zhipu GLM-4-Flash</b> is free for good and good at Chinese: try it first.') + '</p>'
+    + cards
+    + '<p class="muted ai-free-foot">' + T('免费接口可能有限速或次数限制，遇到就换另一家；付费接口按量计费，费用由平台收，与 Emendleaf 无关。', 'Free tiers may be rate-limited; if so, try the other one. Paid endpoints bill you per use — the provider charges you, not Emendleaf.') + '</p>'
+    + '</div>'
+    + '<p>' + T('也可以填任意 <b>OpenAI 兼容</b>接口（DeepSeek、通义千问、Kimi 等按量付费，或本机 Ollama / LM Studio）。改字时只把<b>正在改的那一段</b>发给这个地址：不发全书、不带设备标识、不发其它段落。', 'You can also fill in any <b>OpenAI-compatible</b> endpoint (DeepSeek, Qwen, Kimi — pay as you go — or a local Ollama / LM Studio). When you rewrite, only <b>the paragraph you are editing</b> is sent to this address: not the whole book, no device identifiers, no other paragraphs.') + '</p>'
     + '<div class="ai-presets"><span class="muted">' + T('快捷填入：', 'Quick fill:') + '</span>' + chips + '</div>'
     + '<label class="ai-lab" for="aiUrl">' + T('接口地址', 'Endpoint URL') + '</label>'
     + '<input type="url" id="aiUrl" class="ai-in" placeholder="https://api.deepseek.com/chat/completions" value="' + escAttr(AI.url) + '" autocomplete="off" spellcheck="false">'
@@ -3224,7 +3574,7 @@ function aiConfigModal(thenRewrite){
     + '<input type="text" id="aiModel" class="ai-in" placeholder="deepseek-chat" value="' + escAttr(AI.model) + '" autocomplete="off" spellcheck="false">'
     + '<label class="ai-lab" for="aiKey">' + T('API Key（本机模型可留空）', 'API key (leave empty for a local model)') + '</label>'
     + '<input type="password" id="aiKey" class="ai-in" placeholder="sk-…" value="' + escAttr(AI.key) + '" autocomplete="off" spellcheck="false">'
-    + '<p class="muted ai-note">' + T('密钥只保存在这台设备的本地存储里：不进导出文件、不上传到别处，只在请求你填的接口时放在请求头里。公用电脑请不要保存。接口需要允许网页直接调用（跨域 CORS）；上面四个快捷项都支持。', 'The key stays in this device’s local storage only: not in exports, not sent anywhere else — it only goes in the request header to the endpoint you entered. Do not save it on a shared computer. The endpoint must allow browser calls (CORS); the four quick fills above do.') + '</p>'
+    + '<p class="muted ai-note">' + T('密钥只保存在这台设备的本地存储里：不进导出文件、不上传到别处，只在请求你填的接口时放在请求头里。公用电脑请不要保存。上面列出的接口都允许网页直接调用（跨域 CORS）。', 'The key stays in this device’s local storage only: not in exports, not sent anywhere else — it only goes in the request header to the endpoint you entered. Do not save it on a shared computer. All endpoints listed above allow browser calls (CORS).') + '</p>'
     + '<div class="modal-foot"><button class="btn" data-act="aiClear">' + T('清除设置', 'Clear') + '</button><button class="btn" data-act="closeModal">' + T('取消', 'Cancel') + '</button><button class="btn primary" data-act="aiSave">' + T('保存', 'Save') + '</button></div>');
 }
 function aiSaveFromModal(){
@@ -3620,12 +3970,22 @@ function renderPeopleList(){
 }
 function renderTOC(){
   var box = $('#pane-toc'); if (!box || !BOOK) return;
-  box.innerHTML = '<p class="pane-note">' + T('共 {1} 章，点标题跳转。带 <span class="toc-bd">✦</span> 的是已预读伴读的章节。', '{1} chapter(s). Click a title to jump. A <span class="toc-bd">✦</span> marks a chapter with a pre-read companion pack.', BOOK.chapters.length) + '</p>' + BOOK.chapters.map(function(ch, i){
-    return '<button class="toc-item' + (i === cur.ch ? ' on' : '') + '" data-act="goCh" data-i="' + i + '"><span class="toc-num">' + (i + 1) + '</span><span>' + escHtml(ch.title) + '</span>' + (typeof PACK_CI !== 'undefined' && PACK_CI[i] ? ' <span class="toc-bd" title="' + escAttr(T('已预读伴读', 'Pre-read companion')) + '">✦</span>' : '') + '</button>';
+  var bmHtml = '';
+  if (BMARKS.length){
+    var bms = BMARKS.slice().sort(function(a, b){ return a.ch - b.ch || (a.page || 0) - (b.page || 0); });
+    bmHtml = '<div class="sec-title">' + T('书签（{1}）', 'Bookmarks ({1})', bms.length) + '</div><div class="bm-list">' + bms.map(function(b){
+      var t = b.text || ((BOOK.chapters[b.ch] && BOOK.chapters[b.ch].title) || '');
+      return '<div class="bm-row"><button class="toc-item bm-go" data-act="bmGo" data-id="' + escAttr(b.id) + '"><span class="toc-num">★</span><span class="bm-tx">' + escHtml(trunc(t, 40)) + '<small>' + T('第 {1} 章', 'Ch. {1}', b.ch + 1) + (b.s >= 0 ? ' · ' + T('句子', 'sentence') : '') + '</small></span></button><button class="bm-del" data-act="bmDel" data-id="' + escAttr(b.id) + '" title="' + escAttr(T('删除书签', 'Remove bookmark')) + '" aria-label="' + escAttr(T('删除书签', 'Remove bookmark')) + '">×</button></div>';
+    }).join('') + '</div><div class="divider"></div>';
+  }
+  var bmCnt = {};
+  BMARKS.forEach(function(b){ bmCnt[b.ch] = (bmCnt[b.ch] || 0) + 1; });
+  box.innerHTML = bmHtml + '<p class="pane-note">' + T('共 {1} 章，点标题跳转。带 <span class="toc-bd">✦</span> 的是已预读伴读的章节。', '{1} chapter(s). Click a title to jump. A <span class="toc-bd">✦</span> marks a chapter with a pre-read companion pack.', BOOK.chapters.length) + '</p>' + BOOK.chapters.map(function(ch, i){
+    return '<button class="toc-item' + (i === cur.ch ? ' on' : '') + '" data-act="goCh" data-i="' + i + '"><span class="toc-num">' + (i + 1) + '</span><span>' + escHtml(ch.title) + '</span>' + (bmCnt[i] ? ' <span class="toc-bm" title="' + escAttr(T('有 {1} 个书签', '{1} bookmark(s)', bmCnt[i])) + '">★' + bmCnt[i] + '</span>' : '') + (typeof PACK_CI !== 'undefined' && PACK_CI[i] ? ' <span class="toc-bd" title="' + escAttr(T('已预读伴读', 'Pre-read companion')) + '">✦</span>' : '') + '</button>';
   }).join('');
 }
 
-/* ---------- 脉络面板（canvas 热力条 + 窗口渲染） ---------- */
+/* ---------- 脉络面板（canvas 热力条 + 窗口渲染） ---------- *//* ---------- 脉络面板（canvas 热力条 + 窗口渲染） ---------- */
 function getStory(){
   if (!BOOK || !MODEL) return null;
   if (STORY_CACHE && STORY_CACHE.m === MODEL && STORY_CACHE.book === BOOK && STORY_CACHE.n === BOOK.chapters.length) return STORY_CACHE.st;
@@ -3917,11 +4277,17 @@ function sBarHTML(){
   if (terms.length) chipHtml += terms.slice(0, 6).map(function(t){ return '<button class="sb-term bt-ai" data-act="bdTerm" data-w="' + escAttr(t.w) + '">' + escHtml(t.w) + ' <i>' + T('伴读', 'pack') + '</i></button>'; }).join('');
   if (dictHits.length) chipHtml += dictHits.slice(0, 5).map(function(d){ return '<button class="sb-term bt-dict" data-act="dictPop" data-w="' + escAttr(d.w) + '">' + escHtml(d.w) + ' <i>' + T('词典', 'dict') + '</i></button>'; }).join('');
   var word0 = wordAt(SENT.text, (typeof SENT.off === 'number' ? SENT.off : 0) - SENT.s);
-  return '<div class="sb-quote">“' + escHtml(trunc(SENT.text, 150)) + '”</div>'
+  var notePrev = '';
+  if (ov && (ov.note || (ov.tags && ov.tags.length))){
+    notePrev = '<div class="sb-noteprev">' + mkTagsHtml(ov) + (ov.note ? '<span class="sb-note-tx">' + escHtml(trunc(ov.note, 90)) + '</span>' : '') + '</div>';
+  }
+  var bmS = bmAtSent();
+  return '<div class="sb-quote">“' + escHtml(trunc(SENT.text, 150)) + '”</div>' + notePrev
     + '<div class="sb-row"><span class="sb-lab">' + T('划线', 'Highlight') + '</span><div class="sb-dots">' + dots + '</div>'
     + '<button class="btn small" data-act="mkNote">' + (ov && ov.note ? T('改想法', 'Edit note') : T('写想法', 'Add note')) + '</button>'
     + (ov ? '<button class="btn small" data-act="mkOff">' + T('取消划线', 'Remove') + '</button>' : '')
     + '<button class="btn small" data-act="mkCopy">' + T('复制', 'Copy') + '</button>'
+    + '<button class="btn small" data-act="mkBm">' + (bmS ? '★ ' + T('取消书签', 'Unbookmark') : '☆ ' + T('加书签', 'Bookmark')) + '</button>'
     + '<span class="grow"></span><button class="sb-x" data-act="sbClose" aria-label="' + escAttr(T('关闭', 'Close')) + '">×</button></div>'
     + '<div class="sb-row"><span class="sb-lab">' + T('伴读', 'Companion') + '</span>'
     + '<button class="btn small primary" data-act="sbExplain">✦ ' + T('解释这句', 'Explain this sentence') + '</button>'
@@ -3962,23 +4328,42 @@ function openNoteModal(){
   if (!m){ m = applyMark('yellow'); if (!m) return; }
   MK_NOTE_ID = m.id;
   var rows = Math.min(7, Math.max(3, Math.ceil(String(m.note || '').length / 30)));
+  var tags = m.tags || [];
+  var dots = MK_COLORS.map(function(c){
+    return '<button class="mk-dot md-' + c[0] + ((m.color || 'yellow') === c[0] ? ' on' : '') + '" data-act="mkNoteColor" data-c="' + c[0] + '" title="' + escAttr(T('改成{1}色', 'Colour: {1}', LANG === 'en' ? c[2] : c[1])) + '" aria-label="' + escAttr(LANG === 'en' ? c[2] : c[1]) + '"></button>';
+  }).join('');
+  var tagBtns = MK_TAGS.map(function(t){
+    return '<button class="mk-tag' + (tags.indexOf(t[0]) >= 0 ? ' on' : '') + '" data-act="mkTag" data-t="' + escAttr(t[0]) + '">' + escHtml(LANG === 'en' ? t[1] : (BILINGUAL ? (t[0] + ' / ' + t[1]) : t[0])) + '</button>';
+  }).join('');
+  var hasContent = !!(String(m.note || '').trim() || (m.tags && m.tags.length));
   openModal(T('写想法', 'Add a note'),
     '<p class="muted">' + T('这一段划线：', 'Highlighted passage:') + '</p><pre class="ai-prev">“' + escHtml(trunc(m.text, 160)) + '”</pre>'
+    + '<div class="mk-noterow"><span class="muted">' + T('颜色', 'Colour') + '</span><div class="sb-dots" id="mkNoteDots">' + dots + '</div>'
+    + '<span class="muted" style="margin-left:auto">' + T('标签', 'Tags') + '</span><div class="mk-tagrow" id="mkTagRow">' + tagBtns + '</div></div>'
     + '<textarea id="mkNote" class="ai-ta" rows="' + rows + '" maxlength="2000" placeholder="' + escAttr(T('记下你的想法、疑问或线索…', 'Jot down your thought, question or clue…')) + '">' + escHtml(m.note || '') + '</textarea>'
+    + '<p class="muted mk-cnt" id="mkCnt">' + String(m.note || '').length + ' / 2000</p>'
     + '<p class="muted">' + T('想法只保存在本机，随书导出 Markdown 时会一起带上。', 'Notes stay on this device and are included when you export the book’s notes as Markdown.') + '</p>'
-    + '<div class="modal-foot"><button class="btn" data-act="closeModal">' + T('取消', 'Cancel') + '</button><button class="btn primary" data-act="mkNoteSave">' + T('保存想法', 'Save note') + '</button></div>');
-  setTimeout(function(){ var el = $('#mkNote'); if (el) try{ el.focus(); }catch(e){} }, 50);
+    + '<div class="modal-foot">'
+    + (hasContent ? '<button class="btn" data-act="mkNoteDel" data-id="' + escAttr(m.id) + '" style="margin-right:auto">' + T('删除划线', 'Delete highlight') + '</button>' : '')
+    + '<button class="btn" data-act="closeModal">' + T('取消', 'Cancel') + '</button><button class="btn primary" data-act="mkNoteSave">' + T('保存想法', 'Save note') + '</button></div>');
+  setTimeout(function(){
+    var el = $('#mkNote'); if (el) try{ el.focus(); }catch(e){}
+    var cnt = $('#mkCnt');
+    if (el && cnt) el.addEventListener('input', function(){ cnt.textContent = String(el.value || '').length + ' / 2000'; });
+  }, 50);
 }
 function saveNoteNow(){
   var ta = $('#mkNote');
   var m = markById(MK_NOTE_ID);
   if (!ta || !m){ closeModal(); return; }
-  m.note = String(ta.value || '').trim().slice(0, 2000); m.ts = Date.now();
+  var tags = [];
+  $$('#mkTagRow .mk-tag.on').forEach(function(b){ tags.push(b.getAttribute('data-t')); });
+  m.note = String(ta.value || '').trim().slice(0, 2000); m.tags = tags; m.ts = Date.now();
   markSave(); closeModal();
   if (BOOK && m.ch === cur.ch) refreshPara(m.ch, m.p);
   if (SENT && SENT.ch === m.ch && SENT.p === m.p) showSBar();
   if (SIDE_OPEN && SIDE_TAB === 'bandu') renderBandu();
-  toast(m.note ? T('想法已保存', 'Note saved.') : T('已清空想法', 'Note cleared.'));
+  toast(m.note || tags.length ? T('想法已保存', 'Note saved.') : T('已清空想法', 'Note cleared.'));
 }
 function copySentence(){
   if (!SENT) return;
@@ -4285,29 +4670,72 @@ function dictPop(w){
 }
 
 /* ---------- 划线笔记列表 / 导出 ---------- */
-function notesTabHTML(){
-  if (!MARKS.length) return '<div class="empty" style="padding:14px 4px">' + T('还没有划线或想法。<br>在正文里<b>点一句话</b>（翻页模式下点屏幕<b>正中间</b>；滚动模式直接点句子），就能划线、写想法，或让伴读解释。', 'No highlights yet.<br><b>Tap a sentence</b> in the text (in paged mode tap the <b>middle</b> of the screen; in scroll mode just tap the sentence) to highlight it, add a note, or ask the companion to explain it.') + '</div>';
-  var nNote = MARKS.filter(function(m){ return m.note; }).length;
-  var html = '<p class="pane-note">' + T('共 {1} 条划线、{2} 条想法；全部存在本机。点「跳转」回到原文那一句。', '{1} highlight(s), {2} note(s); all stored on this device. Tap “Jump” to go back to the sentence.', MARKS.length, nNote) + '</p>'
-    + '<div class="btn-row"><button class="btn small" data-act="expNotes">' + T('导出 Markdown', 'Export Markdown') + '</button></div>';
+function ntFiltered(){
+  var q = NTQ.q.trim().toLowerCase(), out = [];
+  for (var i = 0; i < MARKS.length; i++){
+    var m = MARKS[i];
+    if (NTQ.col !== 'all' && (m.color || 'yellow') !== NTQ.col) continue;
+    if (NTQ.only && !String(m.note || '').trim() && !(m.tags && m.tags.length)) continue;
+    if (q){
+      var hay = (String(m.text || '') + ' ' + String(m.note || '') + ' ' + (m.tags || []).map(mkTagLabel).join(' ') + ' ' + mkColorLabel(m.color || 'yellow')).toLowerCase();
+      if (hay.indexOf(q) < 0) continue;
+    }
+    out.push(m);
+  }
+  return out;
+}
+function notesListHTML(){
+  var list = ntFiltered(), total = MARKS.length;
+  var filtered = !!(NTQ.q.trim() || NTQ.col !== 'all' || NTQ.only);
+  var stat = filtered ? '<p class="pane-note nt-stat">' + T('筛选后显示 {1} / {2} 条', 'Showing {1} of {2}', list.length, total) + '</p>' : '';
+  if (!list.length) return stat + '<div class="empty" style="padding:10px 4px">' + T('没有符合条件的划线或想法。', 'No highlights or notes match the filter.') + '</div>';
   var byCh = {};
-  MARKS.forEach(function(m){ (byCh[m.ch] || (byCh[m.ch] = [])).push(m); });
+  list.forEach(function(m){ (byCh[m.ch] || (byCh[m.ch] = [])).push(m); });
+  var html = stat;
   Object.keys(byCh).map(Number).sort(function(a, b){ return a - b; }).forEach(function(ch){
-    var list = byCh[ch].sort(function(a, b){ return a.p - b.p || a.s - b.s; });
+    var arr = byCh[ch].sort(function(a, b){ return a.p - b.p || a.s - b.s; });
     var title = BOOK.chapters[ch] ? BOOK.chapters[ch].title : '';
     html += '<div class="nt-ch"><div class="nt-title">' + T('第 {1} 章 · {2}', 'Ch. {1} · {2}', ch + 1, escHtml(title)) + '</div>'
-      + list.map(function(m){
-        return '<div class="nt-item"><span class="nt-dot md-' + escAttr(m.color || 'yellow') + '"></span><div class="nt-main"><div class="nt-quote">“' + escHtml(trunc(m.text, 100)) + '”</div>' + (m.note ? '<div class="nt-note">' + escHtml(m.note) + '</div>' : '') + '<div class="nt-acts"><button class="lnk" data-act="ntGo" data-id="' + escAttr(m.id) + '">' + T('跳转', 'Jump') + '</button><button class="lnk" data-act="ntDel" data-id="' + escAttr(m.id) + '">' + T('删除', 'Delete') + '</button></div></div></div>';
+      + arr.map(function(m){
+        var tags = mkTagsHtml(m);
+        return '<div class="nt-item"><span class="nt-dot md-' + escAttr(m.color || 'yellow') + '"></span><div class="nt-main"><div class="nt-quote">“' + escHtml(trunc(m.text, 100)) + '”</div>' + (tags ? '<div class="nt-tags">' + tags + '</div>' : '') + (m.note ? '<div class="nt-note">' + escHtml(m.note) + '</div>' : '') + '<div class="nt-acts"><button class="lnk" data-act="ntGo" data-id="' + escAttr(m.id) + '">' + T('跳转', 'Jump') + '</button><button class="lnk" data-act="ntEdit" data-id="' + escAttr(m.id) + '">' + T('改想法', 'Edit') + '</button><button class="lnk" data-act="ntDel" data-id="' + escAttr(m.id) + '">' + T('删除', 'Delete') + '</button></div></div></div>';
       }).join('') + '</div>';
   });
   return html;
 }
-function buildNotesMd(book, marks, packs){
+function ntRefreshBody(){ var b = $('#ntBody'); if (b) b.innerHTML = notesListHTML(); }
+function notesTabHTML(){
+  if (!MARKS.length) return '<div class="empty" style="padding:14px 4px">' + T('还没有划线或想法。<br>在正文里<b>点一句话</b>（翻页模式下点屏幕<b>正中间</b>；滚动模式直接点句子），就能划线、写想法，或让伴读解释。', 'No highlights yet.<br><b>Tap a sentence</b> in the text (in paged mode tap the <b>middle</b> of the screen; in scroll mode just tap the sentence) to highlight it, add a note, or ask the companion to explain it.') + '</div>';
+  var nNote = MARKS.filter(function(m){ return String(m.note || '').trim(); }).length;
+  var nTag = MARKS.filter(function(m){ return m.tags && m.tags.length; }).length;
+  var colBtns = '<button class="nt-f' + (NTQ.col === 'all' ? ' on' : '') + '" data-act="ntFilter" data-col="all">' + T('全部', 'All') + '</button>'
+    + MK_COLORS.map(function(c){ return '<button class="nt-f' + (NTQ.col === c[0] ? ' on' : '') + '" data-act="ntFilter" data-col="' + c[0] + '" title="' + escAttr(LANG === 'en' ? c[2] : c[1]) + '"><i class="nt-dot md-' + c[0] + '"></i>' + escHtml(LANG === 'en' ? c[2] : c[1]) + '</button>'; }).join('');
+  return '<p class="pane-note">' + T('共 {1} 条划线、{2} 条想法{3}；全部存在本机。点「跳转」回到原文那一句。', '{1} highlight(s), {2} note(s){3}; all stored on this device. Tap “Jump” to go back to the sentence.', MARKS.length, nNote, nTag ? T('、{1} 条带标签', ', {1} tagged', nTag) : '') + '</p>'
+    + '<div class="nt-tools">'
+    + '<div class="field-row nt-search"><input type="search" id="ntQ" value="' + escAttr(NTQ.q) + '" placeholder="' + escAttr(T('搜划线、想法或标签', 'Search quotes, notes or tags')) + '"></div>'
+    + '<div class="nt-filters">' + colBtns + '<button class="nt-f' + (NTQ.only ? ' on' : '') + '" data-act="ntOnly">' + T('只有想法或标签', 'With notes or tags') + '</button></div>'
+    + '<div class="btn-row"><button class="btn small" data-act="expNotes">' + T('导出 Markdown', 'Export Markdown') + '</button></div>'
+    + '</div>'
+    + '<div id="ntBody">' + notesListHTML() + '</div>';
+}
+function ntEdit(id){
+  var m = markById(id); if (!m || !BOOK) return;
+  if (window.innerWidth <= 820) closeSide();
+  hidePop();
+  if (m.ch !== cur.ch){
+    goChapter(m.ch);
+    setTimeout(function(){ openSentenceOnMark(m); if (SENT) openNoteModal(); }, 280);
+  } else {
+    openSentenceOnMark(m);
+    if (SENT) openNoteModal();
+  }
+}
+function buildNotesMd(book, marks, packs, bms){
   var en = LANG === 'en', L = [], S2 = {};
   marks = marks || [];
   if (en){
     L.push('# Reading notes &amp; companion — ' + book.title, '');
-    L.push('> Exported by Emendleaf 0.9. Highlights and notes are yours. Companion packs are AI-generated and may be wrong, incomplete or misleading; trust the text itself.', '');
+    L.push('> Exported by Emendleaf 0.11. Highlights and notes are yours. Companion packs are AI-generated and may be wrong, incomplete or misleading; trust the text itself.', '');
     L.push('## Highlights &amp; notes', '');
     if (!marks.length) L.push('(none)');
     Object.keys(S2);
@@ -4316,10 +4744,15 @@ function buildNotesMd(book, marks, packs){
       var ch0 = book.chapters[ch] || {title: ''};
       L.push('### Ch. ' + (ch + 1) + ' · ' + ch0.title, '');
       g1[ch].sort(function(a, b){ return a.p - b.p || a.s - b.s; }).forEach(function(m){
-        L.push('- [' + mkColorEn(m.color) + '] “' + m.text + '”' + (m.note ? ' — ' + m.note : ''));
+        L.push('- [' + mkColorEn(m.color) + ']' + (m.tags && m.tags.length ? ' [' + m.tags.map(mkTagEn).join(', ') + ']' : '') + ' “' + m.text + '”' + (m.note ? ' — ' + m.note : ''));
       });
       L.push('');
     });
+    if (bms && bms.length){
+      L.push('## Bookmarks', '');
+      bms.forEach(function(b){ var cb = book.chapters[b.ch] || {title: ''}; L.push('- Ch. ' + (b.ch + 1) + ' · ' + cb.title + (b.text ? ' — “' + b.text + '”' : '')); });
+      L.push('');
+    }
     if (packs && packs.length){
       L.push('## Companion pre-read (AI-generated; may be wrong)', '');
       packs.forEach(function(p){
@@ -4336,7 +4769,7 @@ function buildNotesMd(book, marks, packs){
     return L.join('\n');
   }
   L.push('# 《' + book.title + '》划线笔记与伴读', '');
-  L.push('> 由 Emendleaf 0.9 导出。划线与想法是你自己的记录；伴读部分由 AI 预读生成，可能有错误、遗漏或误读，请以原文为准。', '');
+  L.push('> 由 Emendleaf 0.11 导出。划线与想法是你自己的记录；伴读部分由 AI 预读生成，可能有错误、遗漏或误读，请以原文为准。', '');
   L.push('## 划线笔记', '');
   if (!marks.length) L.push('（还没有划线）');
   var g = {}; marks.forEach(function(m){ (g[m.ch] || (g[m.ch] = [])).push(m); });
@@ -4344,10 +4777,15 @@ function buildNotesMd(book, marks, packs){
     var ch0 = book.chapters[ch] || {title: ''};
     L.push('### 第 ' + (ch + 1) + ' 章 · ' + ch0.title, '');
     g[ch].sort(function(a, b){ return a.p - b.p || a.s - b.s; }).forEach(function(m){
-      L.push('- 【' + mkColorLabel(m.color) + '】“' + m.text + '”' + (m.note ? ' —— 想法：' + m.note : ''));
+      L.push('- 【' + mkColorLabel(m.color) + '】' + (m.tags && m.tags.length ? '【' + m.tags.join('】【') + '】' : '') + '“' + m.text + '”' + (m.note ? ' —— 想法：' + m.note : ''));
     });
     L.push('');
   });
+  if (bms && bms.length){
+    L.push('## 书签', '');
+    bms.forEach(function(b){ var cb = book.chapters[b.ch] || {title: ''}; L.push('- 第 ' + (b.ch + 1) + ' 章 · ' + cb.title + (b.text ? ' —— “' + b.text + '”' : '')); });
+    L.push('');
+  }
   if (packs && packs.length){
     L.push('## 伴读预读（AI 生成，可能有错误、遗漏或误读）', '');
     packs.forEach(function(p){
@@ -4373,7 +4811,7 @@ async function exportNotes(){
     for (var i = 0; i < ks.length; i++){ var p = await auxGet(ks[i]); if (p && typeof p.ci === 'number') packs.push(p); }
     packs.sort(function(a, b){ return a.ci - b.ci; });
   }catch(e){}
-  downloadText(safeName(BOOK.title) + T('-划线笔记与伴读.md', '-notes-and-companion.md'), buildNotesMd(BOOK, MARKS, packs), 'text/markdown;charset=utf-8');
+  downloadText(safeName(BOOK.title) + T('-划线笔记与伴读.md', '-notes-and-companion.md'), buildNotesMd(BOOK, MARKS, packs, BMARKS), 'text/markdown;charset=utf-8');
   toast(T('已导出划线笔记与伴读 Markdown（{1} 条划线、{2} 章伴读）', 'Exported notes and companion as Markdown ({1} highlight(s), {2} pre-read chapter(s))', MARKS.length, packs.length));
 }
 
@@ -4590,7 +5028,7 @@ function bdEstimate(){
 function fmtNum(n){ try{ return Number(n || 0).toLocaleString(LANG === 'en' ? 'en-US' : 'zh-CN'); }catch(e){ return String(n || 0); } }
 function bdStart(mode){
   if (!BOOK || BANDU.run) return;
-  if (!aiReady()){ toast(T('伴读需要先填一个 AI 接口（自备：DeepSeek / 通义千问 / Kimi / 硅基流动等）。', 'The companion needs an AI endpoint (bring your own: DeepSeek / Qwen / Kimi / SiliconFlow…).'), 3400); aiConfigModal(false); return; }
+  if (!aiReady()){ toast(T('伴读需要先填一个 AI 接口（可以领免费的：智谱 GLM-4-Flash、硅基流动免费模型）。', 'The companion needs an AI endpoint (free keys available: Zhipu GLM-4-Flash, SiliconFlow…).'), 3400); aiConfigModal(false); return; }
   var n = BOOK.chapters.length, list = [], i;
   if (mode === 'cur'){ if (!PACK_CI[cur.ch]) list.push(cur.ch); }
   else if (mode === 'all'){ for (i = 0; i < n; i++) if (!PACK_CI[i]) list.push(i); }
@@ -4683,7 +5121,7 @@ function renderBandu(){
     html += '<div class="bd-prog"><i style="width:' + pct + '%"></i></div><p class="bd-stat">' + T('正在预读第 {1} 章 · 已完成 {2} / {3}{4}', 'Pre-reading ch. {1} · {2} / {3} done{4}', (BANDU.cur + 1) || '…', BANDU.done, BANDU.total, BANDU.tokens ? T(' · 已用 {1} tokens', ' · {1} tokens used', fmtNum(BANDU.tokens)) : '') + '</p>';
   }
   if (BANDU.err && !BANDU.run) html += '<p class="bd-err">' + escHtml(BANDU.err) + '</p>';
-  if (!ready) html += '<p class="muted bd-tip">' + T('还没填接口：点「AI 接口设置」填一个 OpenAI 兼容接口（DeepSeek、通义千问、Kimi、硅基流动或本机模型），只存在这台设备上。', 'No endpoint yet: press “AI settings” and fill in an OpenAI-compatible endpoint (DeepSeek, Qwen, Kimi, SiliconFlow or a local model). It stays on this device.') + '</p>';
+  if (!ready) html += '<p class="muted bd-tip">' + T('还没填接口：点「AI 接口设置」，里面可以直接领免费的 key（智谱 GLM-4-Flash、硅基流动免费模型），不用充值；只存在这台设备上。', 'No endpoint yet: press “AI settings” — you can get a free key right there (Zhipu GLM-4-Flash, SiliconFlow free model), no top-up needed; it stays on this device.') + '</p>';
   else if (est.chs) html += '<p class="muted bd-tip">' + T('整本还剩 {1} 章没预读，原文约 {2} 字；按 1 字≈1 token 粗估，逐章发送约需 {3} 输入 tokens（每章只发当前章原文和上一章小结，不发全书；实际用量以接口账单为准）。', '{1} chapter(s) left, about {2} characters; very roughly {3} input tokens (each call sends only that chapter and the previous summary, never the whole book; your provider’s bill is the source of truth).', est.chs, fmtNum(est.chars), fmtNum(est.tin)) + '</p>';
   html += '</div>';
   var pk = PACK_CI[cur.ch];
@@ -4774,7 +5212,7 @@ function explainOpenFor(key){
 function explainSentence(s){
   if (!BOOK || !s) return;
   if (!aiReady()){
-    toast(T('伴读需要先填一个 AI 接口（自备：DeepSeek / 通义千问 / Kimi / 硅基流动等）。', 'The companion needs an AI endpoint first (bring your own: DeepSeek / Qwen / Kimi / SiliconFlow…).'), 3400);
+    toast(T('伴读需要先填一个 AI 接口（可以领免费的：智谱 GLM-4-Flash、硅基流动免费模型）。', 'The companion needs an AI endpoint first (free keys available: Zhipu GLM-4-Flash, SiliconFlow…).'), 3400);
     aiConfigModal(false); return;
   }
   explainRun(s, false);
@@ -4846,7 +5284,7 @@ function askOutHTML(){
 }
 function askSendNow(){
   if (!ASK_CTX || !BOOK) return;
-  if (!aiReady()){ toast(T('伴读需要先填一个 AI 接口。', 'The companion needs an AI endpoint first.'), 3000); aiConfigModal(false); return; }
+  if (!aiReady()){ toast(T('伴读需要先填一个 AI 接口（可以领免费的：智谱 GLM-4-Flash 等）。', 'The companion needs an AI endpoint first (free keys available: Zhipu GLM-4-Flash…).'), 3000); aiConfigModal(false); return; }
   var inEl = $('#askIn'), wEl = $('#askWord'), outEl = $('#askOut');
   var q = inEl ? String(inEl.value || '').trim() : '';
   var w = wEl ? String(wEl.value || '').trim() : '';
@@ -4909,7 +5347,7 @@ function unignoreAll(){
 }
 
 window.EL = {
-  VERSION: '0.9.0',
+  VERSION: '0.11.0',
   analyzeBook: analyzeBook,
   splitChapters: splitChapters,
   decodeText: decodeText,
@@ -5029,7 +5467,19 @@ window.EL = {
   getEXP: function(){ return EXP_SENT; },
   getASK: function(){ return ASK_CTX; },
   getTerms: curTerms,
-  refresh: function(){ if (BOOK){ reanalyze(); renderReader(true); updateTitle(); } }
+  refresh: function(){ if (BOOK){ reanalyze(); renderReader(true); updateTitle(); } },
+  /* 0.11 */
+  getBM: function(){ return BMARKS; },
+  bmLoad: bmLoad, bmToggle: bmToggleCurrent, bmToggleSent: bmToggleSent, bmGo: bmGo, bmDel: bmDel,
+  bmAtPos: bmAtPos, bmAtSent: bmAtSent, bmExcerpt: bmExcerpt,
+  getAUTO: function(){ return AUTO; },
+  autoStart: autoStart, autoStop: autoStop, autoToggle: autoToggle, autoStepSpeed: autoStepSpeed,
+  autoPageSec: autoPageSec, autoPxPerSec: autoPxPerSec, autoNoteText: autoNoteText,
+  renderWelcome: renderWelcome, homeThemeFamily: homeThemeFamily, syncHomeUI: syncHomeUI,
+  getNTQ: function(){ return NTQ; },
+  setNTQ: function(o){ if (o) for (var kk in o) NTQ[kk] = o[kk]; ntRefreshBody(); },
+  notesListHTML: notesListHTML, ntEdit: ntEdit,
+  getMK_TAGS: function(){ return MK_TAGS; }
 };
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
