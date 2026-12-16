@@ -381,6 +381,25 @@ html.touch .editbar{display:none}
   .upd-card .btn-row .btn{flex:1 1 40%}
 }
 
+
+/* ===== AI 局部改稿（可选）===== */
+.ai-state{display:flex;align-items:flex-start;gap:6px;font-size:12.5px;color:var(--tx2);margin:0 0 6px;line-height:1.55}
+.ai-state code{font-size:12px;word-break:break-all}
+.ai-dot{flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:var(--line);display:inline-block;margin-top:5px}
+.ai-dot.on{background:var(--acc)}
+.ai-presets{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 10px;font-size:12.5px}
+.ai-chip{border:1px solid var(--line);background:var(--panel2);color:var(--tx);border-radius:999px;padding:4px 10px;font-size:12.5px;line-height:1.4}
+.ai-chip:hover,.ai-chip.on{border-color:var(--acc);color:var(--acc)}
+.ai-lab{display:block;font-size:12.5px;color:var(--tx2);margin:10px 0 4px;font-weight:600}
+.ai-in{width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--tx);font-size:13.5px}
+.ai-in:focus{outline:none;border-color:var(--acc)}
+.ai-note{margin-top:10px!important}
+.ai-prev{margin:6px 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);font-family:inherit;font-size:14px;line-height:1.8;white-space:pre-wrap;word-break:break-word;max-height:200px;overflow:auto;color:var(--tx)}
+.ai-old{background:var(--panel)}
+.ai-ta{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--tx);font-family:inherit;font-size:14px;line-height:1.8;resize:vertical;min-height:84px}
+.ai-ta:focus{outline:none;border-color:var(--acc)}
+.ai-wait{padding:6px 0 10px}
+
 </style>
 </head>
 <body>
@@ -522,7 +541,8 @@ html.touch .editbar{display:none}
   <button class="menu-item" data-act="doc" data-doc="faq"><span class="m-ico">…</span><span data-i18n="常见问题">常见问题</span></button>
   <button class="menu-item" data-act="doc" data-doc="disclaimer"><span class="m-ico">§</span><span data-i18n="免责声明">免责声明</span></button>
   <button class="menu-item" data-act="doc" data-doc="open"><span class="m-ico">©</span><span data-i18n="开源与许可">开源与许可</span></button>
-  <button class="menu-item" data-act="doc" data-doc="about"><span class="m-ico">i</span><span data-i18n="关于 Emendleaf">关于 Emendleaf</span><small data-i18n="v0.4 原型">v0.4 原型</small></button>
+  <button class="menu-item" data-act="doc" data-doc="about"><span class="m-ico">i</span><span data-i18n="关于 Emendleaf">关于 Emendleaf</span><small data-i18n="v0.5 原型">v0.5 原型</small></button>
+  <button class="menu-item" data-act="aiCfg"><span class="m-ico">✦</span><span data-i18n="AI 改稿设置">AI 改稿设置</span><small data-i18n="可选 · 自备接口">可选 · 自备接口</small></button>
   <div class="drop-sep"></div>
   <button class="menu-item" data-act="expTxt"><span class="m-ico">↓</span><span data-i18n="导出本书 TXT">导出本书 TXT</span><small data-i18n="按当前文字">按当前文字</small></button>
   <button class="menu-item" data-act="expEpub"><span class="m-ico">↓</span><span data-i18n="导出修订版 EPUB">导出修订版 EPUB</span><small data-i18n="EPUB 书">EPUB 书</small></button>
@@ -542,7 +562,7 @@ window.__DEMO_BOOK__ = {"title": "雾川夜航", "author": "雾川客（示例�
 </script>
 <script>
 /*!
- * Emendleaf 0.4.0 — a light reading companion (single-file HTML, bilingual zh / en)
+ * Emendleaf 0.5.0 — a light reading companion (single-file HTML, bilingual zh / en)
  * Copyright (c) 2026 永远的兰兰 (Lanlan Eternal)
  * Released under the MIT License. Keep this copyright notice and the licence
  * notice in all copies or substantial portions of the Software.
@@ -590,7 +610,7 @@ var STATIC_EN = {
   '减小字号':'Smaller text','增大字号':'Larger text','语言':'Language',
   '正文人名高亮，点名字看人物卡':'Highlight names in text; click a name for its card',
   '改动即时生效并记住':'Changes apply at once and are remembered','恢复默认':'Reset defaults',
-  '使用说明':'User guide','常见问题':'FAQ','免责声明':'Disclaimer','开源与许可':'Open source & licence','关于 Emendleaf':'About Emendleaf','v0.4 原型':'v0.4 preview',
+  '使用说明':'User guide','常见问题':'FAQ','免责声明':'Disclaimer','开源与许可':'Open source & licence','关于 Emendleaf':'About Emendleaf','v0.5 原型':'v0.5 preview',
   '导出故事脉络 Markdown':'Export story outline (MD)','分章脉络':'chapter threads',
   '导出本书 TXT':'Export this book as TXT','按当前文字':'current text',
   '导出修订版 EPUB':'Export revised EPUB','EPUB 书':'EPUB books',
@@ -1315,7 +1335,7 @@ function renderWelcome(){
     + '<p>' + T('导入 <b>TXT</b> 或 <b>EPUB</b>，舒适地读；正文里的人名会自动标出来，点一下就是人物卡与关系证据；「脉络」按章摘录出场人物、关系线索与关键句。支持就地改错字、查找替换、人名全书统一，修改前自动留原始备份。',
         'Import a <b>TXT</b> or <b>EPUB</b> and read comfortably. Names in the text are marked automatically — click one for its character card and the evidence behind each relation; “Story” outlines each chapter’s cast, relation clues and key lines. Fix typos in place, find &amp; replace, unify a name across the book; the original is backed up before your first change.') + '</p>'
     + '<div class="w-btns"><button class="btn primary" data-act="import">' + T('导入一本书', 'Import a book') + '</button><button class="btn" data-act="addDemoOpen">' + T('打开示例书《雾川夜航》', 'Open the sample book') + '</button><button class="btn" data-act="shelf">' + T('书架', 'Shelf') + '</button></div>'
-    + '<p class="w-note">' + T('v0.4 原型 · 平时离线：不注册、不收集、不上传 · 只有点「检查更新」才读一次版本清单', 'v0.4 preview · offline by default: no sign-up, no tracking, nothing uploaded · the only request is a version check when you press it') + '</p>'
+    + '<p class="w-note">' + T('v0.5 原型 · 平时离线：不注册、不收集、不上传 · 只有点「检查更新」，或你配置后点「AI 改稿」时才联网', 'v0.5 preview · offline by default: no sign-up, no tracking, nothing uploaded · online only when you press “Check for updates”, or “AI rewrite” after you configure it') + '</p>'
     + '<p class="w-note w-sign"><button class="lnk" data-act="doc" data-doc="open">' + T('© 2026 永远的兰兰（Lanlan Eternal）· MIT 开源许可 · 保留署名', '© 2026 Lanlan Eternal · MIT licence · attribution kept') + '</button></p>'
     + '</div>';
   updateTitle(); updateBar();
@@ -1523,11 +1543,11 @@ function beginEdit(pIdx, el){
   }catch(e){}
   var bar = document.createElement('div');
   bar.className = 'editbar'; bar.id = 'editBar';
-  bar.innerHTML = '<span class="grow">' + T('正在就地修改本段（只改文字）。保存前会自动记下原始备份。', 'Editing this paragraph in place (text only). The original is backed up before your first save.') + '</span><button class="btn primary small" data-act="savePara">' + T('保存修改', 'Save') + '</button><button class="btn small" data-act="cancelPara">' + T('取消', 'Cancel') + '</button>';
+  bar.innerHTML = '<span class="grow">' + T('正在就地修改本段（只改文字）。保存前会自动记下原始备份。', 'Editing this paragraph in place (text only). The original is backed up before your first save.') + '</span><button class="btn small" data-act="aiRewrite" title="' + escAttr(T('把正在改的这一段发给你配置的接口改稿（可选）', 'Send this paragraph to your configured endpoint (optional)')) + '">✦ ' + T('AI 改稿', 'AI rewrite') + '</button><button class="btn primary small" data-act="savePara">' + T('保存修改', 'Save') + '</button><button class="btn small" data-act="cancelPara">' + T('取消', 'Cancel') + '</button>';
   el.parentNode.insertBefore(bar, el.nextSibling);
   var fl = $('#editFloat');
   if (fl){
-    fl.innerHTML = '<span class="grow">' + T('正在改本段（只改文字）', 'Editing this paragraph (text only).') + '</span><button class="btn primary" data-act="savePara">' + T('保存修改', 'Save') + '</button><button class="btn" data-act="cancelPara">' + T('取消', 'Cancel') + '</button>';
+    fl.innerHTML = '<span class="grow">' + T('正在改本段（只改文字）', 'Editing this paragraph (text only).') + '</span><button class="btn" data-act="aiRewrite">✦ ' + T('AI 改稿', 'AI rewrite') + '</button><button class="btn primary" data-act="savePara">' + T('保存修改', 'Save') + '</button><button class="btn" data-act="cancelPara">' + T('取消', 'Cancel') + '</button>';
     fl.classList.remove('hidden');
   }
 }
@@ -2045,6 +2065,11 @@ function renderEditPane(){
     + '<div class="btn-row"><button class="btn primary" data-act="uniGo">' + T('全书统一', 'Unify all') + '</button><button class="btn" data-act="mergeHint">' + T('合并误拆的人物？', 'Merge a split character?') + '</button></div>'
     + '<datalist id="charList">' + list + '</datalist>'
     + '<div class="divider"></div>'
+    + '<div class="sec-title">' + T('AI 局部改稿（可选）', 'AI rewrite (optional)') + '</div>'
+    + '<p class="pane-note" style="margin-bottom:8px">' + T('默认关闭。自己填接口与密钥后，改字时点「✦ AI 改稿」，只把<b>正在改的这一段</b>发给该接口；不配置就完全不联网。', 'Off by default. Add your own endpoint and key, then press “✦ AI rewrite” while editing — only <b>the paragraph you are editing</b> is sent; leave it unconfigured and nothing goes online.') + '</p>'
+    + '<div class="ai-state" id="aiState"></div>'
+    + '<div class="btn-row"><button class="btn small" data-act="aiCfg">' + T('AI 接口设置', 'AI settings') + '</button></div>'
+    + '<div class="divider"></div>'
     + '<div class="sec-title">' + T('备份与还原', 'Backup &amp; restore') + '</div>'
     + '<div id="bakState" class="backup-state"></div>'
     + '<div class="btn-row"><button class="btn small" data-act="expBackup">' + T('下载原始备份', 'Download original backup') + '</button><button class="btn small danger" data-act="restoreOrig">' + T('还原为原始文本', 'Restore original text') + '</button></div>'
@@ -2052,6 +2077,7 @@ function renderEditPane(){
     + '<div class="sec-title">' + T('导出', 'Export') + '</div>'
     + '<div class="btn-row"><button class="btn small" data-act="expTxt">' + T('本书 TXT', 'Book as TXT') + '</button>' + (BOOK.format === 'epub' ? '<button class="btn small" data-act="expEpub">' + T('修订版 EPUB', 'Revised EPUB') + '</button>' : '') + '<button class="btn small" data-act="expMd">' + T('人物关系 Markdown', 'Relations (Markdown)') + '</button></div>';
   renderBakState();
+  renderAiState();
 }
 function renderBakState(){
   var el = $('#bakState'); if (!el) return;
@@ -2231,7 +2257,7 @@ function openModal(title, bodyHTML, opts){
   mask.classList.remove('hidden');
   hidePop(); closeDrops();
 }
-function closeModal(){ var mask = $('#modalMask'); if (!mask) return; mask.classList.add('hidden'); mask.innerHTML = ''; MODAL_CB = null; }
+function closeModal(){ var mask = $('#modalMask'); if (!mask) return; mask.classList.add('hidden'); mask.innerHTML = ''; MODAL_CB = null; aiAbortIfBusy(); }
 function openConfirm(title, msg, okLabel, cb){
   MODAL_CB = cb;
   openModal(title, '<p>' + msg + '</p><div class="modal-foot"><button class="btn" data-act="closeModal">' + T('取消', 'Cancel') + '</button><button class="btn primary" data-act="confirmOK">' + escHtml(okLabel || T('确认', 'Confirm')) + '</button></div>', {small: true});
@@ -2239,7 +2265,7 @@ function openConfirm(title, msg, okLabel, cb){
 var MIT_LIC_TXT = 'MIT License\n\nCopyright (c) 2026 Lanlan Eternal\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the "Software"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.';
 var DOCS = {
   help: { title: ['使用说明', 'User guide'], html: [
-    '<p class="muted">Emendleaf 0.4 · 轻量辅助阅读器 · 单文件 HTML / Windows 桌面版 / 安卓 APK</p>'
+    '<p class="muted">Emendleaf 0.5 · 轻量辅助阅读器 · 单文件 HTML / Windows 桌面版 / 安卓 APK</p>'
     + '<h3>三步上手</h3><ol>'
     + '<li><b>导入</b>：点顶栏「导入」选 TXT 或 EPUB（也可以把文件直接拖进窗口）；已有的书在「书架」里。</li>'
     + '<li><b>阅读</b>：默认翻页——<b>点屏幕左半边上一页、右半边下一页</b>（手机上也可以左右滑动；底栏「上一页 / 下一页」和键盘 <span class="kbd">←</span> <span class="kbd">→</span>、<span class="kbd">PageUp</span> <span class="kbd">PageDown</span>、空格同样能翻）。滚动模式用方向键切章，<span class="kbd">PageUp</span> <span class="kbd">PageDown</span> 翻动。「排版」里可改滚动/翻页、单双栏、字号、行距、段距、字体、主题（浅色、深色与多种护眼底色）、纸张宽度，以及界面语言（中文 / English）。</li>'
@@ -2248,6 +2274,7 @@ var DOCS = {
     + '<h3>改错字与修订</h3><ul>'
     + '<li>正文里<b>双击任意一段</b>（手机 / 触屏上<b>长按段落约半秒</b>）即可就地改字（只改文字），点「保存修改」；Esc 取消。翻页模式下手机不靠双击改字，连续快速点屏是翻页。</li>'
     + '<li>「修改」面板：查找替换、人名全书统一、下载原始备份、一键还原原始文本。</li>'
+    + '<li><b>AI 改稿（可选）</b>：在「更多 → AI 改稿设置」里填自己的 OpenAI 兼容接口与密钥；改字时点「✦ AI 改稿」，只把<b>正在改的这一段</b>发给这个接口，给出建议后你看过再决定采纳。不填、不点就完全不联网。</li>'
     + '<li>「更多」里可导出 TXT、修订版 EPUB、人物关系 Markdown、故事脉络 Markdown、原始备份。</li>'
     + '</ul>'
     + '<h3>鼠标与快捷键</h3><ul>'
@@ -2255,9 +2282,9 @@ var DOCS = {
     + '<li>Esc：关闭弹窗 / 人物卡 / 侧栏，取消正在进行的就地编辑。</li>'
     + '</ul>'
     + '<h3>数据与隐私</h3>'
-    + '<p>所有文字、分析、修改都在本机完成。<b>平时不发起任何网络请求</b>：不注册、不登录、不统计。只有你在「更多 → 关于 Emendleaf」里点「检查更新」时，才会读取一次版本清单（不传书、不带设备标识）；点「下载」由系统浏览器打开官方发布页。数据存本机 IndexedDB / localStorage，换浏览器、换设备或清缓存前请先导出需要的书或备份。</p>'
+    + '<p>所有文字、解析、分析与修改都在本机完成。<b>平时不发起任何网络请求</b>：不注册、不登录、不统计。只在你主动做两件事时才联网：一是在「更多 → 关于 Emendleaf」里点「检查更新」，读取一次版本清单（约 100 KB，不传书、不带设备标识）；二是你在「更多 → AI 改稿设置」里自己填了接口，并在改字时点了「✦ AI 改稿」并确认，这时只把<b>正在改的那一段</b>发给你填的接口（不发全书、不发其它段落、不带设备标识）。不配置、不点击就一个请求都没有；点「下载」由系统浏览器打开官方发布页。数据存本机 IndexedDB / localStorage，AI 密钥单独存在本机 localStorage 里、不进导出文件；换浏览器、换设备或清缓存前请先导出需要的书或备份。</p>'
     + '<p class="sign">© 永远的兰兰（Lanlan Eternal）</p>',
-    '<p class="muted">Emendleaf 0.4 · a light reading companion · single-file HTML / Windows desktop build / Android APK</p>'
+    '<p class="muted">Emendleaf 0.5 · a light reading companion · single-file HTML / Windows desktop build / Android APK</p>'
     + '<h3>Three steps</h3><ol>'
     + '<li><b>Import</b>: click “Import” on the top bar and choose a TXT or EPUB (you can also drag a file into the window). Books already here are in “Shelf”.</li>'
     + '<li><b>Read</b>: page-turning is the default — <b>tap the left half of the screen for the previous page, the right half for the next</b> (on a phone you can also swipe left / right; “Prev / Next” on the bottom bar and the <span class="kbd">←</span> <span class="kbd">→</span>, <span class="kbd">PageUp</span> <span class="kbd">PageDown</span> and Space keys work too). In scroll mode the arrows switch chapters and <span class="kbd">PageUp</span> <span class="kbd">PageDown</span> scroll. “Layout” lets you change scroll/paged, one or two columns, font size, line height, paragraph gap, typeface, theme (light, dark and several eye-care tints), page width and the interface language (中文 / English).</li>'
@@ -2266,6 +2293,7 @@ var DOCS = {
     + '<h3>Fixing typos &amp; revising</h3><ul>'
     + '<li><b>Double-click any paragraph</b> in the text to edit it in place (text only), then click “Save”; press Esc to cancel. On a phone / touch screen, <b>press and hold a paragraph for about half a second</b> instead — in paged mode quick repeated taps turn pages rather than start an edit.</li>'
     + '<li>The “Edit” panel has find &amp; replace, unify-a-name across the book, download the original backup and restore the original text in one click.</li>'
+    + '<li><b>AI rewrite (optional)</b>: enter your own OpenAI-compatible endpoint and key in “More → AI rewrite settings”; while editing a paragraph, press “✦ AI rewrite” and only <b>that paragraph</b> is sent to your endpoint. You see the suggestion and decide whether to accept. Configure nothing, press nothing — no network at all.</li>'
     + '<li>“More” exports the book as TXT, a revised EPUB, a character-map Markdown file, a story-outline Markdown file, and the original backup.</li>'
     + '</ul>'
     + '<h3>Mouse &amp; keyboard</h3><ul>'
@@ -2273,7 +2301,7 @@ var DOCS = {
     + '<li>Esc closes a dialog, character card or the side panel, and cancels an in-place edit.</li>'
     + '</ul>'
     + '<h3>Data &amp; privacy</h3>'
-    + '<p>All text, analysis and edits are done on this device. <b>No network requests are made by default</b>: no sign-up, no login, no analytics. Only when you press “Check for updates” in “More → About Emendleaf” is the version list fetched once (no books, no device identifiers); pressing download opens the official release page in your system browser. Data is kept in the local IndexedDB / localStorage — export the books or backups you need before switching browsers or devices, or clearing site data.</p>'
+    + '<p>All text, parsing, analysis and edits are done on this device. <b>No network requests are made by default</b>: no sign-up, no login, no analytics. Only two things you do yourself go online: pressing “Check for updates” in “More → About Emendleaf” fetches the version list once (about 100 KB; no book, no device identifiers); and if you enter your own endpoint in “More → AI rewrite settings” and press “✦ AI rewrite” while editing and confirm, only <b>the paragraph you are editing</b> is sent to that endpoint (not the book, not other paragraphs, no device identifiers). Configure nothing, press nothing — no request at all. Download opens the official release page in your system browser. Data is kept in the local IndexedDB / localStorage; the AI key is kept separately in local storage and never written to exports — export the books or backups you need before switching browsers or devices, or clearing site data.</p>'
     + '<p class="sign">© 永远的兰兰 (Lanlan Eternal)</p>'
   ] },
   faq: { title: ['常见问题', 'FAQ'], html: [
@@ -2284,9 +2312,10 @@ var DOCS = {
     + '<h3>会改坏原书吗？</h3><p>不会直接写回你的文件：修改只发生在本机副本。第一次修改前会自动保留导入时的原始文本（可在「修改」或「更多」里下载原始备份，也可一键还原）。</p>'
     + '<h3>数据存在哪？</h3><p>IndexedDB（书架、正文、修改）与 localStorage（设置、进度）。清浏览器/应用数据会一起清掉；换设备前请导出需要的书或备份。</p>'
     + '<h3>有哪些主题和语言？</h3><p>「排版」里有 8 套配色：浅色系素纸、米黄、浅绿、雾蓝、暖粉，深色系夜间、墨黑、暮蓝；界面可在「排版 → 语言」里切换中文 / English。</p>'
-    + '<h3>怎么这么小？</h3><p>这是一份单文件 HTML，不打包语音模型、不内置浏览器内核、不接在线 AI。Windows 桌面版用系统自带的 WebView2 装同一份 HTML；安卓版也有 APK，用系统 WebView 跑同一份页面。后续可选的自带 Key AI 会默认关闭。</p>'
+    + '<h3>怎么这么小？</h3><p>这是一份单文件 HTML，不打包语音模型、不内置浏览器内核、不接在线 AI。Windows 桌面版用系统自带的 WebView2 装同一份 HTML；安卓版也有 APK，用系统 WebView 跑同一份页面。可选的自带密钥 AI 改稿默认关闭：不填接口、不点按钮就不联网，点了也只发正在改的那一段。</p>'
     + '<h3>为什么选了双栏 / 纸张宽度却没反应？</h3><p>屏幕太窄或纸张宽度不足时，双栏会自动降回单栏，以免每行只剩一两个字；窄屏上「排版」里的双栏与纸张宽度会直接灰掉并给出提示，放大窗口或换宽屏设备就能用。</p><h3>手机怎么翻页、怎么改错字？</h3><p>翻页模式下点屏幕左半边上一页、右半边下一页（也可左右滑）；长按正文段落约半秒进入就地改字（只改文字），点「保存修改」；「取消」或返回键退出。滚动模式仍可双击改字。</p>'
     + '<h3>怎么升级到最新版？</h3><p>打开「更多 → 关于 Emendleaf」，点<b>「检查更新 · 升级最新版」</b>：有新版本会直接给出这台设备对应的安装包（安卓 APK / Windows EXE / 单文件 HTML），点下载后由系统浏览器下载，再覆盖安装或替换旧文件即可——书架、设置与进度都会保留。平时不联网，只有点检查更新才读一次版本清单；也可以点「兰兰软件集」看全部工具和最新版本。</p>'
+    + '<h3>「AI 改稿」要联网吗？安全吗？</h3><p>默认关闭，而且是<b>自备接口</b>：你在「更多 → AI 改稿设置」里填一个 OpenAI 兼容接口（DeepSeek、通义千问、Kimi、硅基流动等）和密钥；只有你在改字时点「✦ AI 改稿」并确认，才会把<b>正在改的那一段</b>发出去，不发全书、不带设备标识。密钥只存在本机，不写进导出文件；不填不点就一个请求都不发。模型给的是建议，采纳前由你过目，采纳后仍可「还原为原始文本」。</p>'
     + '<p class="sign">还有没写到的，请直接反馈；原型阶段按你的意见迭代。</p>',
     '<h3>Which formats are supported?</h3><p>TXT (UTF-8 / UTF-16 / GB18030 detected automatically) and EPUB (text extracted in spine order and split into chapters). Images and complex layout inside EPUB are not restored yet; “Export revised EPUB” builds a fresh EPUB from the current text and never touches your original file.</p>'
     + '<h3>How are characters recognised?</h3><p>Fully offline: common Chinese surnames plus a count of names appearing in front of speech / action cues; aliases come from sentence patterns such as “nicknamed …” or “everyone calls him …”. No large language model, no network; misreads and misses happen — merge a split character in its card, or unify a name with “Edit”.</p>'
@@ -2295,9 +2324,10 @@ var DOCS = {
     + '<h3>Will it damage my book?</h3><p>No: edits go to the copy on this device, never back to your file. The text as imported is kept automatically before your first change (download it from “Edit” or “More”, or restore it in one click).</p>'
     + '<h3>Where is my data stored?</h3><p>IndexedDB (shelf, text, edits) and localStorage (settings, progress). Clearing browser or app data removes them too — export what you need before switching devices.</p>'
     + '<h3>Themes and languages?</h3><p>“Layout” offers 8 colour schemes: light — Paper, Sepia, Green, Mist, Rose; dark — Night, Ink, Dusk. Switch the interface between 中文 and English in “Layout → Language”.</p>'
-    + '<h3>Why is it so small?</h3><p>It is one HTML file with no speech model, no bundled browser engine and no online AI. The Windows desktop build wraps the very same HTML in the system WebView2; an Android APK runs the same page in the system WebView. Any future bring-your-own-key AI stays off by default.</p>'
+    + '<h3>Why is it so small?</h3><p>It is one HTML file with no speech model, no bundled browser engine and no online AI. The Windows desktop build wraps the very same HTML in the system WebView2; an Android APK runs the same page in the system WebView. An optional bring-your-own-key AI rewrite is off by default: nothing is sent unless you fill in an endpoint and press it — and then only the paragraph you are editing.</p>'
     + '<h3>Why do two-column / page width do nothing?</h3><p>On a narrow window or with a narrow page width it falls back to one column so lines never end up with one or two characters. On a narrow screen the two-column and page-width controls in “Layout” are greyed out with a hint; enlarge the window or move to a wider screen to use them.</p><h3>How do I turn pages and fix typos on a phone?</h3><p>In paged mode tap the left half of the screen for the previous page and the right half for the next (swiping left / right works too). To edit a paragraph in place, press and hold it for about half a second, change the text, then tap “Save” (or “Cancel” / the back button). In scroll mode double-tap still edits.</p>'
     + '<h3>How do I upgrade to the latest version?</h3><p>Open “More → About Emendleaf” and press <b>“Check for updates”</b>. When a newer version exists it offers the package for this device (Android APK / Windows EXE / single-file HTML); pressing download opens your system browser, then install over the old copy or replace the old file — your shelf, settings and progress stay. The app is offline by default: only a manual check fetches the version list once. “Lanlan’s software collection” opens the full catalogue with the latest versions.</p>'
+    + '<h3>Does “AI rewrite” need the internet? Is it safe?</h3><p>It is off by default and works as a <b>bring-your-own-key</b> feature: you enter an OpenAI-compatible endpoint (DeepSeek, Qwen, Kimi, SiliconFlow, etc.) and key in “More → AI rewrite settings”. Only when you press “✦ AI rewrite” while editing and confirm is <b>the paragraph you are editing</b> sent out — not the book, no device identifiers. The key stays on this device and is never written into exports; configure nothing, press nothing — no request at all. The model only suggests: you review it before accepting, and the original can still be restored afterwards.</p>'
     + '<p class="sign">Anything not covered here? Just ask — this is a preview and changes with your feedback.</p>'
   ] },
   disclaimer: { title: ['免责声明', 'Disclaimer'], html: [
@@ -2348,16 +2378,16 @@ var DOCS = {
   ] },
   about: { title: ['关于 Emendleaf', 'About Emendleaf'], html: [
     '<p><b>Emendleaf</b>（emend 校订 + leaf 书页）是一个轻量辅助阅读器：排版够舒服，人物卡与关系图帮你随时看清“谁是谁”，还能就地把错字改掉；「脉络」按章摘录出场人物、关系线索与关键句。</p>'
-    + '<h3>版本</h3><p>v0.4.0 原型 · 单文件 HTML（约 200 KB）· Windows 桌面版 / 安卓 APK · 离线运行 · 中文 / English</p>'
+    + '<h3>版本</h3><p>v0.5.0 原型 · 单文件 HTML（约 240 KB）· Windows 桌面版 / 安卓 APK · 平时离线 · 中文 / English</p>'
     + '<h3>体积目标</h3><p>单文件 HTML、Windows 桌面版、Android APK 都要比同类商业阅读器小：不打包语音模型、不内置浏览器内核，只做阅读与辅助整理。</p>'
-    + '<h3>隐私口径</h3><p><b>平时不发起任何网络请求</b>：不注册、不登录、不统计、不收集、不传内容。只有你点「检查更新」时，才读取一次版本清单（约 100 KB，只说「我要最新版号」，不传书、不带设备标识）；点下载由系统浏览器打开官方发布页。所有解析、人物分析、修改与导出都在本机完成。人物与关系来自离线规则，不是在线大模型。</p>'
+    + '<h3>隐私口径</h3><p><b>平时不发起任何网络请求</b>：不注册、不登录、不统计、不收集、不传内容。只在你主动做两件事时才联网：点「检查更新」时读取一次版本清单（约 100 KB，只说「我要最新版号」，不传书、不带设备标识）；以及你自己在「更多 → AI 改稿设置」里填了接口、又在改字时点了「AI 改稿」并确认时，只把正在改的那一段发给你填的接口。不配置、不点击就一个请求都没有；点下载由系统浏览器打开官方发布页。所有解析、人物分析、修改与导出都在本机完成。人物与关系来自离线规则，不是在线大模型。</p>'
     + '<h3>许可与署名</h3><p><b>MIT License</b> · © 2026 永远的兰兰（Lanlan Eternal）· 永久免费</p>'
     + '<p class="muted">MIT 许可允许任何人免费使用、复制、修改、合并、发布、分发、再授权及销售本软件，<b>唯一的强制义务是保留版权声明与许可声明</b>：「© 2026 永远的兰兰（Lanlan Eternal）」署名与界面里的作者署名请勿移除或替换；软件按「现状」提供，不附带任何担保。完整 MIT 全文见「开源与许可」。</p>'
     + '<p class="sign">名字取“会校订的书页”。原型阶段，功能和措辞都会继续改。</p>',
     '<p><b>Emendleaf</b> (emend + leaf) is a light reading companion: comfortable typesetting, character cards and a relations map that keep “who’s who” at hand, and typo fixes right where you read; “Story” outlines each chapter’s cast, relation clues and key lines.</p>'
-    + '<h3>Version</h3><p>v0.4.0 preview · single-file HTML (about 200 KB) · Windows desktop build / Android APK · runs offline · 中文 / English</p>'
+    + '<h3>Version</h3><p>v0.5.0 preview · single-file HTML (about 240 KB) · Windows desktop build / Android APK · offline by default · 中文 / English</p>'
     + '<h3>Size goal</h3><p>The single-file HTML, the Windows desktop build and the Android APK all aim to stay smaller than comparable commercial readers: no speech model, no bundled browser engine — just reading and study aids.</p>'
-    + '<h3>Privacy</h3><p><b>No network requests are made by default</b>: no sign-up, no login, no analytics, no collection, nothing uploaded. Only pressing “Check for updates” fetches the version list once (about 100 KB; it just asks for the latest version number — no book, no device identifier), and pressing download opens the official release page in your system browser. Parsing, character analysis, editing and export all happen on this device. Characters and relations come from offline rules, not an online model.</p>'
+    + '<h3>Privacy</h3><p><b>No network requests are made by default</b>: no sign-up, no login, no analytics, no collection, nothing uploaded. Only two things you do yourself go online: pressing “Check for updates” fetches the version list once (about 100 KB; it just asks for the latest version number — no book, no device identifier); and if you enter your own endpoint in “More → AI rewrite settings” and press “AI rewrite” while editing and confirm, only the paragraph you are editing is sent to that endpoint. Configure nothing, press nothing — no request at all. Download opens the official release page in your system browser. Parsing, character analysis, editing and export all happen on this device. Characters and relations come from offline rules, not an online model.</p>'
     + '<h3>Licence &amp; attribution</h3><p><b>MIT License</b> · © 2026 永远的兰兰 (Lanlan Eternal) · free of charge</p>'
     + '<p class="muted">The MIT licence lets anyone use, copy, modify, merge, publish, distribute, sublicense and sell the software free of charge; <b>the only mandatory condition is keeping the copyright and licence notices</b>: do not remove or replace the credit “© 2026 永远的兰兰 (Lanlan Eternal)” or the author credit shown in the interface. The software is provided “as is”, without warranty of any kind. Full MIT text: see “Open source &amp; licence”.</p>'
     + '<p class="sign">Named for “a leaf that emends”. This is a preview — features and wording will keep changing.</p>'
@@ -2544,6 +2574,14 @@ function handleAct(act, el){
     case 'openHub': openExt(HUB_URL); break;
     case 'openRepo': openExt(REPO_URL); break;
     case 'updGo': openExt(el.getAttribute('data-u')); break;
+    case 'aiCfg': aiConfigModal(false); break;
+    case 'aiPreset': aiFillPreset(parseInt(el.getAttribute('data-i'), 10)); break;
+    case 'aiSave': aiSaveFromModal(); break;
+    case 'aiClear': aiClearAll(); break;
+    case 'aiRewrite': aiRewriteFlow(); break;
+    case 'aiSend': aiSendNow(); break;
+    case 'aiRetry': aiSendNow(); break;
+    case 'aiAdopt': aiAdoptNow(); break;
     case 'openRec': openBook(el.getAttribute('data-id')); break;
     case 'delRec': deleteRec(el.getAttribute('data-id')); break;
     case 'addDemo': addDemoFromAnywhere(); break;
@@ -2668,8 +2706,10 @@ function bindGlobal(){
     else if (t.id === 'gCo'){ S.coShow = !!t.checked; saveSettings(); renderGraph(); setGraphHint(); }
     else if (t.id === 'gCenter'){ S.graphCenter = t.value; saveSettings(); GINFO = null; renderGraph(); setGraphHint(); }
     else if (t.id === 'file'){
-      var files = t.files; t.value = '';
-      importFiles(files);
+      // 先拷成数组再清空 value：FileList 是实时的，value='' 会立刻把它清空（0.4.0 导入没反应的原因）
+      var files = Array.prototype.slice.call(t.files || []);
+      t.value = '';
+      if (files.length) importFiles(files);
     }
   });
 
@@ -2847,7 +2887,7 @@ async function boot(){
    只读版本号、包名、大小、sha256 与下载地址，不带任何本机信息。
    下载交给系统浏览器：安卓壳里 location.href 由 WebViewClient 交给浏览器，
    Windows 壳里 window.open 由宿主改为系统默认浏览器；页面自己不下载、不覆盖安装。 */
-var VER = '0.4.0';
+var VER = '0.5.0';
 var UPD = { busy: false, last: null };
 var UPD_SRC = [
   'https://podcatcher962.github.io/versions.json',
@@ -2933,7 +2973,7 @@ function aboutBar(){
     + '<button class="btn" data-act="openHub">' + T('兰兰软件集', 'Lanlan’s software collection') + '</button>'
     + '<button class="btn" data-act="openRepo">' + T('GitHub 仓库', 'GitHub repository') + '</button>'
     + '</div>'
-    + '<div class="upd-tip muted">' + T('平时不联网；点「检查更新」才读一次版本清单，点下载由系统浏览器打开安装包。', 'Offline by default: only “Check for updates” fetches the version list, and download opens the package in your system browser.') + '</div>'
+    + '<div class="upd-tip muted">' + T('平时不联网；点「检查更新」才读一次版本清单，点下载由系统浏览器打开安装包。AI 改稿是可选项，不配置、不点击就不发请求。', 'Offline by default: only “Check for updates” fetches the version list, and download opens the package in your system browser. AI rewrite is optional — no request unless you configure it and press it.') + '</div>'
     + '</div>';
 }
 function updMine(builds, env){
@@ -3025,8 +3065,256 @@ function checkUpdate(){
   });
 }
 
+/* ================= AI 局部改稿（可选 · 自备接口） =================
+   默认关闭：不配置、不点击就不发任何 AI 请求。
+   只在用户点「AI 改稿」并确认时，把正在改的那一段 POST 给用户自己填的
+   OpenAI 兼容接口（DeepSeek / 通义千问 / Kimi / 硅基流动 / 本机模型等）。
+   密钥只存在本机 localStorage（emendleaf_ai_v1）：不进导出文件、不进日志，只放在发往该接口的请求头里。 */
+var AI_LS = 'emendleaf_ai_v1';
+var AI_PRESETS = [
+  { name: ['DeepSeek', 'DeepSeek'], url: 'https://api.deepseek.com/chat/completions', model: 'deepseek-chat' },
+  { name: ['通义千问', 'Qwen (DashScope)'], url: 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions', model: 'qwen-plus' },
+  { name: ['Kimi', 'Kimi'], url: 'https://api.moonshot.cn/v1/chat/completions', model: 'moonshot-v1-8k' },
+  { name: ['硅基流动', 'SiliconFlow'], url: 'https://api.siliconflow.cn/v1/chat/completions', model: 'deepseek-ai/DeepSeek-V3' }
+];
+function aiLoad(){
+  try{
+    var o = JSON.parse(localStorage.getItem(AI_LS) || '{}') || {};
+    return { url: String(o.url || ''), model: String(o.model || ''), key: String(o.key || '') };
+  }catch(e){ return { url: '', model: '', key: '' }; }
+}
+var AI = aiLoad();
+var AI_BUSY = false, AI_CTL = null, AI_SEQ = 0, AI_REQ = null, AI_CFG_THEN = false;
+function aiSave(a){
+  a = a || {};
+  AI = { url: String(a.url || '').trim(), model: String(a.model || '').trim(), key: String(a.key || '').trim() };
+  try{
+    if (AI.url || AI.model || AI.key) localStorage.setItem(AI_LS, JSON.stringify(AI));
+    else localStorage.removeItem(AI_LS);
+  }catch(e){}
+  try{ renderAiState(); }catch(e){}
+}
+function aiReady(){ return !!(AI.url && AI.model); }
+function aiHost(u){ try{ return String(u || '').replace(/^https?:\/\//i, '').split('/')[0]; }catch(e){ return ''; } }
+function aiUrl(u){
+  u = String(u || '').trim().replace(/\/+$/, '');
+  if (!u) return '';
+  if (/\/chat\/completions$/i.test(u)) return u;
+  if (/\/v\d+$/i.test(u)) return u + '/chat/completions';
+  return u + '/chat/completions';
+}
+function aiValidUrl(u){
+  if (!/^https?:\/\/[^\s\/]+/i.test(u)) return false;
+  if (/^http:\/\//i.test(u)){
+    var h = aiHost(u).toLowerCase().replace(/:\d+$/, '');
+    return h === 'localhost' || h === '127.0.0.1' || h === '[::1]';
+  }
+  return true;
+}
+function aiAbortIfBusy(){
+  if (!AI_BUSY) return;
+  AI_BUSY = false; AI_SEQ++;
+  try{ if (AI_CTL) AI_CTL.abort(); }catch(e){}
+  AI_CTL = null;
+}
+function aiSysPrompt(){
+  if (LANG === 'en') return 'You are a careful copy editor. Improve only the paragraph the user sends: fix typos, wrong punctuation, clear grammar mistakes and OCR look-alike characters. Keep the meaning, tone, person and proper names; do not rewrite the style, do not expand or shorten, do not add facts or explanations. If a proper name may be wrong but you are not sure, leave it unchanged. Output only the revised paragraph itself — no quotes, numbering, notes or headings. If nothing needs changing, return it unchanged.';
+  return '你是一名细心的图书校对编辑。只改用户发来的这一段：纠正错别字、标点误用、明显的语病，以及扫描或 OCR 造成的形近字错误；保留原意、语气、人称和专名，不改写文风，不扩写不缩写，不添加原文没有的内容或解释。专名可能有问题但拿不准时保持原样。只输出改好后的这一段文字本身，不要加引号、序号、说明或标题。这一段没有需要改的地方就原样返回。';
+}
+function aiClean(s){
+  s = String(s == null ? '' : s).replace(/^\uFEFF/, '').trim();
+  s = s.replace(/^```[a-zA-Z]*\s*\n?/, '').replace(/\n?```$/, '').trim();
+  return s.replace(/\r\n?/g, '\n').replace(/\n+/g, ' ').replace(/[ \t]+/g, ' ').trim();
+}
+function aiRequest(text){
+  return new Promise(function(res, rej){
+    var url = aiUrl(AI.url);
+    var opt = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+      model: AI.model,
+      messages: [{ role: 'system', content: aiSysPrompt() }, { role: 'user', content: text }],
+      temperature: 0.2,
+      stream: false
+    }) };
+    if (AI.key) opt.headers['Authorization'] = 'Bearer ' + AI.key;
+    var ctl = null, to = null, done = false;
+    function fin(err, val){
+      if (done) return; done = true;
+      if (to) clearTimeout(to);
+      AI_CTL = null;
+      if (err) rej(err); else res(val);
+    }
+    to = setTimeout(function(){ try{ if (ctl) ctl.abort(); }catch(e){} fin(new Error('timeout')); }, 60000);
+    try{ if (window.AbortController){ ctl = new AbortController(); opt.signal = ctl.signal; AI_CTL = ctl; } }catch(e){}
+    fetch(url, opt).then(function(r){
+      return r.text().then(function(body){
+        if (!r.ok){
+          var detail = '';
+          try{ var j0 = JSON.parse(body); detail = (j0 && j0.error && (j0.error.message || j0.error)) || (j0 && j0.message) || ''; }catch(e){ detail = String(body || '').slice(0, 160); }
+          detail = String(detail || '').slice(0, 160);
+          var e = new Error('HTTP ' + r.status);
+          if (r.status === 401 || r.status === 403) e.aiMsg = T('接口拒绝了请求（HTTP {1}）：密钥不对、没权限，或余额不足。', 'The endpoint refused the request (HTTP {1}): wrong key, no permission, or out of credit.', r.status) + (detail ? ' · ' + detail : '');
+          else if (r.status === 404) e.aiMsg = T('接口返回 404：接口地址或模型名不对。', 'The endpoint returned 404: check the URL or the model name.') + (detail ? ' · ' + detail : '');
+          else if (r.status === 429) e.aiMsg = T('接口限流或额度用完（HTTP 429），稍后再试。', 'The endpoint is rate-limiting or out of quota (HTTP 429). Try again later.') + (detail ? ' · ' + detail : '');
+          else e.aiMsg = T('接口返回 HTTP {1}。', 'The endpoint returned HTTP {1}.', r.status) + (detail ? ' · ' + detail : '');
+          throw e;
+        }
+        var j = null;
+        try{ j = JSON.parse(body); }catch(e){}
+        if (!j){
+          var e2 = new Error('bad json');
+          e2.aiMsg = T('接口返回的不是 JSON：地址可能填错，或该服务不是 OpenAI 兼容的 chat/completions 接口。', 'The response is not JSON — the URL may be wrong, or the service is not an OpenAI-compatible chat/completions endpoint.');
+          throw e2;
+        }
+        var c = j.choices && j.choices[0];
+        var out = (c && ((c.message && c.message.content) || c.text)) || '';
+        if (Array.isArray(out)) out = out.map(function(x){ return (x && x.text) || ''; }).join('');
+        out = aiClean(out);
+        if (!out){
+          var e3 = new Error('empty');
+          e3.aiMsg = T('接口返回了空内容：换一次再试，或检查模型名。', 'The endpoint returned an empty answer — try again, or check the model name.');
+          throw e3;
+        }
+        fin(null, out);
+      });
+    }).catch(function(err){
+      if (done) return;
+      if (err && err.aiMsg){ fin(err); return; }
+      if (err && (err.name === 'AbortError' || /abort/i.test(String(err.message || '')))){ fin(new Error('timeout')); return; }
+      var e = new Error('network');
+      e.aiMsg = T('连不上这个接口：地址写错、网络不通，或对方不允许网页直接调用（跨域 CORS）。DeepSeek / 通义千问 / Kimi / 硅基流动 可直接用；本地模型需要允许跨域。', 'Could not reach the endpoint: wrong URL, no network, or the server does not allow browser calls (CORS). DeepSeek / Qwen / Kimi / SiliconFlow work directly; a local model must allow cross-origin calls.');
+      fin(e);
+    });
+  });
+}
+function aiFillPreset(i){
+  var p = AI_PRESETS[i]; if (!p) return;
+  var u = $('#aiUrl'), m = $('#aiModel');
+  if (u) u.value = p.url;
+  if (m) m.value = p.model;
+  $$('.ai-chip').forEach(function(b){ b.classList.toggle('on', parseInt(b.getAttribute('data-i'), 10) === i); });
+  var k = $('#aiKey'); if (k) try{ k.focus(); }catch(e){}
+}
+function aiConfigModal(thenRewrite){
+  AI_CFG_THEN = !!thenRewrite;
+  var chips = AI_PRESETS.map(function(p, i){
+    return '<button type="button" class="ai-chip" data-act="aiPreset" data-i="' + i + '">' + escHtml(LANG === 'en' ? p.name[1] : p.name[0]) + '</button>';
+  }).join('');
+  openModal(T('AI 改稿 · 接口设置（可选）', 'AI rewrite · endpoint settings (optional)'),
+    '<p>' + T('这是<b>可选</b>功能，默认关闭：不填、不点「AI 改稿」，软件就不会发出任何 AI 请求。', 'This is <b>optional</b> and off by default: unless you fill it in and press “AI rewrite”, the app sends no AI requests at all.') + '</p>'
+    + '<p>' + T('填一个 <b>OpenAI 兼容</b>接口（DeepSeek、通义千问、Kimi、硅基流动、本机 Ollama / LM Studio 等都行）。改字时只把<b>正在改的那一段</b>发给这个地址：不发全书、不带设备标识、不发其它段落。', 'Fill in an <b>OpenAI-compatible</b> endpoint (DeepSeek, Qwen, Kimi, SiliconFlow, local Ollama / LM Studio, etc.). When you rewrite, only <b>the paragraph you are editing</b> is sent to this address: not the whole book, no device identifiers, no other paragraphs.') + '</p>'
+    + '<div class="ai-presets"><span class="muted">' + T('快捷填入：', 'Quick fill:') + '</span>' + chips + '</div>'
+    + '<label class="ai-lab" for="aiUrl">' + T('接口地址', 'Endpoint URL') + '</label>'
+    + '<input type="url" id="aiUrl" class="ai-in" placeholder="https://api.deepseek.com/chat/completions" value="' + escAttr(AI.url) + '" autocomplete="off" spellcheck="false">'
+    + '<label class="ai-lab" for="aiModel">' + T('模型名', 'Model') + '</label>'
+    + '<input type="text" id="aiModel" class="ai-in" placeholder="deepseek-chat" value="' + escAttr(AI.model) + '" autocomplete="off" spellcheck="false">'
+    + '<label class="ai-lab" for="aiKey">' + T('API Key（本机模型可留空）', 'API key (leave empty for a local model)') + '</label>'
+    + '<input type="password" id="aiKey" class="ai-in" placeholder="sk-…" value="' + escAttr(AI.key) + '" autocomplete="off" spellcheck="false">'
+    + '<p class="muted ai-note">' + T('密钥只保存在这台设备的本地存储里：不进导出文件、不上传到别处，只在请求你填的接口时放在请求头里。公用电脑请不要保存。接口需要允许网页直接调用（跨域 CORS）；上面四个快捷项都支持。', 'The key stays in this device’s local storage only: not in exports, not sent anywhere else — it only goes in the request header to the endpoint you entered. Do not save it on a shared computer. The endpoint must allow browser calls (CORS); the four quick fills above do.') + '</p>'
+    + '<div class="modal-foot"><button class="btn" data-act="aiClear">' + T('清除设置', 'Clear') + '</button><button class="btn" data-act="closeModal">' + T('取消', 'Cancel') + '</button><button class="btn primary" data-act="aiSave">' + T('保存', 'Save') + '</button></div>');
+}
+function aiSaveFromModal(){
+  var u = $('#aiUrl') ? $('#aiUrl').value.trim() : '';
+  var m = $('#aiModel') ? $('#aiModel').value.trim() : '';
+  var k = $('#aiKey') ? $('#aiKey').value : '';
+  if (!u || !m){ toast(T('接口地址和模型名都要填。', 'Endpoint and model are both required.'), 2600); return; }
+  if (!aiValidUrl(u)){ toast(T('接口地址要以 https:// 开头（本机 127.0.0.1 / localhost 可用 http://）。', 'The endpoint must start with https:// (http:// is allowed only for 127.0.0.1 / localhost).'), 3200); return; }
+  aiSave({ url: u, model: m, key: k });
+  var then = AI_CFG_THEN; AI_CFG_THEN = false;
+  closeModal();
+  if (then){ aiRewriteFlow(); return; }
+  toast(T('AI 接口已保存（只存在本机）', 'AI endpoint saved (on this device only).'));
+}
+function aiClearAll(){
+  aiSave({});
+  AI_CFG_THEN = false;
+  aiConfigModal(false);
+  toast(T('已清除 AI 设置', 'AI settings cleared.'));
+}
+function renderAiState(){
+  var el = $('#aiState'); if (!el) return;
+  if (aiReady()){
+    el.innerHTML = '<span class="ai-dot on"></span><span>' + T('已配置：<code>{1}</code> · 模型 <code>{2}</code>', 'Configured: <code>{1}</code> · model <code>{2}</code>', escHtml(aiHost(AI.url)), escHtml(AI.model)) + (AI.key ? '' : ' · ' + T('无密钥', 'no key')) + '</span>';
+  } else {
+    el.innerHTML = '<span class="ai-dot"></span><span>' + T('未配置（默认关闭，不联网）', 'Not configured (off, no network)') + '</span>';
+  }
+}
+function aiRewriteFlow(){
+  if (!BOOK) return;
+  if (cur.edit === null){
+    toast(T('先在正文里双击（手机长按）要改的那一段，再点「AI 改稿」。', 'First open a paragraph for editing (double-click, or press and hold on a phone), then press “AI rewrite”.'), 3200);
+    return;
+  }
+  var p = $('#reader .para.editing'); if (!p) return;
+  var txt = String(p.textContent || '').replace(/\r?\n/g, ' ').replace(/[ \t]+/g, ' ').trim();
+  if (!txt){ toast(T('这一段是空的。', 'This paragraph is empty.')); return; }
+  if (!aiReady()){ aiConfigModal(true); return; }
+  AI_REQ = { orig: txt, pIdx: cur.edit, ch: cur.ch };
+  openModal(T('AI 改稿 · 发送前确认', 'AI rewrite · confirm before sending'),
+    '<p>' + T('接下来会把<b>这一段</b>（约 {1} 字）发给：<br><code>{2}</code> · 模型 <code>{3}</code>', 'This will send <b>this paragraph</b> (about {1} characters) to:<br><code>{2}</code> · model <code>{3}</code>', txt.length, escHtml(AI.url), escHtml(AI.model)) + '</p>'
+    + '<pre class="ai-prev">' + escHtml(txt) + '</pre>'
+    + '<p class="muted">' + T('只发这一段，不发全书、不带设备标识。对方的收费与隐私规则以你选的接口为准。', 'Only this paragraph is sent — not the book, no device identifiers. Billing and privacy terms are those of the provider you chose.') + '</p>'
+    + '<div class="modal-foot"><button class="btn" data-act="closeModal">' + T('取消', 'Cancel') + '</button><button class="btn primary" data-act="aiSend">' + T('发送改稿', 'Send') + '</button></div>');
+}
+function aiSendNow(){
+  if (!AI_REQ) return;
+  var req = AI_REQ;
+  var seq = ++AI_SEQ;
+  AI_BUSY = true;
+  openModal(T('AI 改稿中…', 'AI rewriting…'),
+    '<p class="ai-wait">' + T('正在等接口返回（最多 60 秒）。不想等可按 Esc 取消，正文不会被改动。', 'Waiting for the endpoint (60 s at most). Press Esc to stop — your text stays unchanged.') + '</p>');
+  aiRequest(req.orig).then(function(out){
+    if (seq !== AI_SEQ) return;
+    AI_BUSY = false;
+    aiResultModal(req.orig, out);
+  }).catch(function(err){
+    if (seq !== AI_SEQ) return;
+    AI_BUSY = false;
+    var msg = (err && err.aiMsg) ? err.aiMsg : (err && err.message === 'timeout' ? T('接口超时（60 秒）。', 'The endpoint timed out (60 s).') : T('请求失败：{1}', 'Request failed: {1}', String((err && err.message) || err)));
+    openModal(T('AI 改稿失败', 'AI rewrite failed'),
+      '<p>' + escHtml(msg) + '</p>'
+      + '<p class="muted">' + T('正文没有被改动。检查接口地址、模型名、密钥或网络后再试；也可以到「AI 接口设置」里换一个接口。', 'Your text was not changed. Check the endpoint, model, key or network and try again — or pick another endpoint in “AI settings”.') + '</p>'
+      + '<div class="modal-foot"><button class="btn" data-act="aiCfg">' + T('AI 接口设置', 'AI settings') + '</button><button class="btn" data-act="closeModal">' + T('返回编辑', 'Back to editing') + '</button><button class="btn primary" data-act="aiRetry">' + T('再试一次', 'Try again') + '</button></div>');
+  });
+}
+function aiResultModal(orig, sugg){
+  var rows = Math.min(10, Math.max(3, Math.ceil(sugg.length / 34)));
+  var same = sugg === orig;
+  openModal(T('AI 改稿建议', 'AI rewrite suggestion'),
+    '<p class="muted">' + T('模型 {1} · 只动了这一段。可以直接改下面的建议文字，再决定采纳。', 'Model {1} · only this paragraph was touched. You can edit the suggestion below before accepting.', escHtml(AI.model)) + '</p>'
+    + '<div class="ai-lab">' + T('原文', 'Original') + '</div>'
+    + '<pre class="ai-prev ai-old">' + escHtml(orig) + '</pre>'
+    + '<div class="ai-lab">' + T('建议（可修改）', 'Suggestion (editable)') + '</div>'
+    + '<textarea id="aiSugg" class="ai-ta" rows="' + rows + '" spellcheck="false">' + escHtml(sugg) + '</textarea>'
+    + (same ? '<p class="muted">' + T('模型认为这一段不需要改。', 'The model found nothing to change.') + '</p>' : '')
+    + '<p class="muted">' + T('采纳后会替换本段文字；第一次修改会自动保留导入时的原始备份，可随时还原。', 'Accepting replaces this paragraph; the text as imported is backed up automatically before the first change and can be restored any time.') + '</p>'
+    + '<div class="modal-foot"><button class="btn" data-act="closeModal">' + T('取消', 'Cancel') + '</button><button class="btn" data-act="aiRetry">' + T('再改一次', 'Try again') + '</button><button class="btn primary" data-act="aiAdopt">' + T('采纳并保存', 'Accept and save') + '</button></div>');
+}
+function aiAdoptNow(){
+  if (!BOOK || !AI_REQ) return;
+  var ta = $('#aiSugg');
+  var txt = ta ? String(ta.value || '').replace(/\r?\n+/g, ' ').replace(/[ \t]+/g, ' ').trim() : '';
+  var req = AI_REQ;
+  closeModal();
+  if (cur.edit === null || cur.ch !== req.ch || cur.edit !== req.pIdx){
+    toast(T('编辑状态已经变了，这次建议没有应用。', 'The editing session changed, so this suggestion was not applied.'), 2800);
+    AI_REQ = null; return;
+  }
+  if (!txt){ toast(T('建议是空的，没有采纳；要删这一段请直接在正文里清空再保存。', 'The suggestion is empty, nothing applied. To delete the paragraph, clear it in the text and save.'), 3000); return; }
+  if (txt === req.orig){ toast(T('没有改动。', 'No change.')); return; }
+  var arr = String(BOOK.chapters[req.ch].text || '').split('\n');
+  if (req.pIdx < 0 || req.pIdx >= arr.length){
+    toast(T('找不到这一段了，没有采纳。', 'That paragraph is gone; nothing applied.'), 2800);
+    AI_REQ = null; return;
+  }
+  markBackup();
+  arr[req.pIdx] = txt;
+  BOOK.chapters[req.ch].text = arr.join('\n');
+  BOOK.modified = true; cur.edit = null; AI_REQ = null;
+  afterMutation(T('已采纳 AI 建议并保存（原始备份已保留）', 'AI suggestion accepted and saved (original backup kept).'));
+}
+
 window.EL = {
-  VERSION: '0.4.0',
+  VERSION: '0.5.0',
   analyzeBook: analyzeBook,
   splitChapters: splitChapters,
   decodeText: decodeText,
@@ -3064,6 +3352,12 @@ window.EL = {
   applyLang: applyLang,
   openDoc: openDoc,
   checkUpdate: checkUpdate,
+  aiConfigModal: aiConfigModal,
+  aiRewriteFlow: aiRewriteFlow,
+  aiRequest: aiRequest,
+  aiUrl: aiUrl,
+  getAI: function(){ return AI; },
+  setAI: function(a){ aiSave(a || {}); },
   openExt: openExt,
   updEnv: updEnv,
   cmpVer: cmpVer,
