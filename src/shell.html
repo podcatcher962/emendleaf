@@ -139,6 +139,9 @@
   <div class="tp-row"><label data-i18n="字体">字体</label>
     <div class="seg" data-key="font"><button data-val="serif" data-i18n="宋体">宋体</button><button data-val="sans" data-i18n="黑体">黑体</button><button data-val="kai" data-i18n="楷体">楷体</button></div>
   </div>
+  <div class="tp-row"><label data-i18n="简繁">简繁</label>
+    <div class="seg" data-key="trad"><button data-val="false" data-i18n="原文">原文</button><button data-val="true" data-i18n="繁体">繁体</button></div>
+  </div>
   <div class="tp-row"><label data-i18n="字号">字号</label>
     <div class="sz-ctl"><button data-act="szDec" aria-label="减小字号" data-i18n-aria="减小字号">−</button><span id="szVal">19</span><button data-act="szInc" aria-label="增大字号" data-i18n-aria="增大字号">+</button></div>
   </div>
@@ -147,6 +150,9 @@
   </div>
   <div class="tp-row"><label data-i18n="段距">段距</label>
     <div class="seg" data-key="ps"><button data-val="0.3" data-i18n="紧凑">紧凑</button><button data-val="0.5" data-i18n="适中">适中</button><button data-val="0.9" data-i18n="舒展">舒展</button></div>
+  </div>
+  <div class="tp-row"><label data-i18n="点击区域">点击区域</label>
+    <div class="seg" data-key="tapZone"><button data-val="std" data-i18n="标准">标准</button><button data-val="edge" data-i18n="窄边">窄边</button><button data-val="off" data-i18n="不轻点翻页">不轻点翻页</button></div>
   </div>
   <div class="tp-row"><label data-i18n="语言">语言</label>
     <div class="seg" data-key="lang"><button data-val="zh">中文</button><button data-val="en">English</button><button data-val="both" data-i18n="双语">双语</button></div>
@@ -157,6 +163,10 @@
   <div class="tp-note" id="autoNote"></div>
   <div class="tp-note" id="tpNarrow" style="display:none"></div>
   <label class="sw"><input type="checkbox" id="optHL"> <span data-i18n="正文人名高亮，点名字看人物卡">正文人名高亮，点名字看人物卡</span></label>
+  <label class="sw"><input type="checkbox" id="optIndent"> <span data-i18n="首行缩进两字">首行缩进两字</span></label>
+  <label class="sw"><input type="checkbox" id="optJustify"> <span data-i18n="两端对齐">两端对齐</span></label>
+  <label class="sw"><input type="checkbox" id="optSysTheme"> <span data-i18n="跟随系统浅色 / 深色">跟随系统浅色 / 深色</span></label>
+  <label class="sw"><input type="checkbox" id="optVolTurn"> <span data-i18n="音量键翻页（安卓）">音量键翻页（安卓）</span></label>
   <div class="drop-sep"></div>
   <div class="pop-row" style="justify-content:space-between">
     <span class="muted" style="font-size:11.5px;color:var(--tx2)" data-i18n="改动即时生效并记住">改动即时生效并记住</span>
@@ -169,7 +179,7 @@
   <button class="menu-item" data-act="doc" data-doc="faq"><span class="m-ico">…</span><span data-i18n="常见问题">常见问题</span></button>
   <button class="menu-item" data-act="doc" data-doc="disclaimer"><span class="m-ico">§</span><span data-i18n="免责声明">免责声明</span></button>
   <button class="menu-item" data-act="doc" data-doc="open"><span class="m-ico">©</span><span data-i18n="开源与许可">开源与许可</span></button>
-  <button class="menu-item" data-act="doc" data-doc="about"><span class="m-ico">i</span><span data-i18n="关于 Emendleaf">关于 Emendleaf</span><small data-i18n="v0.11 预览">v0.11 预览</small></button>
+  <button class="menu-item" data-act="doc" data-doc="about"><span class="m-ico">i</span><span data-i18n="关于 Emendleaf">关于 Emendleaf</span><small data-i18n="v0.12 预览">v0.12 预览</small></button>
   <button class="menu-item" data-act="aiCfg"><span class="m-ico">✦</span><span data-i18n="AI 接口设置">AI 接口设置</span><small data-i18n="可选 · 自备接口">可选 · 自备接口</small></button>
   <div class="drop-sep"></div>
   <button class="menu-item" data-act="expTxt"><span class="m-ico">↓</span><span data-i18n="导出本书 TXT">导出本书 TXT</span><small data-i18n="按当前文字">按当前文字</small></button>
@@ -181,7 +191,8 @@
 </div>
 
 <!-- The reader (including its copyright and MIT licence notice) is embedded below. -->
-<input type="file" id="file" accept=".txt,.md,.text,.epub,.zip,.rar,.7z,text/plain,text/markdown,application/epub+zip,application/zip,application/x-zip-compressed,application/x-rar-compressed,application/vnd.rar,application/x-7z-compressed" multiple hidden>
+<input type="file" id="file" accept=".txt,.md,.text,.markdown,.epub,.zip,.rar,.7z,.pdf,.mobi,.azw,.azw3,.prc,.docx,.html,.htm,.xhtml,text/plain,text/markdown,text/html,application/epub+zip,application/pdf,application/x-mobipocket-ebook,application/vnd.amazon.ebook,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/zip,application/x-zip-compressed,application/x-rar-compressed,application/vnd.rar,application/x-7z-compressed" multiple hidden>
+<input type="file" id="dirFile" webkitdirectory multiple hidden>
 <div id="modalMask" class="modal-mask hidden"></div>
 <div id="editFloat" class="edit-float hidden"></div>
 <div id="sBar" class="s-bar hidden" role="dialog" aria-label="句读卡" data-i18n-aria="句读卡"></div>
