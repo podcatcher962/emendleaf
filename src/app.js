@@ -1,5 +1,5 @@
 /*!
- * Emendleaf 0.5.0 — a light reading companion (single-file HTML, bilingual zh / en)
+ * Emendleaf 0.6.0 — a light reading companion (single-file HTML, bilingual zh / en)
  * Copyright (c) 2026 永远的兰兰 (Lanlan Eternal)
  * Released under the MIT License. Keep this copyright notice and the licence
  * notice in all copies or substantial portions of the Software.
@@ -47,7 +47,7 @@ var STATIC_EN = {
   '减小字号':'Smaller text','增大字号':'Larger text','语言':'Language',
   '正文人名高亮，点名字看人物卡':'Highlight names in text; click a name for its card',
   '改动即时生效并记住':'Changes apply at once and are remembered','恢复默认':'Reset defaults',
-  '使用说明':'User guide','常见问题':'FAQ','免责声明':'Disclaimer','开源与许可':'Open source & licence','关于 Emendleaf':'About Emendleaf','v0.5 原型':'v0.5 preview',
+  '使用说明':'User guide','常见问题':'FAQ','免责声明':'Disclaimer','开源与许可':'Open source & licence','关于 Emendleaf':'About Emendleaf','v0.6 原型':'v0.6 preview',
   '导出故事脉络 Markdown':'Export story outline (MD)','分章脉络':'chapter threads',
   '导出本书 TXT':'Export this book as TXT','按当前文字':'current text',
   '导出修订版 EPUB':'Export revised EPUB','EPUB 书':'EPUB books',
@@ -354,6 +354,132 @@ function makeZip(entries){
   var out = new Uint8Array(total), pos = 0;
   all.forEach(function(p){ out.set(p, pos); pos += p.length; });
   return out;
+}
+
+/* ================= ZIP book box & file-kind sniffing (0.6.0) ================= */
+/* ZIP 当「书箱」：只读目录、只解压书（TXT / MD / EPUB）到内存，不写盘；
+   一次解出多本后逐个走正常导入流程（分章、解析与单独导入完全一样）。
+   带密码、ZIP64、不支持的压缩方式（非 store / deflate）都单独说明原因。 */
+var ZIP_BOX_IN = /\.(txt|text|md|epub)$/i;
+var ZIP_MAX_ONE = 128 * 1048576;   // 单个文件解压后上限 128 MB
+var ZIP_MAX_N = 200;               // 一次最多解出这么多本，防止超大合集把界面顶死
+function zipEntries(u8){
+  if (!(u8 instanceof Uint8Array)) u8 = new Uint8Array(u8);
+  var dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), eocd = -1, i;
+  for (i = u8.length - 22; i >= Math.max(0, u8.length - 65558); i--){ if (dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; } }
+  if (eocd < 0) throw new Error(T('不是有效的 EPUB / ZIP 文件', 'Not a valid EPUB / ZIP file'));
+  var count = dv.getUint16(eocd + 10, true), cdOff = dv.getUint32(eocd + 16, true);
+  if (count === 0xFFFF || cdOff === 0xFFFFFFFF) throw new Error(T('暂不支持 ZIP64 的大压缩包：请先解压，再导入里面的书', 'ZIP64 archives are not supported yet: unpack it first, then import the books inside'));
+  var out = [], p = cdOff;
+  for (var k = 0; k < count; k++){
+    if (p + 46 > u8.length || dv.getUint32(p, true) !== 0x02014b50) throw new Error(T('ZIP 目录损坏', 'Damaged ZIP directory'));
+    var flags = dv.getUint16(p + 8, true), method = dv.getUint16(p + 10, true);
+    var csize = dv.getUint32(p + 20, true), usize = dv.getUint32(p + 24, true);
+    var nlen = dv.getUint16(p + 28, true), elen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true);
+    var lho = dv.getUint32(p + 42, true);
+    var nb = u8.subarray(p + 46, p + 46 + nlen), name;
+    if (flags & 0x800){ name = new TextDecoder('utf-8').decode(nb); }
+    else {
+      // Windows 中文压缩包常不带 UTF-8 标志：先按严格 UTF-8，不像 UTF-8 再按 GB18030
+      try{ name = new TextDecoder('utf-8', {fatal: true}).decode(nb); }
+      catch(e){ try{ name = new TextDecoder('gb18030').decode(nb); }catch(e2){ name = new TextDecoder('utf-8').decode(nb); } }
+    }
+    p += 46 + nlen + elen + clen;
+    if (name.slice(-1) === '/') continue;
+    out.push({name: name, flags: flags, method: method, csize: csize, usize: usize, lho: lho});
+  }
+  return out;
+}
+function zipEntryData(u8, e){
+  var dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  if (e.lho + 30 > u8.length || dv.getUint32(e.lho, true) !== 0x04034b50) throw new Error(T('ZIP 文件头损坏', 'Damaged ZIP header'));
+  var ln = dv.getUint16(e.lho + 26, true), le = dv.getUint16(e.lho + 28, true), off = e.lho + 30 + ln + le;
+  if (off + e.csize > u8.length) throw new Error(T('ZIP 数据不完整', 'Truncated ZIP data'));
+  var raw = u8.subarray(off, off + e.csize);
+  if (e.method === 0) return Promise.resolve(raw);
+  if (e.method !== 8) return Promise.reject(new Error(T('不支持的压缩方式（', 'Unsupported compression method (') + e.method + '）'));
+  if (typeof DecompressionStream === 'undefined') return Promise.reject(new Error(T('当前浏览器不支持解压 ZIP（需要较新的 Edge / Chrome / WebView）', 'This browser cannot unpack ZIP (a recent Edge / Chrome / WebView is required)')));
+  var stream = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  return new Response(stream).arrayBuffer().then(function(ab){ return new Uint8Array(ab); });
+}
+function zipJunk(n){
+  if (/(^|\/)(__MACOSX|\.git|\.Trashes?|\.Spotlight-V100)(\/|$)/i.test(n)) return true;
+  var bn = n.split('/').pop() || '';
+  if (!bn || bn.charAt(0) === '.' || bn.charAt(0) === '~') return true;
+  return /^(Thumbs\.db|desktop\.ini)$/i.test(bn);
+}
+async function zipBooks(u8, base){
+  var ents = zipEntries(u8), books = [], skipped = 0, errs = [], k;
+  for (k = 0; k < ents.length; k++){
+    var n = ents[k].name;
+    if (zipJunk(n)) continue;
+    var bn = n.split('/').pop();
+    if (/\.zip$/i.test(bn)){ skipped++; continue; }      // 嵌套压缩包不展开：请用户先解一层
+    if (!ZIP_BOX_IN.test(bn)){ skipped++; continue; }    // 封面图、说明等非书文件：静默略过
+    if (books.length >= ZIP_MAX_N){ skipped++; continue; }
+    if (ents[k].flags & 1){ errs.push(base + ' › ' + bn + T('：压缩包有密码，读不了（请先解压再导入）', ': encrypted archive, cannot read (unpack it first)')); skipped++; continue; }
+    if (ents[k].usize > ZIP_MAX_ONE){ errs.push(base + ' › ' + bn + T('：单个文件超过 128 MB，没有导入', ': larger than 128 MB, skipped')); skipped++; continue; }
+    try{ books.push({name: bn, data: await zipEntryData(u8, ents[k])}); }
+    catch(e){ errs.push(base + ' › ' + bn + T('：', ': ') + ((e && e.message) ? e.message : T('解压失败', 'could not unpack'))); skipped++; }
+  }
+  return {books: books, skipped: skipped, errs: errs};
+}
+function looksLikeText(u8){
+  if (!u8 || !u8.length) return false;
+  if (u8.length >= 2 && ((u8[0] === 0xFF && u8[1] === 0xFE) || (u8[0] === 0xFE && u8[1] === 0xFF))) return true;
+  var n = Math.min(u8.length, 4096), nul = 0, ctl = 0;
+  for (var i = 0; i < n; i++){ var c = u8[i]; if (c === 0) nul++; else if (c < 9 || (c > 13 && c < 32)) ctl++; }
+  return !nul && ctl <= n * 0.02;
+}
+/* 看文件头认格式（不靠后缀）：有的安卓文件管理器给 WebView 的文件名会丢后缀。
+   PK 开头再分 EPUB（有 META-INF/container.xml）与普通 ZIP；RAR / 7Z / PDF 认出来，导入时说明读不了。 */
+function sniffKind(u8){
+  if (!u8 || !u8.length) return '';
+  if (u8.length >= 4 && u8[0] === 0x50 && u8[1] === 0x4B){
+    var ents;
+    try{ ents = zipEntries(u8); }catch(e){ return ''; }
+    for (var i = 0; i < ents.length; i++){ if (/^META-INF\/container\.xml$/i.test(ents[i].name)) return 'epub'; }
+    return 'zip';
+  }
+  if (u8.length >= 7 && u8[0] === 0x52 && u8[1] === 0x61 && u8[2] === 0x72 && u8[3] === 0x21 && u8[4] === 0x1A && u8[5] === 0x07) return 'rar';
+  if (u8.length >= 6 && u8[0] === 0x37 && u8[1] === 0x7A && u8[2] === 0xBC && u8[3] === 0xAF && u8[4] === 0x27 && u8[5] === 0x1C) return '7z';
+  if (u8.length >= 4 && u8[0] === 0x25 && u8[1] === 0x50 && u8[2] === 0x44 && u8[3] === 0x46) return 'pdf';
+  if (looksLikeText(u8)) return 'txt';
+  return '';
+}
+function kindOfName(low){
+  if (low.slice(-5) === '.epub') return 'epub';
+  if (low.slice(-4) === '.zip') return 'zip';
+  if (low.slice(-4) === '.rar') return 'rar';
+  if (low.slice(-3) === '.7z') return '7z';
+  if (low.slice(-4) === '.pdf') return 'pdf';
+  if (low.slice(-4) === '.txt' || low.slice(-5) === '.text' || low.slice(-3) === '.md') return 'txt';
+  return '';
+}
+function importableKind(nameLow, u8){
+  var sk = sniffKind(u8);
+  if (sk === 'epub' || sk === 'zip' || sk === 'rar' || sk === '7z' || sk === 'pdf') return sk;
+  var nk = kindOfName(nameLow);
+  if (nk === 'epub' || nk === 'zip' || nk === 'rar' || nk === '7z' || nk === 'pdf') return nk;
+  if (sk === 'txt') return 'txt';
+  if (nk === 'txt' && (!u8 || !u8.length)) return 'txt';
+  return '';
+}
+async function bookFromKind(name, u8, kind){
+  if (kind === 'epub'){
+    var ep = await parseEpub(u8, name);
+    return makeBook(ep.title, ep.author, 'epub', ep.chapters);
+  }
+  if (kind === 'txt'){
+    var txt = decodeText(u8);
+    var title = name.replace(/\.[^.]+$/, '') || T('未命名', 'Untitled');
+    return makeBook(title, '', 'txt', splitChapters(txt, title));
+  }
+  if (kind === 'rar') throw new Error(T('RAR 压缩包暂不支持，请先解压，再导入里面的书', 'RAR archives are not supported yet — unpack it first, then import the books inside'));
+  if (kind === '7z') throw new Error(T('7Z 压缩包暂不支持，请先解压，再导入里面的书', '7z archives are not supported yet — unpack it first, then import the books inside'));
+  if (kind === 'pdf') throw new Error(T('PDF 暂不支持（这个阅读器只管 TXT、EPUB 和 ZIP 压缩包）', 'PDF is not supported (this reader handles TXT, EPUB and ZIP archives only)'));
+  if (kind === 'zip') throw new Error(T('嵌套的 ZIP 压缩包请先解压，再导入里面的书', 'For a ZIP inside a ZIP, unpack it first and import the books inside'));
+  throw new Error(T('暂不支持这种格式（支持 TXT、MD、EPUB 和 ZIP 压缩包）', 'unsupported format (TXT, MD, EPUB and ZIP archives are supported)'));
 }
 
 /* ================= EPUB parse / build ================= */
@@ -769,10 +895,10 @@ function renderWelcome(){
   box.innerHTML = '<div class="welcome">'
     + '<div class="w-mark"><span class="leaf"></span>Emendleaf</div>'
     + '<h1>' + T('一本会帮你看清“谁是谁”的轻量阅读器', 'A light reader that helps you keep track of who’s who') + '</h1>'
-    + '<p>' + T('导入 <b>TXT</b> 或 <b>EPUB</b>，舒适地读；正文里的人名会自动标出来，点一下就是人物卡与关系证据；「脉络」按章摘录出场人物、关系线索与关键句。支持就地改错字、查找替换、人名全书统一，修改前自动留原始备份。',
-        'Import a <b>TXT</b> or <b>EPUB</b> and read comfortably. Names in the text are marked automatically — click one for its character card and the evidence behind each relation; “Story” outlines each chapter’s cast, relation clues and key lines. Fix typos in place, find &amp; replace, unify a name across the book; the original is backed up before your first change.') + '</p>'
+    + '<p>' + T('导入 <b>TXT</b>、<b>EPUB</b> 或 <b>ZIP</b> 压缩包（解开逐本导入），舒适地读；正文里的人名会自动标出来，点一下就是人物卡与关系证据；「脉络」按章摘录出场人物、关系线索与关键句。支持就地改错字、查找替换、人名全书统一，修改前自动留原始备份。',
+        'Import a <b>TXT</b>, <b>EPUB</b> or a <b>ZIP</b> archive (unpacked book by book) and read comfortably. Names in the text are marked automatically — click one for its character card and the evidence behind each relation; “Story” outlines each chapter’s cast, relation clues and key lines. Fix typos in place, find &amp; replace, unify a name across the book; the original is backed up before your first change.') + '</p>'
     + '<div class="w-btns"><button class="btn primary" data-act="import">' + T('导入一本书', 'Import a book') + '</button><button class="btn" data-act="addDemoOpen">' + T('打开示例书《雾川夜航》', 'Open the sample book') + '</button><button class="btn" data-act="shelf">' + T('书架', 'Shelf') + '</button></div>'
-    + '<p class="w-note">' + T('v0.5 原型 · 平时离线：不注册、不收集、不上传 · 只有点「检查更新」，或你配置后点「AI 改稿」时才联网', 'v0.5 preview · offline by default: no sign-up, no tracking, nothing uploaded · online only when you press “Check for updates”, or “AI rewrite” after you configure it') + '</p>'
+    + '<p class="w-note">' + T('v0.6 原型 · 平时离线：不注册、不收集、不上传 · 只有点「检查更新」，或你配置后点「AI 改稿」时才联网', 'v0.6 preview · offline by default: no sign-up, no tracking, nothing uploaded · online only when you press “Check for updates”, or “AI rewrite” after you configure it') + '</p>'
     + '<p class="w-note w-sign"><button class="lnk" data-act="doc" data-doc="open">' + T('© 2026 永远的兰兰（Lanlan Eternal）· MIT 开源许可 · 保留署名', '© 2026 Lanlan Eternal · MIT licence · attribution kept') + '</button></p>'
     + '</div>';
   updateTitle(); updateBar();
@@ -1702,9 +1828,9 @@ function openConfirm(title, msg, okLabel, cb){
 var MIT_LIC_TXT = 'MIT License\n\nCopyright (c) 2026 Lanlan Eternal\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the "Software"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.';
 var DOCS = {
   help: { title: ['使用说明', 'User guide'], html: [
-    '<p class="muted">Emendleaf 0.5 · 轻量辅助阅读器 · 单文件 HTML / Windows 桌面版 / 安卓 APK</p>'
+    '<p class="muted">Emendleaf 0.6 · 轻量辅助阅读器 · 单文件 HTML / Windows 桌面版 / 安卓 APK</p>'
     + '<h3>三步上手</h3><ol>'
-    + '<li><b>导入</b>：点顶栏「导入」选 TXT 或 EPUB（也可以把文件直接拖进窗口）；已有的书在「书架」里。</li>'
+    + '<li><b>导入</b>：点顶栏「导入」选 TXT、EPUB 或 ZIP 压缩包（ZIP 会解开逐本导入；也可以把文件直接拖进窗口）；已有的书在「书架」里。</li>'
     + '<li><b>阅读</b>：默认翻页——<b>点屏幕左半边上一页、右半边下一页</b>（手机上也可以左右滑动；底栏「上一页 / 下一页」和键盘 <span class="kbd">←</span> <span class="kbd">→</span>、<span class="kbd">PageUp</span> <span class="kbd">PageDown</span>、空格同样能翻）。滚动模式用方向键切章，<span class="kbd">PageUp</span> <span class="kbd">PageDown</span> 翻动。「排版」里可改滚动/翻页、单双栏、字号、行距、段距、字体、主题（浅色、深色与多种护眼底色）、纸张宽度，以及界面语言（中文 / English）。</li>'
     + '<li><b>辅助阅读</b>：正文人名会自动标出，<b>点名字</b>弹出人物卡；顶栏「人物」看名单，「关系」看关系图——实线是原文明确关系，点线看原文句子；虚线是同场推测；「脉络」按章列出出场人物、关系线索与关键句（离线规则摘录，点一句跳回原文）。「查找」「修改」在同一个侧栏里。</li>'
     + '</ol>'
@@ -1721,9 +1847,9 @@ var DOCS = {
     + '<h3>数据与隐私</h3>'
     + '<p>所有文字、解析、分析与修改都在本机完成。<b>平时不发起任何网络请求</b>：不注册、不登录、不统计。只在你主动做两件事时才联网：一是在「更多 → 关于 Emendleaf」里点「检查更新」，读取一次版本清单（约 100 KB，不传书、不带设备标识）；二是你在「更多 → AI 改稿设置」里自己填了接口，并在改字时点了「✦ AI 改稿」并确认，这时只把<b>正在改的那一段</b>发给你填的接口（不发全书、不发其它段落、不带设备标识）。不配置、不点击就一个请求都没有；点「下载」由系统浏览器打开官方发布页。数据存本机 IndexedDB / localStorage，AI 密钥单独存在本机 localStorage 里、不进导出文件；换浏览器、换设备或清缓存前请先导出需要的书或备份。</p>'
     + '<p class="sign">© 永远的兰兰（Lanlan Eternal）</p>',
-    '<p class="muted">Emendleaf 0.5 · a light reading companion · single-file HTML / Windows desktop build / Android APK</p>'
+    '<p class="muted">Emendleaf 0.6 · a light reading companion · single-file HTML / Windows desktop build / Android APK</p>'
     + '<h3>Three steps</h3><ol>'
-    + '<li><b>Import</b>: click “Import” on the top bar and choose a TXT or EPUB (you can also drag a file into the window). Books already here are in “Shelf”.</li>'
+    + '<li><b>Import</b>: click “Import” on the top bar and choose a TXT, EPUB or ZIP archive (ZIP archives are unpacked book by book; you can also drag a file into the window). Books already here are in “Shelf”.</li>'
     + '<li><b>Read</b>: page-turning is the default — <b>tap the left half of the screen for the previous page, the right half for the next</b> (on a phone you can also swipe left / right; “Prev / Next” on the bottom bar and the <span class="kbd">←</span> <span class="kbd">→</span>, <span class="kbd">PageUp</span> <span class="kbd">PageDown</span> and Space keys work too). In scroll mode the arrows switch chapters and <span class="kbd">PageUp</span> <span class="kbd">PageDown</span> scroll. “Layout” lets you change scroll/paged, one or two columns, font size, line height, paragraph gap, typeface, theme (light, dark and several eye-care tints), page width and the interface language (中文 / English).</li>'
     + '<li><b>Reading aids</b>: names in the text are marked automatically — <b>click a name</b> for its character card. “People” on the top bar lists everyone; “Relations” draws the map: solid lines are explicit relations from the text (click one to see the sentence), dashed lines are co-mention guesses; “Story” outlines each chapter’s cast, relation clues and key lines (rule-based excerpts — click a line to jump back). “Find” and “Edit” live in the same side panel.</li>'
     + '</ol>'
@@ -1742,7 +1868,7 @@ var DOCS = {
     + '<p class="sign">© 永远的兰兰 (Lanlan Eternal)</p>'
   ] },
   faq: { title: ['常见问题', 'FAQ'], html: [
-    '<h3>支持什么格式？</h3><p>TXT（UTF-8 / UTF-16 / GB18030 自动识别）和 EPUB（按书脊顺序抽取文字，自动分章）。EPUB 的图片、复杂排版暂不还原；导出「修订版 EPUB」时按当前文字重新生成一本新 EPUB，不会碰你的原文件。</p>'
+    '<h3>支持什么格式？</h3><p>TXT（UTF-8 / UTF-16 / GB18030 自动识别）、EPUB（按书脊顺序抽取文字，自动分章）和纯文本的 MD。也可以把 <b>ZIP 压缩包</b>直接当「书箱」导入：包里的 TXT / MD / EPUB 会逐个解开导入，图片、系统缩略图这类非书文件自动略过；带密码、ZIP64 或压缩包套压缩包的要先手动解压。RAR / 7Z / PDF 暂不支持，会明确提示「请先解压再导入」。EPUB 的图片、复杂排版暂不还原；导出「修订版 EPUB」时按当前文字重新生成一本新 EPUB，不会碰你的原文件。</p>'
     + '<h3>人物是怎么识别出来的？</h3><p>完全离线：常见姓氏 + 对话/动作提示词前的姓名出现次数统计；别名来自「绰号叫…」「都叫某某…」这类句式。不是大模型，不联网；可能出现漏识或误识，可在人物卡里合并被误拆的人、用「修改」统一人名。</p>'
     + '<h3>关系准吗？</h3><p>明确关系只抽取「A 是 B 的某某」「A 的某某是 B」这类句子，并附原文原句，点一下就能跳回原文。关系图里的<b>虚线</b>只是同场推测（常出现在同一句），不等于真的有关系。重要人物设定请以原文为准。</p>'
     + '<h3>「脉络」是怎么来的？</h3><p>按章列出出场人物、把本章第一次出现的明确关系作为线索，再从原文里挑出最多 3 句关键句——全部是离线规则摘录，<b>不是完整摘要</b>，会漏掉线索，也不能代替读原文；点任意一句可以跳回原文核对。</p>'
@@ -1754,7 +1880,7 @@ var DOCS = {
     + '<h3>怎么升级到最新版？</h3><p>打开「更多 → 关于 Emendleaf」，点<b>「检查更新 · 升级最新版」</b>：有新版本会直接给出这台设备对应的安装包（安卓 APK / Windows EXE / 单文件 HTML），点下载后由系统浏览器下载，再覆盖安装或替换旧文件即可——书架、设置与进度都会保留。平时不联网，只有点检查更新才读一次版本清单；也可以点「兰兰软件集」看全部工具和最新版本。</p>'
     + '<h3>「AI 改稿」要联网吗？安全吗？</h3><p>默认关闭，而且是<b>自备接口</b>：你在「更多 → AI 改稿设置」里填一个 OpenAI 兼容接口（DeepSeek、通义千问、Kimi、硅基流动等）和密钥；只有你在改字时点「✦ AI 改稿」并确认，才会把<b>正在改的那一段</b>发出去，不发全书、不带设备标识。密钥只存在本机，不写进导出文件；不填不点就一个请求都不发。模型给的是建议，采纳前由你过目，采纳后仍可「还原为原始文本」。</p>'
     + '<p class="sign">还有没写到的，请直接反馈；原型阶段按你的意见迭代。</p>',
-    '<h3>Which formats are supported?</h3><p>TXT (UTF-8 / UTF-16 / GB18030 detected automatically) and EPUB (text extracted in spine order and split into chapters). Images and complex layout inside EPUB are not restored yet; “Export revised EPUB” builds a fresh EPUB from the current text and never touches your original file.</p>'
+    '<h3>Which formats are supported?</h3><p>TXT (UTF-8 / UTF-16 / GB18030 detected automatically), EPUB (text extracted in spine order and split into chapters) and plain-text Markdown. A <b>ZIP archive</b> also works as a book box: the TXT / MD / EPUB files inside are unpacked and imported one by one, while images and system thumbnails are skipped; password-protected, ZIP64 or nested archives need to be unpacked by hand first. RAR / 7Z / PDF are not supported yet — they are recognised and you are told to unpack them first. Images and complex layout inside EPUB are not restored yet; “Export revised EPUB” builds a fresh EPUB from the current text and never touches your original file.</p>'
     + '<h3>How are characters recognised?</h3><p>Fully offline: common Chinese surnames plus a count of names appearing in front of speech / action cues; aliases come from sentence patterns such as “nicknamed …” or “everyone calls him …”. No large language model, no network; misreads and misses happen — merge a split character in its card, or unify a name with “Edit”.</p>'
     + '<h3>How reliable are the relations?</h3><p>Explicit relations are only taken from sentences shaped like “A is B’s …” or “A’s … is B”, and each one comes with its original sentence — click it to jump back to the text. <b>Dashed</b> lines in the map are only co-mention guesses (often in the same sentence) and do not mean a real relation. For anything that matters, trust the text itself.</p>'
     + '<h3>How is the “Story” outline made?</h3><p>Per chapter it lists who appears, the explicit relations first stated there, and up to 3 key lines picked from the text — all excerpted by offline rules. It is <b>not a full summary</b>, will miss things, and is no substitute for the text; click any line to jump back and check it.</p>'
@@ -1815,14 +1941,14 @@ var DOCS = {
   ] },
   about: { title: ['关于 Emendleaf', 'About Emendleaf'], html: [
     '<p><b>Emendleaf</b>（emend 校订 + leaf 书页）是一个轻量辅助阅读器：排版够舒服，人物卡与关系图帮你随时看清“谁是谁”，还能就地把错字改掉；「脉络」按章摘录出场人物、关系线索与关键句。</p>'
-    + '<h3>版本</h3><p>v0.5.0 原型 · 单文件 HTML（约 240 KB）· Windows 桌面版 / 安卓 APK · 平时离线 · 中文 / English</p>'
+    + '<h3>版本</h3><p>v0.6.0 原型 · 单文件 HTML（约 250 KB）· Windows 桌面版 / 安卓 APK · 平时离线 · 中文 / English</p>'
     + '<h3>体积目标</h3><p>单文件 HTML、Windows 桌面版、Android APK 都要比同类商业阅读器小：不打包语音模型、不内置浏览器内核，只做阅读与辅助整理。</p>'
     + '<h3>隐私口径</h3><p><b>平时不发起任何网络请求</b>：不注册、不登录、不统计、不收集、不传内容。只在你主动做两件事时才联网：点「检查更新」时读取一次版本清单（约 100 KB，只说「我要最新版号」，不传书、不带设备标识）；以及你自己在「更多 → AI 改稿设置」里填了接口、又在改字时点了「AI 改稿」并确认时，只把正在改的那一段发给你填的接口。不配置、不点击就一个请求都没有；点下载由系统浏览器打开官方发布页。所有解析、人物分析、修改与导出都在本机完成。人物与关系来自离线规则，不是在线大模型。</p>'
     + '<h3>许可与署名</h3><p><b>MIT License</b> · © 2026 永远的兰兰（Lanlan Eternal）· 永久免费</p>'
     + '<p class="muted">MIT 许可允许任何人免费使用、复制、修改、合并、发布、分发、再授权及销售本软件，<b>唯一的强制义务是保留版权声明与许可声明</b>：「© 2026 永远的兰兰（Lanlan Eternal）」署名与界面里的作者署名请勿移除或替换；软件按「现状」提供，不附带任何担保。完整 MIT 全文见「开源与许可」。</p>'
     + '<p class="sign">名字取“会校订的书页”。原型阶段，功能和措辞都会继续改。</p>',
     '<p><b>Emendleaf</b> (emend + leaf) is a light reading companion: comfortable typesetting, character cards and a relations map that keep “who’s who” at hand, and typo fixes right where you read; “Story” outlines each chapter’s cast, relation clues and key lines.</p>'
-    + '<h3>Version</h3><p>v0.5.0 preview · single-file HTML (about 240 KB) · Windows desktop build / Android APK · offline by default · 中文 / English</p>'
+    + '<h3>Version</h3><p>v0.6.0 preview · single-file HTML (about 250 KB) · Windows desktop build / Android APK · offline by default · 中文 / English</p>'
     + '<h3>Size goal</h3><p>The single-file HTML, the Windows desktop build and the Android APK all aim to stay smaller than comparable commercial readers: no speech model, no bundled browser engine — just reading and study aids.</p>'
     + '<h3>Privacy</h3><p><b>No network requests are made by default</b>: no sign-up, no login, no analytics, no collection, nothing uploaded. Only two things you do yourself go online: pressing “Check for updates” fetches the version list once (about 100 KB; it just asks for the latest version number — no book, no device identifier); and if you enter your own endpoint in “More → AI rewrite settings” and press “AI rewrite” while editing and confirm, only the paragraph you are editing is sent to that endpoint. Configure nothing, press nothing — no request at all. Download opens the official release page in your system browser. Parsing, character analysis, editing and export all happen on this device. Characters and relations come from offline rules, not an online model.</p>'
     + '<h3>Licence &amp; attribution</h3><p><b>MIT License</b> · © 2026 永远的兰兰 (Lanlan Eternal) · free of charge</p>'
@@ -1858,8 +1984,8 @@ async function openShelf(){
     var fmt = (b.format || 'txt').toUpperCase(); if (fmt === 'DEMO') fmt = 'TXT';
     return '<div class="sh-row"><div class="sh-ico">' + escHtml(fmt.slice(0, 3)) + '</div><div class="sh-main"><div class="sh-title">' + escHtml(b.title) + '</div><div class="sh-sub">' + escHtml(b.author || T('未知作者', 'Unknown author')) + T(' · {1} 章 · 已读 {2}%', ' · {1} ch. · {2}% read', b.chapters.length, Math.min(100, pct)) + (b.modified ? T(' · 已修改', ' · edited') : '') + '</div></div><div class="sh-btns"><button class="btn small primary" data-act="openRec" data-id="' + escAttr(b.id) + '">' + T('打开', 'Open') + '</button><button class="btn small danger" data-act="delRec" data-id="' + escAttr(b.id) + '">' + T('删除', 'Delete') + '</button></div></div>';
   }).join('');
-  var html = (rows || '<div class="empty" style="padding:6px 2px">' + T('书架还是空的。导入一本 TXT 或 EPUB 开始，或先打开内置的示例书体验。', 'The shelf is empty. Import a TXT or EPUB to start, or try the built-in sample book first.') + '</div>')
-    + '<div class="btn-row" style="margin-top:12px"><button class="btn primary" data-act="importFromShelf">' + T('导入 TXT / EPUB', 'Import TXT / EPUB') + '</button><button class="btn" data-act="addDemo">' + T('添加示例书《雾川夜航》', 'Add the sample book') + '</button></div>'
+  var html = (rows || '<div class="empty" style="padding:6px 2px">' + T('书架还是空的。导入一本 TXT、EPUB 或 ZIP 压缩包开始，或先打开内置的示例书体验。', 'The shelf is empty. Import a TXT, EPUB or ZIP archive to start, or try the built-in sample book first.') + '</div>')
+    + '<div class="btn-row" style="margin-top:12px"><button class="btn primary" data-act="importFromShelf">' + T('导入 TXT / EPUB / ZIP', 'Import TXT / EPUB / ZIP') + '</button><button class="btn" data-act="addDemo">' + T('添加示例书《雾川夜航》', 'Add the sample book') + '</button></div>'
     + '<p class="muted" style="margin-top:12px">' + T('书架保存在本机（IndexedDB）；换设备或清缓存前请先导出需要的书。也可以把文件直接拖进窗口导入。', 'The shelf is stored on this device (IndexedDB). Export the books you need before switching devices or clearing site data. You can also drag files straight into the window.') + '</p>'
     + '<p class="sh-sign"><button class="lnk" data-act="doc" data-doc="open">' + T('© 2026 永远的兰兰（Lanlan Eternal） · MIT 开源许可 · 保留署名', '© 2026 Lanlan Eternal · MIT licence · attribution kept') + '</button></p>';
   openModal(T('书架', 'Shelf'), html);
@@ -1881,28 +2007,36 @@ function deleteRec(id){
 async function importFiles(fileList){
   var arr = Array.prototype.slice.call(fileList || []);
   if (!arr.length) return;
-  var done = 0, errs = [], lastRec = null;
+  var done = 0, errs = [], lastRec = null, zipN = 0;
   for (var i = 0; i < arr.length; i++){
     var f = arr[i], name = f.name || T('未命名', 'Untitled'), low = name.toLowerCase();
     try{
       var buf = await f.arrayBuffer();
-      var rec;
-      if (low.slice(-5) === '.epub' || f.type === 'application/epub+zip'){
-        var ep = await parseEpub(new Uint8Array(buf), name);
-        rec = makeBook(ep.title, ep.author, 'epub', ep.chapters);
-      } else if (low.slice(-4) === '.txt' || low.slice(-5) === '.text' || low.slice(-3) === '.md' || (f.type || '').indexOf('text/') === 0){
-        var txt = decodeText(buf);
-        var title = name.replace(/\.[^.]+$/, '') || T('未命名', 'Untitled');
-        rec = makeBook(title, '', 'txt', splitChapters(txt, title));
-      } else {
-        errs.push(name + T('：暂不支持这种格式（支持 TXT、EPUB）', ': unsupported format (TXT and EPUB are supported)')); continue;
+      var u8 = new Uint8Array(buf);
+      var kind = importableKind(low, u8);
+      if (kind === 'zip'){
+        var zb = await zipBooks(u8, name.replace(/\.[^.]+$/, ''));
+        errs = errs.concat(zb.errs);
+        if (!zb.books.length){ errs.push(name + T('：这个压缩包里没有能读的书（TXT / MD / EPUB）', ': no readable books inside (TXT / MD / EPUB)')); continue; }
+        zipN++;
+        for (var j = 0; j < zb.books.length; j++){
+          var bn = zb.books[j].name, bd = zb.books[j].data;
+          try{
+            var k2 = importableKind(bn.toLowerCase(), bd);
+            if (k2 !== 'txt' && k2 !== 'epub') throw new Error(T('包里的这本不是能读的书（TXT / MD / EPUB）', 'not a readable book inside (TXT / MD / EPUB)'));
+            var rec2 = await bookFromKind(bn, bd, k2);
+            await dbPut(rec2); done++; lastRec = rec2;
+          }catch(e2){ errs.push(name + ' › ' + bn + T('：', ': ') + ((e2 && e2.message) ? e2.message : T('导入失败', 'import failed'))); }
+        }
+        continue;
       }
+      var rec = await bookFromKind(name, u8, kind);
       await dbPut(rec); done++; lastRec = rec;
     }catch(e){ errs.push(name + T('：', ': ') + ((e && e.message) ? e.message : T('导入失败', 'import failed'))); }
   }
   if (done && lastRec) await openBook(lastRec.id);
-  if (done) toast(T('已导入 {1} 本书{2}', 'Imported {1} book(s){2}', done, errs.length ? T('，{1} 本失败', ', {1} failed', errs.length) : ''));
-  if (errs.length) openModal(T('导入结果', 'Import results'), '<p>' + T('成功 {1} 本，失败 {2} 本：', '{1} imported, {2} failed:', done, errs.length) + '</p><ul>' + errs.map(function(e){ return '<li>' + escHtml(e) + '</li>'; }).join('') + '</ul>');
+  if (done) toast(zipN ? T('已导入 {1} 本书（含 {2} 个压缩包）{3}', 'Imported {1} book(s) ({2} from archives){3}', done, zipN, errs.length ? T('，{1} 项失败', ', {1} failed', errs.length) : '') : T('已导入 {1} 本书{2}', 'Imported {1} book(s){2}', done, errs.length ? T('，{1} 本失败', ', {1} failed', errs.length) : ''));
+  if (errs.length) openModal(T('导入结果', 'Import results'), '<p>' + T('成功 {1} 本，失败 {2} 项：', '{1} imported, {2} failed:', done, errs.length) + '</p><ul>' + errs.map(function(e){ return '<li>' + escHtml(e) + '</li>'; }).join('') + '</ul>');
 }
 async function openBook(id){
   var rec = null;
@@ -2324,7 +2458,7 @@ async function boot(){
    只读版本号、包名、大小、sha256 与下载地址，不带任何本机信息。
    下载交给系统浏览器：安卓壳里 location.href 由 WebViewClient 交给浏览器，
    Windows 壳里 window.open 由宿主改为系统默认浏览器；页面自己不下载、不覆盖安装。 */
-var VER = '0.5.0';
+var VER = '0.6.0';
 var UPD = { busy: false, last: null };
 var UPD_SRC = [
   'https://podcatcher962.github.io/versions.json',
@@ -2751,7 +2885,7 @@ function aiAdoptNow(){
 }
 
 window.EL = {
-  VERSION: '0.5.0',
+  VERSION: '0.6.0',
   analyzeBook: analyzeBook,
   splitChapters: splitChapters,
   decodeText: decodeText,
@@ -2764,6 +2898,12 @@ window.EL = {
   renderStory: renderStory,
   unzip: unzip,
   makeZip: makeZip,
+  zipBooks: zipBooks,
+  zipEntries: zipEntries,
+  sniffKind: sniffKind,
+  importableKind: importableKind,
+  kindOfName: kindOfName,
+  bookFromKind: bookFromKind,
   importFiles: importFiles,
   saveBookRemote: saveBookRemote,
   openBook: openBook,
