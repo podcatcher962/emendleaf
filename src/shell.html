@@ -26,6 +26,7 @@
       <button class="tb" data-act="side" data-tab="chars" data-i18n="人物">人物</button>
       <button class="tb" data-act="side" data-tab="graph" data-i18n="关系">关系</button>
       <button class="tb" data-act="side" data-tab="story" data-i18n="脉络">脉络</button>
+      <button class="tb" data-act="side" data-tab="bandu" data-i18n="伴读">伴读</button>
       <button class="tb" data-act="side" data-tab="find" data-i18n="查找">查找</button>
       <button class="tb" data-act="side" data-tab="edit" data-i18n="修改">修改</button>
     </nav>
@@ -45,6 +46,7 @@
           <button class="stab" data-stab="chars" data-i18n="人物">人物</button>
           <button class="stab" data-stab="graph" data-i18n="关系">关系</button>
           <button class="stab" data-stab="story" data-i18n="脉络">脉络</button>
+          <button class="stab" data-stab="bandu" data-i18n="伴读">伴读</button>
           <button class="stab" data-stab="find" data-i18n="查找">查找</button>
           <button class="stab" data-stab="edit" data-i18n="修改">修改</button>
         </div>
@@ -66,10 +68,14 @@
           <div class="g-tools">
             <label class="sw" style="margin:0"><input type="checkbox" id="gCo"> <span data-i18n="显示同场推测（虚线）">显示同场推测（虚线）</span></label>
           </div>
+          <div class="g-tools">
+            <label class="g-select"><span data-i18n="显示">显示</span><select id="gLimit"><option value="top" data-i18n="前 30 位核心人物">前 30 位核心人物</option><option value="rel" data-i18n="只看有关系的">只看有关系的</option><option value="all" data-i18n="全部人物">全部人物</option></select></label>
+          </div>
           <div id="graphBox"></div>
           <div id="gInfo" class="g-info"></div>
         </div>
         <div id="pane-story" class="pane"></div>
+        <div id="pane-bandu" class="pane"></div>
         <div id="pane-find" class="pane">
           <p class="pane-note" data-i18n="在当前书里查找任意字词。点结果跳到对应段落。">在当前书里查找任意字词。点结果跳到对应段落。</p>
           <div class="field-row">
@@ -155,13 +161,14 @@
   <button class="menu-item" data-act="doc" data-doc="faq"><span class="m-ico">…</span><span data-i18n="常见问题">常见问题</span></button>
   <button class="menu-item" data-act="doc" data-doc="disclaimer"><span class="m-ico">§</span><span data-i18n="免责声明">免责声明</span></button>
   <button class="menu-item" data-act="doc" data-doc="open"><span class="m-ico">©</span><span data-i18n="开源与许可">开源与许可</span></button>
-  <button class="menu-item" data-act="doc" data-doc="about"><span class="m-ico">i</span><span data-i18n="关于 Emendleaf">关于 Emendleaf</span><small data-i18n="v0.6 原型">v0.6 原型</small></button>
-  <button class="menu-item" data-act="aiCfg"><span class="m-ico">✦</span><span data-i18n="AI 改稿设置">AI 改稿设置</span><small data-i18n="可选 · 自备接口">可选 · 自备接口</small></button>
+  <button class="menu-item" data-act="doc" data-doc="about"><span class="m-ico">i</span><span data-i18n="关于 Emendleaf">关于 Emendleaf</span><small data-i18n="v0.9 预览">v0.9 预览</small></button>
+  <button class="menu-item" data-act="aiCfg"><span class="m-ico">✦</span><span data-i18n="AI 接口设置">AI 接口设置</span><small data-i18n="可选 · 自备接口">可选 · 自备接口</small></button>
   <div class="drop-sep"></div>
   <button class="menu-item" data-act="expTxt"><span class="m-ico">↓</span><span data-i18n="导出本书 TXT">导出本书 TXT</span><small data-i18n="按当前文字">按当前文字</small></button>
   <button class="menu-item" data-act="expEpub"><span class="m-ico">↓</span><span data-i18n="导出修订版 EPUB">导出修订版 EPUB</span><small data-i18n="EPUB 书">EPUB 书</small></button>
   <button class="menu-item" data-act="expMd"><span class="m-ico">↓</span><span data-i18n="导出人物关系 Markdown">导出人物关系 Markdown</span><small data-i18n="人物+关系">人物+关系</small></button>
   <button class="menu-item" data-act="expStory"><span class="m-ico">↓</span><span data-i18n="导出故事脉络 Markdown">导出故事脉络 Markdown</span><small data-i18n="分章脉络">分章脉络</small></button>
+  <button class="menu-item" data-act="expNotes"><span class="m-ico">↓</span><span data-i18n="导出划线笔记与伴读 Markdown">导出划线笔记与伴读 Markdown</span><small data-i18n="笔记+伴读">笔记+伴读</small></button>
   <button class="menu-item" data-act="expBackup"><span class="m-ico">↓</span><span data-i18n="下载原始备份">下载原始备份</span><small data-i18n="导入时的文本">导入时的文本</small></button>
 </div>
 
@@ -169,6 +176,8 @@
 <input type="file" id="file" accept=".txt,.md,.text,.epub,.zip,.rar,.7z,text/plain,text/markdown,application/epub+zip,application/zip,application/x-zip-compressed,application/x-rar-compressed,application/vnd.rar,application/x-7z-compressed" multiple hidden>
 <div id="modalMask" class="modal-mask hidden"></div>
 <div id="editFloat" class="edit-float hidden"></div>
+<div id="sBar" class="s-bar hidden" role="dialog" aria-label="句读卡" data-i18n-aria="句读卡"></div>
+<div id="anChip" class="an-chip hidden" role="status"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
