@@ -1,11 +1,11 @@
 # Emendleaf · 轻量辅助阅读器
 
-**Emendleaf**（emend 校订 + leaf 书页）是一个单文件、离线的辅助阅读器：排版舒服，人物卡与关系图随时看清“谁是谁”，还能就地把错字改掉；「脉络」按章摘录出场人物、关系线索与关键句。
+**Emendleaf**（emend 校订 + leaf 书页）是一个单文件、离线的辅助阅读器：排版舒服，人物卡与关系图随时看清“谁是谁”，还能就地把错字改掉（也可选接自己的大模型做局部改稿）；「脉络」按章摘录出场人物、关系线索与关键句。
 
-- 单文件 HTML：`Emendleaf.html`（约 200 KB，双击即可在浏览器打开）
+- 单文件 HTML：`Emendleaf.html`（约 240 KB，双击即可在浏览器打开）
 - Windows 桌面版：`Emendleaf.exe`（约 12 MB，不安装、不注册，用系统自带的 WebView2 渲染）
-- 安卓版：`Emendleaf.apk`（约 0.12 MB，用系统 WebView 渲染，Android 5.0+；无需存储、相机、录音权限）
-- 目标：体积小于同类商业阅读器（Reeden Windows 安装包约 57.7 MB 的约 1/5）；不打包语音模型、不内置浏览器内核、不接在线 AI
+- 安卓版：`Emendleaf.apk`（约 0.14 MB，用系统 WebView 渲染，Android 5.0+；无需存储、相机、录音权限）
+- 目标：体积小于同类商业阅读器（Reeden Windows 安装包约 57.7 MB 的约 1/5）；不打包语音模型、不内置浏览器内核、不内置在线 AI（可选的自备接口 AI 改稿不占体积）
 
 > 名字取“会校订的书页”。非官方产品，与任何阅读平台或第三方品牌无关联。
 
@@ -21,9 +21,10 @@
 | 🕸️ 关系图 | 4 种布局（全图 / 环形 / 星图 / 树）；实线＝原文明确关系（每条可点回原句），虚线＝同场推测（并说明不等于真实关系） |
 | 🧵 故事脉络 | 按章列出出场人物、本章首次出现的明确关系线索、最多 3 句关键句；顶部“人物出场”按章热力格一览每个人在哪几章出现；点标题 / 人物 / 句子跳回原文；可导出 Markdown |
 | ✏️ 就地改错字 | 正文双击任意一段直接改文字（手机在翻页模式下长按本段约半秒进入改字，底部有保存 / 取消）；查找替换、人名全书统一（异写 / 称呼改本名）；修改前自动保留导入时的原始文本，可一键还原、可下载备份 |
+| ✨ AI 改稿（可选） | 默认关闭。自己在「更多 → AI 改稿设置」里填 OpenAI 兼容接口（DeepSeek / 通义千问 / Kimi / 硅基流动可一键填入，也可填本机模型）与密钥；改字时点「✦ AI 改稿」，只把**正在改的这一段**发给该接口，建议出来后你看过、可改文字，再决定「采纳并保存」；采纳前自动留原始备份。密钥只存本机、不进导出文件 |
 | 📤 导出 | 当前文本 TXT、修订版 EPUB（按当前文字重新排版的新书，不碰原文件）、人物关系 Markdown、故事脉络 Markdown、原始备份 |
 | 🔄 升级与直达 | 「更多 → 关于 Emendleaf」顶部有当前版本与三个按钮：**检查更新 · 升级最新版**（有新版直接给出本机对应安装包：APK / EXE / 单文件 HTML，带大小与 sha256，可换镜像或 GitHub 直连）、**兰兰软件集**、**GitHub 仓库**；平时不联网，只有点「检查更新」才读一次版本清单 |
-| 🔒 隐私 | 平时不发起任何网络请求：不注册、不登录、不统计、不上传；所有解析、分析、修改、导出都在本机完成。只有主动点「检查更新」才读取一次版本清单（不带书、不带设备标识），点下载由系统浏览器打开官方发布页（安卓版页面由本机回环 127.0.0.1 提供，仅本机可访问，服务只监听回环地址） |
+| 🔒 隐私 | 平时不发起任何网络请求：不注册、不登录、不统计、不上传；所有解析、分析、修改、导出都在本机完成。只在你主动做两件事时才联网：点「检查更新」读取一次版本清单（不带书、不带设备标识）；或在「更多 → AI 改稿设置」里自己填了接口、又在改字时点了「✦ AI 改稿」并确认，只把正在改的那一段发给你填的接口。不配置、不点击就一个请求都没有；点下载由系统浏览器打开官方发布页（安卓版页面由本机回环 127.0.0.1 提供，仅本机可访问，服务只监听回环地址） |
 
 说明：人物、关系、故事脉络均由离线规则抽取，**可能有错误、遗漏或误读**，只作阅读辅助线索，请以原文为准。“关系”的虚线只是同场推测，“脉络”的关键句是规则摘录而非完整摘要。
 
@@ -59,12 +60,13 @@
 
 **Emendleaf** is a single-file, offline reading companion: comfortable typesetting, character cards and a relations map that keep “who’s who” at hand, in-place typo fixes with an automatic original backup, and a chapter-by-chapter “Story” outline (who appears, relation clues, key lines — rule-based excerpts, not a full summary). Every relation clue and key line links back to the source sentence.
 
-- `Emendleaf.html` — one self-contained HTML file (~200 KB), open in any modern browser.
+- `Emendleaf.html` — one self-contained HTML file (~240 KB), open in any modern browser.
 - `Emendleaf.exe` — Windows desktop host (~12 MB, no installer, renders with the system WebView2).
-- `Emendleaf.apk` — Android build (~0.12 MB, renders with the system WebView, Android 5.0+; no storage / camera / microphone permission).
-- Offline by default: **no network requests are made unless you press “Check for updates”** in “More → About Emendleaf”, which fetches the version list once (no book, no device identifier); the download button then opens the official release page in your system browser, while “Lanlan’s software collection” and “GitHub repository” open those pages. Characters, relations and the story outline come from offline rules and may be wrong or incomplete — always trust the text itself. On Android the page is served from a loopback-only 127.0.0.1 listener inside the app; exports go to `Download/Emendleaf`.
+- `Emendleaf.apk` — Android build (~0.14 MB, renders with the system WebView, Android 5.0+; no storage / camera / microphone permission).
+- Offline by default: **no network requests are made unless you do it yourself** — pressing “Check for updates” in “More → About Emendleaf” fetches the version list once (no book, no device identifier); the download button then opens the official release page in your system browser, while “Lanlan’s software collection” and “GitHub repository” open those pages. An optional AI rewrite (off by default) only sends the paragraph you are editing to the OpenAI-compatible endpoint you entered yourself; leave it unconfigured and nothing goes online. Characters, relations and the story outline come from offline rules and may be wrong or incomplete — always trust the text itself. On Android the page is served from a loopback-only 127.0.0.1 listener inside the app; exports go to `Download/Emendleaf`.
 - Upgrading: check for updates in About; on Android install the downloaded APK over the old one, on Windows replace the old `Emendleaf.exe` — your shelf, settings and progress stay.
 - 8 eye-care themes (5 light / 3 dark), 中文 / English interface, TXT / EPUB import, TXT / revised EPUB / character-map MD / story-outline MD / original-backup export.
+- Optional AI rewrite (your own key): while editing a paragraph press “✦ AI rewrite”; only that paragraph goes to your OpenAI-compatible endpoint (DeepSeek / Qwen / Kimi / SiliconFlow presets, or a local model). You review and can edit the suggestion before accepting; the original is backed up first.
 - Turning pages: tap the left half for the previous page and the right half for the next (on a phone you can also swipe left / right); long-press a paragraph (~half a second) to edit it in place, then Save or Cancel from the bar at the bottom.
 
 ### Licence & attribution (important)
