@@ -2,7 +2,7 @@
 
 **Emendleaf**（emend 校订 + leaf 书页）是一个单文件、离线的辅助阅读器：排版舒服，人物卡与关系图随时看清“谁是谁”，还能就地把错字改掉（也可选接自己的大模型做局部改稿）；「脉络」按章摘录出场人物、关系线索与关键句。
 
-- 单文件 HTML：`Emendleaf.html`（约 240 KB，双击即可在浏览器打开）
+- 单文件 HTML：`Emendleaf.html`（约 250 KB，双击即可在浏览器打开）
 - Windows 桌面版：`Emendleaf.exe`（约 12 MB，不安装、不注册，用系统自带的 WebView2 渲染）
 - 安卓版：`Emendleaf.apk`（约 0.14 MB，用系统 WebView 渲染，Android 5.0+；无需存储、相机、录音权限）
 - 目标：体积小于同类商业阅读器（Reeden Windows 安装包约 57.7 MB 的约 1/5）；不打包语音模型、不内置浏览器内核、不内置在线 AI（可选的自备接口 AI 改稿不占体积）
@@ -15,7 +15,7 @@
 
 | | |
 |---|---|
-| 📖 阅读 | TXT（UTF-8 / UTF-16 / GB18030 自动识别）与 EPUB（按书脊抽文字并分章）；翻页 / 滚动、单双栏、字号、行距、段距、字体、纸张宽度；点屏幕左半边上一页、右半边下一页，手机也可左右滑动翻页 |
+| 📖 阅读 | TXT（UTF-8 / UTF-16 / GB18030 自动识别）、EPUB（按书脊抽文字并分章）与纯文本 MD；**ZIP 压缩包当「书箱」**：包里的 TXT / MD / EPUB 逐个解开导入（封面图、__MACOSX 自动略过；带密码 / ZIP64 / 嵌套包请先手动解压），RAR / 7Z / PDF 认出来并明确提示暂不支持；丢了后缀的文件靠文件头识别（PK → EPUB 或 ZIP，文本 → TXT）；翻页 / 滚动、单双栏、字号、行距、段距、字体、纸张宽度；点屏幕左半边上一页、右半边下一页，手机也可左右滑动翻页 |
 | 🎨 主题与双语 | 8 套护眼配色：浅色 素纸 / 米黄 / 浅绿 / 雾蓝 / 暖粉，深色 夜间 / 墨黑 / 暮蓝；界面中文 / English 一键切换（文档、菜单、提示、导出跟随） |
 | 👤 人物卡 | 正文人名自动标出，点名字弹出人物卡：出现次数、别名、首见章节、出场章节热力格、带原文依据的关系 |
 | 🕸️ 关系图 | 4 种布局（全图 / 环形 / 星图 / 树）；实线＝原文明确关系（每条可点回原句），虚线＝同场推测（并说明不等于真实关系） |
@@ -33,7 +33,7 @@
 ## 使用
 
 - **Windows**：双击 `Emendleaf.exe` 直接使用。书籍与设置保存在 `%LOCALAPPDATA%\Emendleaf`（升级 exe 不丢书架；导出走系统“另存为”对话框）。升级：`更多 → 关于 Emendleaf → 检查更新 · 升级最新版`，下载后用新 EXE 替换旧文件即可。
-- **浏览器**：双击 `Emendleaf.html`，拖入或“导入”TXT / EPUB；数据存在当前浏览器的 IndexedDB / localStorage，换设备或清缓存前请先导出需要的书或备份。
+- **浏览器**：双击 `Emendleaf.html`，拖入或“导入”TXT / EPUB / ZIP；数据存在当前浏览器的 IndexedDB / localStorage，换设备或清缓存前请先导出需要的书或备份。
 - **安卓**：安装 `Emendleaf.apk`。书架与设置存在应用内（卸载即清空，重要书请先导出）；导出文件保存在「下载 / Emendleaf」；手机返回键先关弹层 / 侧栏 / 取消改字，再退出。升级：`更多 → 关于 Emendleaf → 检查更新 · 升级最新版`，下载 APK 后点开覆盖安装，书架、设置与进度保留。
 - **示例**：欢迎页可一键打开内置示例书《雾川夜航》（10 章虚构文本，仅演示用）。
 
@@ -60,12 +60,12 @@
 
 **Emendleaf** is a single-file, offline reading companion: comfortable typesetting, character cards and a relations map that keep “who’s who” at hand, in-place typo fixes with an automatic original backup, and a chapter-by-chapter “Story” outline (who appears, relation clues, key lines — rule-based excerpts, not a full summary). Every relation clue and key line links back to the source sentence.
 
-- `Emendleaf.html` — one self-contained HTML file (~240 KB), open in any modern browser.
+- `Emendleaf.html` — one self-contained HTML file (~250 KB), open in any modern browser.
 - `Emendleaf.exe` — Windows desktop host (~12 MB, no installer, renders with the system WebView2).
 - `Emendleaf.apk` — Android build (~0.14 MB, renders with the system WebView, Android 5.0+; no storage / camera / microphone permission).
 - Offline by default: **no network requests are made unless you do it yourself** — pressing “Check for updates” in “More → About Emendleaf” fetches the version list once (no book, no device identifier); the download button then opens the official release page in your system browser, while “Lanlan’s software collection” and “GitHub repository” open those pages. An optional AI rewrite (off by default) only sends the paragraph you are editing to the OpenAI-compatible endpoint you entered yourself; leave it unconfigured and nothing goes online. Characters, relations and the story outline come from offline rules and may be wrong or incomplete — always trust the text itself. On Android the page is served from a loopback-only 127.0.0.1 listener inside the app; exports go to `Download/Emendleaf`.
 - Upgrading: check for updates in About; on Android install the downloaded APK over the old one, on Windows replace the old `Emendleaf.exe` — your shelf, settings and progress stay.
-- 8 eye-care themes (5 light / 3 dark), 中文 / English interface, TXT / EPUB import, TXT / revised EPUB / character-map MD / story-outline MD / original-backup export.
+- 8 eye-care themes (5 light / 3 dark), 中文 / English interface, TXT / EPUB / ZIP-archive (book box) import, TXT / revised EPUB / character-map MD / story-outline MD / original-backup export.
 - Optional AI rewrite (your own key): while editing a paragraph press “✦ AI rewrite”; only that paragraph goes to your OpenAI-compatible endpoint (DeepSeek / Qwen / Kimi / SiliconFlow presets, or a local model). You review and can edit the suggestion before accepting; the original is backed up first.
 - Turning pages: tap the left half for the previous page and the right half for the next (on a phone you can also swipe left / right); long-press a paragraph (~half a second) to edit it in place, then Save or Cancel from the bar at the bottom.
 
