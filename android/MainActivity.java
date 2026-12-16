@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.KeyEvent;
 import android.view.View;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
@@ -73,6 +74,7 @@ public class MainActivity extends Activity {
     private String saveToken = null;
     private ValueCallback<Uri[]> filePathCallback;
     private boolean finishing = false;
+    private volatile boolean volKeys = false;   // 音量键是否交给页面翻页（页面 /__vol 开关控制，默认关）
 
     @Override
     protected void onCreate(Bundle b) {
@@ -405,6 +407,7 @@ public class MainActivity extends Activity {
             String query = q >= 0 ? target.substring(q + 1) : "";
             String path = q >= 0 ? target.substring(0, q) : target;
 
+            if (path.equals("/__vol")) { handleVol(c, query); return; }
             if (path.equals("/__save")) { handleSave(c, in, lines, method, query); return; }
 
             if (!"GET".equals(method) && !"HEAD".equals(method)) { err(c, 405, "只读"); return; }
@@ -431,6 +434,22 @@ public class MainActivity extends Activity {
             out.write(("HTTP/1.1 200 OK\r\nContent-Type: " + mime +
                     "\r\nContent-Length: " + body.length +
                     "\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n").getBytes("UTF-8"));
+            out.write(body);
+            out.flush();
+            c.close();
+        } catch (Exception e) {
+            try { c.close(); } catch (Exception x) { }
+        }
+    }
+
+    // ── 音量键开关：/__vol?on=1|0（只改本机壳里的一个布尔值，不写文件、不出设备）──
+    private void handleVol(Socket c, String query) {
+        try {
+            volKeys = query != null && query.contains("on=1");
+            byte[] body = (volKeys ? "1" : "0").getBytes("UTF-8");
+            OutputStream out = c.getOutputStream();
+            out.write(("HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: " + body.length
+                    + "\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n").getBytes("UTF-8"));
             out.write(body);
             out.flush();
             c.close();
@@ -614,6 +633,18 @@ public class MainActivity extends Activity {
     }
 
     // ── 生命周期 ────────────────────────────────────────────────────────
+
+    @Override
+    public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (volKeys && web != null && event != null && event.getRepeatCount() == 0
+                && (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)) {
+            // 音量键交给页面翻页（页面在弹窗 / 编辑中会忽略）；可在页面「排版 → 音量键翻页」关掉。
+            final int dir = (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) ? 1 : -1;
+            try { web.evaluateJavascript("(window.__elVol&&window.__elVol(" + dir + "))||'0'", null); } catch (Throwable t) { }
+            return true;
+        }
+        return super.onKeyDown(keyCode, event);
+    }
 
     @Override
     public void onBackPressed() {
