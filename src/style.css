@@ -384,3 +384,122 @@ html.touch .editbar{display:none}
 .ai-ta{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--tx);font-family:inherit;font-size:14px;line-height:1.8;resize:vertical;min-height:84px}
 .ai-ta:focus{outline:none;border-color:var(--acc)}
 .ai-wait{padding:6px 0 10px}
+
+/* ===== 0.7–0.9：书架 / 人名忽略 / 关系图范围 / 脉络热力条 / 划线与句读卡 / 词典 / 伴读 / 划线笔记 ===== */
+.grow{flex:1;min-width:0}
+
+/* --- 书架 --- */
+.sh-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.sh-chip{border:1px solid var(--line);background:var(--panel2);color:var(--tx);border-radius:999px;padding:4px 11px;font-size:12.5px;line-height:1.5}
+.sh-chip i{font-style:normal;color:var(--tx2);font-size:11px;margin-left:2px}
+.sh-chip:hover{border-color:var(--acc);color:var(--acc)}
+.sh-chip.on{background:var(--acc);border-color:var(--acc);color:var(--acc-tx)}
+.sh-chip.on i{color:var(--acc-tx);opacity:.8}
+.sh-chip.add{border-style:dashed;background:transparent}
+.sh-curact{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);margin-bottom:10px}
+.sh-search{align-items:center}
+.sh-sort{flex:0 0 auto;padding:8px 8px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--tx);font-size:12.5px}
+.sh-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.sh-tag{font-size:11px;padding:1px 7px;border-radius:999px;background:var(--acc-soft);color:var(--acc);line-height:1.6}
+.as-list{display:flex;flex-direction:column;gap:4px;margin:4px 0 10px}
+.as-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);font-size:13.5px;cursor:pointer}
+
+/* --- 关系图范围 / 人物搜索 --- */
+.g-limit{font-size:12px;color:var(--tx2);margin-bottom:6px;line-height:1.6}
+.ppl-search{align-items:center}
+.ppl-search input{flex:1}
+
+/* --- 脉络 --- */
+.sm-cv{display:block;width:100%;margin:2px 0 6px;border:1px solid var(--line);border-radius:9px;background:var(--paper);cursor:pointer}
+.sm-legend{display:flex;flex-wrap:wrap;gap:4px 10px;margin-bottom:6px}
+.st-winbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 8px;font-size:12px}
+
+/* --- 目录伴读标记 --- */
+.toc-bd{color:var(--acc);font-size:11px;margin-left:3px}
+
+/* --- 正文叠加层：人名 / 伴读词条 / 划线 / 当前句 --- */
+.bt{text-decoration:underline dotted var(--acc);text-underline-offset:3px;text-decoration-thickness:1px;cursor:pointer}
+.sent-hl{background:var(--hl-bg);border-radius:2px}
+.mk{border-radius:3px;cursor:pointer;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.mk.mc-yellow{background:rgba(246,213,92,.42)}
+.mk.mc-green{background:rgba(134,212,154,.40)}
+.mk.mc-blue{background:rgba(139,184,238,.42)}
+.mk.mc-pink{background:rgba(240,154,184,.38)}
+.mk.has-note{text-decoration:underline wavy var(--hl);text-decoration-thickness:1px;text-underline-offset:3px}
+html[data-theme="night"] .mk.mc-yellow,html[data-theme="ink"] .mk.mc-yellow,html[data-theme="dusk"] .mk.mc-yellow{background:rgba(246,213,92,.26)}
+html[data-theme="night"] .mk.mc-green,html[data-theme="ink"] .mk.mc-green,html[data-theme="dusk"] .mk.mc-green{background:rgba(134,212,154,.24)}
+html[data-theme="night"] .mk.mc-blue,html[data-theme="ink"] .mk.mc-blue,html[data-theme="dusk"] .mk.mc-blue{background:rgba(139,184,238,.26)}
+html[data-theme="night"] .mk.mc-pink,html[data-theme="ink"] .mk.mc-pink,html[data-theme="dusk"] .mk.mc-pink{background:rgba(240,154,184,.24)}
+
+/* --- 句读卡（底部浮条） --- */
+.s-bar{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:140;width:min(720px,calc(100vw - 20px));max-height:46vh;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:10px 12px;font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;font-size:13px;color:var(--tx);line-height:1.5}
+.sb-quote{font-family:var(--ff);font-size:13.5px;line-height:1.7;color:var(--tx);margin:0 0 6px;max-height:5.4em;overflow:hidden}
+.sb-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:6px}
+.sb-lab{font-size:11.5px;color:var(--tx2);min-width:30px}
+.sb-dots{display:flex;gap:6px;margin-right:2px}
+.mk-dot{width:22px;height:22px;border-radius:50%;border:2px solid transparent;padding:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.10)}
+.mk-dot.md-yellow{background:#f6d55c}.mk-dot.md-green{background:#86d49a}.mk-dot.md-blue{background:#8bb8ee}.mk-dot.md-pink{background:#f09ab8}
+.mk-dot.on{border-color:var(--tx)}
+.sb-terms{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.sb-term{border:1px solid var(--line);background:var(--panel2);color:var(--tx);border-radius:999px;padding:3px 9px;font-size:12px;line-height:1.5}
+.sb-term i{font-style:normal;font-size:10.5px;color:var(--tx2);margin-left:2px}
+.sb-term:hover{border-color:var(--acc)}
+.sb-term.bt-ai{border-color:var(--acc);color:var(--acc)}
+.sb-x{border:0;background:transparent;font-size:19px;line-height:1;color:var(--tx2);padding:2px 7px;border-radius:6px}
+.sb-x:hover{background:var(--panel2)}
+
+/* --- 分析进度小标 --- */
+.an-chip{position:fixed;left:12px;bottom:70px;z-index:60;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:12px;color:var(--tx2);box-shadow:var(--shadow)}
+
+/* --- 词典 / 伴读词条 --- */
+.bd-term-w{margin:0 0 6px;font-size:15px}
+.bd-kind{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;background:var(--acc-soft);color:var(--acc);vertical-align:middle;margin-right:4px}
+.bd-term-g{margin:0 0 10px;font-size:14px;line-height:1.85}
+
+/* --- 划线笔记列表 --- */
+.nt-ch{margin:0 0 12px}
+.nt-title{font-size:12.5px;font-weight:700;color:var(--tx2);margin:0 0 6px;letter-spacing:.01em}
+.nt-item{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin-bottom:6px}
+.nt-dot{flex:0 0 auto;width:10px;height:10px;border-radius:50%;margin-top:6px}
+.nt-dot.md-yellow{background:#f6d55c}.nt-dot.md-green{background:#86d49a}.nt-dot.md-blue{background:#8bb8ee}.nt-dot.md-pink{background:#f09ab8}
+.nt-main{flex:1;min-width:0}
+.nt-quote{font-family:var(--ff);font-size:13.5px;line-height:1.7;color:var(--tx)}
+.nt-note{font-size:12.5px;color:var(--tx2);margin-top:4px;line-height:1.65;white-space:pre-wrap;word-break:break-word}
+.nt-acts{display:flex;gap:8px;margin-top:4px}
+
+/* --- 伴读面板 --- */
+.bd-card{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:10px 12px}
+.bd-head{display:flex;align-items:center;gap:6px;font-size:13px;margin-bottom:8px}
+.bd-head .muted{font-size:11.5px;color:var(--tx2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:55%}
+.bd-acts{display:flex;flex-wrap:wrap;gap:6px}
+.bd-prog{height:6px;border-radius:999px;background:var(--panel2);overflow:hidden;margin:10px 0 4px}
+.bd-prog i{display:block;height:100%;background:var(--acc);transition:width .25s ease}
+.bd-stat{font-size:12px;color:var(--tx2);margin:2px 0 0}
+.bd-tip{font-size:12px;margin:8px 0 0!important;line-height:1.65;color:var(--tx2)}
+.bd-err{font-size:12.5px;color:var(--bad);margin:8px 0 0;line-height:1.65;word-break:break-word}
+.bd-pack{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:10px 12px}
+.bd-sec{margin:0 0 10px}
+.bd-sec:last-of-type{margin-bottom:4px}
+.bd-lab{font-size:11.5px;font-weight:700;color:var(--tx2);margin-bottom:4px;letter-spacing:.02em}
+.bd-guide,.bd-sum{margin:0;font-size:13.5px;line-height:1.8;color:var(--tx)}
+.bd-note{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 6px;font-size:13px;line-height:1.75;margin:0 0 6px}
+.bd-q{font-size:12px;text-align:left}
+.bd-ans{font-size:14px;line-height:1.85;color:var(--tx);word-break:break-word}
+.ask-out{margin-top:10px}
+.ask-item{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
+.ask-q{font-size:13px;font-weight:600;color:var(--tx2);margin-bottom:4px}
+
+@media (max-width:820px){
+  .nav{grid-template-columns:repeat(7,1fr)}
+  .nav .tb{font-size:12px;padding:7px 0}
+  .s-bar{bottom:70px;width:calc(100vw - 12px);max-height:42vh;padding:9px 10px}
+  .sb-quote{font-size:13px;max-height:3.4em}
+  .an-chip{left:8px;bottom:62px}
+  .sh-btns{flex-wrap:wrap;justify-content:flex-end}
+  .sh-search{flex-wrap:nowrap}
+}
+@media (max-width:400px){
+  .nav .tb{font-size:11px}
+  html[data-lang="en"] .nav .tb{font-size:9.5px}
+  .sh-row{flex-wrap:wrap}
+}
