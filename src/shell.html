@@ -98,6 +98,7 @@
     <div class="bar-row">
       <button class="b-btn" data-act="prevCh" data-i18n="‹ 上一章">‹ 上一章</button>
       <span id="binfo" data-i18n="打开一本书开始阅读">打开一本书开始阅读</span>
+      <span class="bar-tools"><button class="b-btn bm-btn" data-act="bmToggle" id="bmToggle" title="书签" aria-label="书签">☆</button><button class="b-btn auto-btn" data-act="autoToggle" id="autoToggle" title="自动阅读" aria-label="自动阅读">▶</button></span>
       <span class="pgctl">
         <button class="b-btn" data-act="prevPg" data-i18n="‹ 上一页">‹ 上一页</button>
         <span class="pg-info" id="pginfo">1 / 1</span>
@@ -113,6 +114,9 @@
 <div id="typePop" class="drop hidden">
   <div class="tp-row"><label data-i18n="阅读模式">阅读模式</label>
     <div class="seg" data-key="mode"><button data-val="scroll" data-i18n="滚动">滚动</button><button data-val="paged" data-i18n="翻页">翻页</button></div>
+  </div>
+  <div class="tp-row"><label data-i18n="翻页动画">翻页动画</label>
+    <div class="seg" data-key="anim"><button data-val="slide" data-i18n="滑动">滑动</button><button data-val="fade" data-i18n="淡入淡出">淡入淡出</button><button data-val="none" data-i18n="无动画">无动画</button></div>
   </div>
   <div class="tp-row"><label data-i18n="翻页列数">翻页列数</label>
     <div class="seg" data-key="cols"><button data-val="1" data-i18n="单栏">单栏</button><button data-val="2" data-i18n="双栏">双栏</button></div>
@@ -145,8 +149,12 @@
     <div class="seg" data-key="ps"><button data-val="0.3" data-i18n="紧凑">紧凑</button><button data-val="0.5" data-i18n="适中">适中</button><button data-val="0.9" data-i18n="舒展">舒展</button></div>
   </div>
   <div class="tp-row"><label data-i18n="语言">语言</label>
-    <div class="seg" data-key="lang"><button data-val="zh">中文</button><button data-val="en">English</button></div>
+    <div class="seg" data-key="lang"><button data-val="zh">中文</button><button data-val="en">English</button><button data-val="both" data-i18n="双语">双语</button></div>
   </div>
+  <div class="tp-row"><label data-i18n="自动阅读">自动阅读</label>
+    <div class="auto-ctl"><button class="btn small" data-act="autoToggle" id="autoBtn2">▶ 自动</button><span class="sz-ctl auto-spd"><button data-act="autoSlower" title="慢一点" aria-label="慢一点" data-i18n-title="慢一点" data-i18n-aria="慢一点">−</button><span id="autoVal">4</span><button data-act="autoFaster" title="快一点" aria-label="快一点" data-i18n-title="快一点" data-i18n-aria="快一点">+</button></span></div>
+  </div>
+  <div class="tp-note" id="autoNote"></div>
   <div class="tp-note" id="tpNarrow" style="display:none"></div>
   <label class="sw"><input type="checkbox" id="optHL"> <span data-i18n="正文人名高亮，点名字看人物卡">正文人名高亮，点名字看人物卡</span></label>
   <div class="drop-sep"></div>
@@ -161,11 +169,11 @@
   <button class="menu-item" data-act="doc" data-doc="faq"><span class="m-ico">…</span><span data-i18n="常见问题">常见问题</span></button>
   <button class="menu-item" data-act="doc" data-doc="disclaimer"><span class="m-ico">§</span><span data-i18n="免责声明">免责声明</span></button>
   <button class="menu-item" data-act="doc" data-doc="open"><span class="m-ico">©</span><span data-i18n="开源与许可">开源与许可</span></button>
-  <button class="menu-item" data-act="doc" data-doc="about"><span class="m-ico">i</span><span data-i18n="关于 Emendleaf">关于 Emendleaf</span><small data-i18n="v0.9 预览">v0.9 预览</small></button>
+  <button class="menu-item" data-act="doc" data-doc="about"><span class="m-ico">i</span><span data-i18n="关于 Emendleaf">关于 Emendleaf</span><small data-i18n="v0.11 预览">v0.11 预览</small></button>
   <button class="menu-item" data-act="aiCfg"><span class="m-ico">✦</span><span data-i18n="AI 接口设置">AI 接口设置</span><small data-i18n="可选 · 自备接口">可选 · 自备接口</small></button>
   <div class="drop-sep"></div>
   <button class="menu-item" data-act="expTxt"><span class="m-ico">↓</span><span data-i18n="导出本书 TXT">导出本书 TXT</span><small data-i18n="按当前文字">按当前文字</small></button>
-  <button class="menu-item" data-act="expEpub"><span class="m-ico">↓</span><span data-i18n="导出修订版 EPUB">导出修订版 EPUB</span><small data-i18n="EPUB 书">EPUB 书</small></button>
+  <button class="menu-item" data-act="expEpub"><span class="m-ico">↓</span><span data-i18n="导出 EPUB">导出 EPUB</span><small data-i18n="修订版 · TXT 也能导">修订版 · TXT 也能导</small></button>
   <button class="menu-item" data-act="expMd"><span class="m-ico">↓</span><span data-i18n="导出人物关系 Markdown">导出人物关系 Markdown</span><small data-i18n="人物+关系">人物+关系</small></button>
   <button class="menu-item" data-act="expStory"><span class="m-ico">↓</span><span data-i18n="导出故事脉络 Markdown">导出故事脉络 Markdown</span><small data-i18n="分章脉络">分章脉络</small></button>
   <button class="menu-item" data-act="expNotes"><span class="m-ico">↓</span><span data-i18n="导出划线笔记与伴读 Markdown">导出划线笔记与伴读 Markdown</span><small data-i18n="笔记+伴读">笔记+伴读</small></button>
