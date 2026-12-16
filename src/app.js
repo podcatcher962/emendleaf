@@ -1,5 +1,5 @@
 /*!
- * Emendleaf 0.11.0 — a light reading companion (single-file HTML, bilingual zh / en)
+ * Emendleaf 0.12.0 — a light reading companion (single-file HTML, bilingual zh / en)
  * Copyright (c) 2026 永远的兰兰 (Lanlan Eternal)
  * Released under the MIT License. Keep this copyright notice and the licence
  * notice in all copies or substantial portions of the Software.
@@ -49,7 +49,7 @@ var STATIC_EN = {
   '减小字号':'Smaller text','增大字号':'Larger text','语言':'Language',
   '正文人名高亮，点名字看人物卡':'Highlight names in text; click a name for its card',
   '改动即时生效并记住':'Changes apply at once and are remembered','恢复默认':'Reset defaults',
-  '使用说明':'User guide','常见问题':'FAQ','免责声明':'Disclaimer','开源与许可':'Open source & licence','关于 Emendleaf':'About Emendleaf','v0.11 预览':'v0.11 preview',
+  '使用说明':'User guide','常见问题':'FAQ','免责声明':'Disclaimer','开源与许可':'Open source & licence','关于 Emendleaf':'About Emendleaf','v0.12 预览':'v0.12 preview',
   '导出故事脉络 Markdown':'Export story outline (MD)','分章脉络':'chapter threads',
   '导出本书 TXT':'Export this book as TXT','按当前文字':'current text',
   '导出 EPUB':'Export EPUB','修订版 · TXT 也能导':'revised · TXT too','双语':'Bilingual',
@@ -58,7 +58,11 @@ var STATIC_EN = {
   '导出人物关系 Markdown':'Export character map (MD)','人物+关系':'people + relations',
   '导出划线笔记与伴读 Markdown':'Export highlights &amp; companion (MD)','笔记+伴读':'notes + companion',
   'AI 接口设置':'AI settings','可选 · 自备接口':'optional · bring your own',
-  '下载原始备份':'Download original backup','导入时的文本':'text as imported'
+  '下载原始备份':'Download original backup','导入时的文本':'text as imported',
+  '简繁':'Script','原文':'Original','繁体':'Traditional',
+  '点击区域':'Tap zones','标准':'Standard','窄边':'Edges','不轻点翻页':'No tap-turn',
+  '首行缩进两字':'Indent first line','两端对齐':'Justify text',
+  '跟随系统浅色 / 深色':'Follow system light / dark','音量键翻页（安卓）':'Volume-key turn (Android)'
 };
 function applyLang(){
   LANG = (S.lang === 'en') ? 'en' : 'zh';
@@ -117,7 +121,7 @@ function toast(msg, ms){
 var LS_KEY = 'emendleaf_settings_v1';
 var LAST_KEY = 'emendleaf_last_v1';
 var PROG_KEY = 'emendleaf_progress_v1';
-var DEF = { theme:'paper', font:'serif', size:19, lh:1.85, ps:0.5, width:'720', mode:'paged', anim:'slide', cols:1, autoSpeed:4, highlight:true, coShow:true, graphMode:'force', graphCenter:'', lang:'zh' };
+var DEF = { theme:'paper', font:'serif', size:19, lh:1.85, ps:0.5, width:'720', mode:'paged', anim:'slide', cols:1, autoSpeed:4, highlight:true, coShow:true, graphMode:'force', graphCenter:'', lang:'zh', trad:false, sysTheme:false, volTurn:true, indent:true, justify:true, tapZone:'std', lastLight:'paper', lastDark:'night' };
 var S = loadSettings();
 function loadSettings(){
   try{ var o = JSON.parse(localStorage.getItem(LS_KEY) || '{}'); var out = {}; for (var k in DEF) out[k] = (o[k] !== undefined ? o[k] : DEF[k]); return out; }
@@ -134,8 +138,11 @@ function applySettings(){
   h.style.setProperty('--lh', String(S.lh));
   h.style.setProperty('--ps', String(S.ps) + 'em');
   h.style.setProperty('--pw', S.width + 'px');
+  h.setAttribute('data-trad', S.trad ? '1' : '0');
+  h.setAttribute('data-indent', S.indent === false ? '0' : '1');
+  h.setAttribute('data-justify', S.justify === false ? '0' : '1');
   syncTypeUI();
-  try{ syncHomeUI(); syncAutoUI(); }catch(e){}
+  try{ syncHomeUI(); syncAutoUI(); syncSysThemeUI(); }catch(e){}
 }
 function syncTypeUI(){
   $$('#typePop .seg').forEach(function(seg){
@@ -169,6 +176,10 @@ function syncTypeUI(){
   $$('#themeBtns button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-theme') === S.theme); });
   var sz = $('#szVal'); if (sz) sz.textContent = String(S.size);
   var hl = $('#optHL'); if (hl) hl.checked = !!S.highlight;
+  var oi = $('#optIndent'); if (oi) oi.checked = S.indent !== false;
+  var oj = $('#optJustify'); if (oj) oj.checked = S.justify !== false;
+  var ov = $('#optVolTurn'); if (ov) ov.checked = S.volTurn !== false;
+  try{ syncSysThemeUI(); }catch(e){}
 }
 
 /* ================= touch / tap to turn ================= */
@@ -183,6 +194,9 @@ function readerZone(clientX, clientY){
   var box = $('#reader'); if (!box) return 0;
   var r = box.getBoundingClientRect();
   if (clientY < r.top || clientY > r.bottom || clientX < r.left || clientX > r.right) return 0;
+  var x = (clientX - r.left) / Math.max(1, r.width);
+  if (S.tapZone === 'off') return 0;
+  if (S.tapZone === 'edge'){ if (x < 0.18) return -1; if (x > 0.82) return 1; return 0; }
   return clientX < r.left + r.width / 2 ? -1 : 1;
 }
 function tapTurn(dir){
@@ -441,7 +455,7 @@ function makeZip(entries){
 /* ZIP 当「书箱」：只读目录、只解压书（TXT / MD / EPUB）到内存，不写盘；
    一次解出多本后逐个走正常导入流程（分章、解析与单独导入完全一样）。
    带密码、ZIP64、不支持的压缩方式（非 store / deflate）都单独说明原因。 */
-var ZIP_BOX_IN = /\.(txt|text|md|epub)$/i;
+var ZIP_BOX_IN = /\.(txt|text|md|markdown|epub|pdf|mobi|azw3?|prc|docx|html|htm|xhtml)$/i;
 var ZIP_MAX_ONE = 128 * 1048576;   // 单个文件解压后上限 128 MB
 var ZIP_MAX_N = 200;               // 一次最多解出这么多本，防止超大合集把界面顶死
 function zipEntries(u8){
@@ -513,15 +527,24 @@ function looksLikeText(u8){
   return !nul && ctl <= n * 0.02;
 }
 /* 看文件头认格式（不靠后缀）：有的安卓文件管理器给 WebView 的文件名会丢后缀。
-   PK 开头再分 EPUB（有 META-INF/container.xml）与普通 ZIP；RAR / 7Z / PDF 认出来，导入时说明读不了。 */
+   PK 开头再分 EPUB（有 META-INF/container.xml）、DOCX（有 word/document.xml）与普通 ZIP；
+   MOBI / AZW / AZW3（BOOKMOBI）、PDF 认出来；RAR / 7Z 认出来，导入时说明读不了。 */
 function sniffKind(u8){
   if (!u8 || !u8.length) return '';
   if (u8.length >= 4 && u8[0] === 0x50 && u8[1] === 0x4B){
     var ents;
     try{ ents = zipEntries(u8); }catch(e){ return ''; }
-    for (var i = 0; i < ents.length; i++){ if (/^META-INF\/container\.xml$/i.test(ents[i].name)) return 'epub'; }
+    var hasC = false, hasD = false;
+    for (var i = 0; i < ents.length; i++){
+      var en = ents[i].name || '';
+      if (/^META-INF\/container\.xml$/i.test(en)) hasC = true;
+      else if (/^word\/document\.xml$/i.test(en)) hasD = true;
+    }
+    if (hasC) return 'epub';
+    if (hasD) return 'docx';
     return 'zip';
   }
+  if (u8.length >= 68 && u8[60] === 0x42 && u8[61] === 0x4F && u8[62] === 0x4F && u8[63] === 0x4B && u8[64] === 0x4D && u8[65] === 0x4F && u8[66] === 0x42 && u8[67] === 0x49) return 'mobi';
   if (u8.length >= 7 && u8[0] === 0x52 && u8[1] === 0x61 && u8[2] === 0x72 && u8[3] === 0x21 && u8[4] === 0x1A && u8[5] === 0x07) return 'rar';
   if (u8.length >= 6 && u8[0] === 0x37 && u8[1] === 0x7A && u8[2] === 0xBC && u8[3] === 0xAF && u8[4] === 0x27 && u8[5] === 0x1C) return '7z';
   if (u8.length >= 4 && u8[0] === 0x25 && u8[1] === 0x50 && u8[2] === 0x44 && u8[3] === 0x46) return 'pdf';
@@ -529,19 +552,24 @@ function sniffKind(u8){
   return '';
 }
 function kindOfName(low){
+  if (!low) return '';
   if (low.slice(-5) === '.epub') return 'epub';
   if (low.slice(-4) === '.zip') return 'zip';
   if (low.slice(-4) === '.rar') return 'rar';
   if (low.slice(-3) === '.7z') return '7z';
   if (low.slice(-4) === '.pdf') return 'pdf';
-  if (low.slice(-4) === '.txt' || low.slice(-5) === '.text' || low.slice(-3) === '.md') return 'txt';
+  if (low.slice(-5) === '.docx') return 'docx';
+  if (low.slice(-5) === '.mobi' || low.slice(-4) === '.azw' || low.slice(-5) === '.azw3' || low.slice(-4) === '.prc') return 'mobi';
+  if (low.slice(-5) === '.html' || low.slice(-6) === '.xhtml' || low.slice(-4) === '.htm') return 'html';
+  if (low.slice(-4) === '.txt' || low.slice(-5) === '.text' || low.slice(-3) === '.md' || low.slice(-9) === '.markdown') return 'txt';
   return '';
 }
 function importableKind(nameLow, u8){
   var sk = sniffKind(u8);
-  if (sk === 'epub' || sk === 'zip' || sk === 'rar' || sk === '7z' || sk === 'pdf') return sk;
+  if (sk === 'epub' || sk === 'zip' || sk === 'rar' || sk === '7z' || sk === 'pdf' || sk === 'docx' || sk === 'mobi') return sk;
   var nk = kindOfName(nameLow);
-  if (nk === 'epub' || nk === 'zip' || nk === 'rar' || nk === '7z' || nk === 'pdf') return nk;
+  if (nk === 'html') return 'html';
+  if (nk === 'epub' || nk === 'zip' || nk === 'rar' || nk === '7z' || nk === 'pdf' || nk === 'docx' || nk === 'mobi') return nk;
   if (sk === 'txt') return 'txt';
   if (nk === 'txt' && (!u8 || !u8.length)) return 'txt';
   return '';
@@ -549,18 +577,23 @@ function importableKind(nameLow, u8){
 async function bookFromKind(name, u8, kind){
   if (kind === 'epub'){
     var ep = await parseEpub(u8, name);
-    return makeBook(ep.title, ep.author, 'epub', ep.chapters);
+    var prec = makeBook(ep.title, ep.author, 'epub', ep.chapters);
+    if (ep.cover) prec.cover = ep.cover;
+    return prec;
   }
   if (kind === 'txt'){
     var txt = decodeText(u8);
     var title = name.replace(/\.[^.]+$/, '') || T('未命名', 'Untitled');
     return makeBook(title, '', 'txt', splitChapters(txt, title));
   }
+  if (kind === 'docx') return await parseDocx(u8, name);
+  if (kind === 'html') return await parseHtmlBook(u8, name);
+  if (kind === 'mobi') return parseMobi(u8, name);
+  if (kind === 'pdf') return await parsePdfBook(u8, name);
   if (kind === 'rar') throw new Error(T('RAR 压缩包暂不支持，请先解压，再导入里面的书', 'RAR archives are not supported yet — unpack it first, then import the books inside'));
   if (kind === '7z') throw new Error(T('7Z 压缩包暂不支持，请先解压，再导入里面的书', '7z archives are not supported yet — unpack it first, then import the books inside'));
-  if (kind === 'pdf') throw new Error(T('PDF 暂不支持（这个阅读器只管 TXT、EPUB 和 ZIP 压缩包）', 'PDF is not supported (this reader handles TXT, EPUB and ZIP archives only)'));
   if (kind === 'zip') throw new Error(T('嵌套的 ZIP 压缩包请先解压，再导入里面的书', 'For a ZIP inside a ZIP, unpack it first and import the books inside'));
-  throw new Error(T('暂不支持这种格式（支持 TXT、MD、EPUB 和 ZIP 压缩包）', 'unsupported format (TXT, MD, EPUB and ZIP archives are supported)'));
+  throw new Error(T('暂不支持这种格式（支持 TXT、MD、EPUB、PDF、MOBI、AZW3、DOCX、HTML 和 ZIP 书箱）', 'unsupported format (TXT, MD, EPUB, PDF, MOBI, AZW3, DOCX, HTML and ZIP archives are supported)'));
 }
 
 /* ================= EPUB parse / build ================= */
@@ -638,8 +671,29 @@ async function parseEpub(u8, fname){
     chapters.push({title: heading, text: r.paras.join('\n')});
   });
   if (!chapters.length) throw new Error(T('EPUB 里没有读到可显示的文字（可能是纯图片或特殊格式）', 'No displayable text found in this EPUB (it may be image-only or an unusual format)'));
+  var coverHref = '';
+  try{
+    tags('meta').forEach(function(mt){ if (!coverHref && String(mt.getAttribute('name') || '').toLowerCase() === 'cover'){ var cid = mt.getAttribute('content') || ''; if (manifest[cid] && manifest[cid].href) coverHref = manifest[cid].href; } });
+    if (!coverHref){
+      tags('item').forEach(function(it){
+        if (coverHref) return;
+        if (/\bcover-image\b/i.test(it.getAttribute('properties') || '')) coverHref = it.getAttribute('href') || '';
+      });
+    }
+  }catch(e){}
+  var cover = '';
+  if (coverHref){
+    try{
+      var cpath = resolvePath(coverHref), cb = files.get(cpath);
+      if (cb){
+        var lowc = cpath.toLowerCase(), mime = 'image/jpeg';
+        if (/\.png$/.test(lowc)) mime = 'image/png'; else if (/\.gif$/.test(lowc)) mime = 'image/gif'; else if (/\.webp$/.test(lowc)) mime = 'image/webp'; else if (/\.svg$/.test(lowc)) mime = 'image/svg+xml';
+        cover = await shrinkCover(cb, mime);
+      }
+    }catch(e2){ cover = ''; }
+  }
   var title = metaTitle || fname.replace(/\.epub$/i, '') || T('未命名', 'Untitled');
-  return {title: title, author: metaAuthor, chapters: chapters};
+  return {title: title, author: metaAuthor, chapters: chapters, cover: cover};
 }
 function buildEpub(book){
   function xml(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
@@ -1382,8 +1436,8 @@ function renderWelcome(){
   box.innerHTML = '<div class="welcome">'
     + '<div class="w-mark"><span class="leaf"></span>Emendleaf</div>'
     + '<h1>' + T('一本会帮你看清“谁是谁”的轻量阅读器', 'A light reader that helps you keep track of who’s who') + '</h1>'
-    + '<p>' + T('导入 <b>TXT</b>、<b>EPUB</b> 或 <b>ZIP</b> 压缩包（解开逐本导入），舒适地读。正文里的人名自动标出；<b>点一句话</b>可划四色线、写想法、加书签，或让<b>伴读</b>解释这一句、追问、查词；「伴读」还能按章预读，先告诉你这一章讲什么、有哪些生词与典故；内置离线小词典，另有自定义书架、人物 / 关系 / 脉络、就地改字与查找替换。',
-        'Import a <b>TXT</b>, <b>EPUB</b> or a <b>ZIP</b> archive (unpacked book by book) and read comfortably. Names are marked automatically; <b>tap a sentence</b> to highlight it in four colours, add a note, bookmark it, or ask the <b>companion</b> to explain it, take a follow-up or gloss a word. The companion can also pre-read chapter by chapter (what happens, hard words and allusions), and there is an offline mini dictionary, custom shelves, people / relations / story threads, in-place editing and find &amp; replace.') + '</p>'
+    + '<p>' + T('导入 <b>TXT</b>、<b>EPUB</b>、<b>PDF</b>、<b>MOBI</b>、<b>DOCX</b>、<b>HTML</b> 或 <b>ZIP</b> 书箱（也能一次导入整个文件夹，每个子文件夹建成一个书架），舒适地读。正文里的人名自动标出；<b>点一句话</b>可划四色线、写想法、加书签，或让<b>伴读</b>解释这一句、追问、查词；「伴读」还能按章预读，先告诉你这一章讲什么、有哪些生词与典故；内置离线小词典，另有自定义书架、人物 / 关系 / 脉络、就地改字与查找替换。',
+        'Import <b>TXT</b>, <b>EPUB</b>, <b>PDF</b>, <b>MOBI</b>, <b>DOCX</b>, <b>HTML</b> or a <b>ZIP</b> book box (or a whole folder — each subfolder becomes a shelf) and read comfortably. Names are marked automatically; <b>tap a sentence</b> to highlight it in four colours, add a note, bookmark it, or ask the <b>companion</b> to explain it, take a follow-up or gloss a word. The companion can also pre-read chapter by chapter (what happens, hard words and allusions), and there is an offline mini dictionary, custom shelves, people / relations / story threads, in-place editing and find &amp; replace.') + '</p>'
     + '<div class="w-btns"><button class="btn primary" data-act="import">' + T('导入一本书', 'Import a book') + '</button><button class="btn" data-act="addDemoOpen">' + T('打开示例书《雾川夜航》', 'Open the sample book') + '</button><button class="btn" data-act="shelf">' + T('书架', 'Shelf') + '</button></div>'
     + '<div class="w-toggles">'
     + '<div class="w-tg"><span class="w-tg-lab">' + T('主题', 'Theme') + '</span><div class="seg" data-home="theme"><button data-act="homeTheme" data-val="light">' + T('浅色', 'Light') + '</button><button data-act="homeTheme" data-val="dark">' + T('深色', 'Dark') + '</button></div></div>'
@@ -1391,7 +1445,7 @@ function renderWelcome(){
     + '<div class="w-tg"><span class="w-tg-lab">' + T('语言', 'Language') + '</span><div class="seg" data-home="lang"><button data-act="homeLang" data-val="zh">中文</button><button data-act="homeLang" data-val="en">English</button><button data-act="homeLang" data-val="both">' + T('双语', 'Bilingual') + '</button></div></div>'
     + '</div>'
     + '<p class="w-note">' + T('更多排版（字体、字号、行距、翻页动画、自动阅读速度、8 套配色）在打开书后的「排版」里。', 'More layout options (typeface, size, line height, page-turn animation, auto-read speed, 8 colour schemes) are under “Layout” once a book is open.') + '</p>'
-    + '<p class="w-note">' + T('v0.11 预览 · 平时离线：不注册、不收集、不上传 · 只有点「检查更新」，或你配置接口后点 AI 功能（AI 改稿 / 伴读预读 / 解释 / 问词 / 追问）时才联网，且只发该段、该章或该句', 'v0.11 preview · offline by default: no sign-up, no tracking, nothing uploaded · online only when you press “Check for updates”, or an AI feature (rewrite / companion pre-read / explain / ask a word / follow-up) after you configure an endpoint — and only that paragraph, chapter or sentence is sent') + '</p>'
+    + '<p class="w-note">' + T('v0.12 预览 · 平时离线：不注册、不收集、不上传 · 只有点「检查更新」，或你配置接口后点 AI 功能（AI 改稿 / 伴读预读 / 解释 / 问词 / 追问）时才联网，且只发该段、该章或该句', 'v0.12 preview · offline by default: no sign-up, no tracking, nothing uploaded · online only when you press “Check for updates”, or an AI feature (rewrite / companion pre-read / explain / ask a word / follow-up) after you configure an endpoint — and only that paragraph, chapter or sentence is sent') + '</p>'
     + '<p class="w-note w-sign"><button class="lnk" data-act="doc" data-doc="open">' + T('© 2026 永远的兰兰（Lanlan Eternal）· MIT 开源许可 · 保留署名', '© 2026 Lanlan Eternal · MIT licence · attribution kept') + '</button></p>'
     + '</div>';
   syncHomeUI();
@@ -1404,7 +1458,7 @@ function renderReader(keep){
   var box = $('#reader'), ch = BOOK.chapters[cur.ch];
   var st = box.scrollTop;
   var paras = String(ch.text || '').split('\n');
-  var html = '<h1 class="ch-title">' + escHtml(ch.title) + '</h1>';
+  var html = '<h1 class="ch-title">' + escHtml(disp(ch.title)) + '</h1>';
   if (!ch.text || !ch.text.trim()) html += '<p class="para empty">' + T('（本章暂无文字）', '(No text in this chapter yet)') + '</p>';
   else paras.forEach(function(p, i){ html += '<p class="para" data-p="' + i + '">' + paraHTML(p, i) + '</p>'; });
   if (S.mode === 'paged'){
@@ -1507,8 +1561,8 @@ function prevCh(){ if (BOOK && cur.ch > 0) goChapter(cur.ch - 1); }
 function updateTitle(){
   var el = $('#bookTitle');
   if (!BOOK){ el.textContent = T('未打开书籍', 'No book open'); document.title = T('Emendleaf · 轻量辅助阅读器', 'Emendleaf · a light reading companion'); return; }
-  el.textContent = qt(BOOK.title) + (BOOK.modified ? T(' · 已修改', ' · edited') : '');
-  document.title = (LANG === 'en' ? (BOOK.title + ' · ') : ('《' + BOOK.title + '》 · ')) + 'Emendleaf';
+  el.textContent = qt(disp(BOOK.title)) + (BOOK.modified ? T(' · 已修改', ' · edited') : '');
+  document.title = (LANG === 'en' ? (disp(BOOK.title) + ' · ') : ('《' + disp(BOOK.title) + '》 · ')) + 'Emendleaf';
 }
 function updateBar(){
   var pfill = $('#pfill'), binfo = $('#binfo'), pginfo = $('#pginfo');
@@ -1771,7 +1825,7 @@ function closeSide(){
 function renderTOC(){
   var box = $('#pane-toc'); if (!box || !BOOK) return;
   box.innerHTML = '<p class="pane-note">' + T('共 {1} 章，点标题跳转。', '{1} chapter(s). Click a title to jump.', BOOK.chapters.length) + '</p>' + BOOK.chapters.map(function(ch, i){
-    return '<button class="toc-item' + (i === cur.ch ? ' on' : '') + '" data-act="goCh" data-i="' + i + '"><span class="toc-num">' + (i + 1) + '</span><span>' + escHtml(ch.title) + '</span></button>';
+    return '<button class="toc-item' + (i === cur.ch ? ' on' : '') + '" data-act="goCh" data-i="' + i + '"><span class="toc-num">' + (i + 1) + '</span><span>' + escHtml(disp(ch.title)) + '</span></button>';
   }).join('');
 }
 function refreshTOCActive(){
@@ -2355,12 +2409,18 @@ function openConfirm(title, msg, okLabel, cb){
 var MIT_LIC_TXT = 'MIT License\n\nCopyright (c) 2026 Lanlan Eternal\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the "Software"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.';
 var DOCS = {
   help: { title: ['使用说明', 'User guide'], html: [
-    '<p class="muted">Emendleaf 0.11 · 轻量辅助阅读器 · 单文件 HTML / Windows 桌面版 / 安卓 APK</p>'
+    '<p class="muted">Emendleaf 0.12 · 轻量辅助阅读器 · 单文件 HTML / Windows 桌面版 / 安卓 APK</p>'
     + '<h3>三步上手</h3><ol>'
-    + '<li><b>导入</b>：点顶栏「导入」选 TXT、EPUB 或 ZIP 压缩包（ZIP 会解开逐本导入；也可以把文件直接拖进窗口）；已有的书在「书架」里，可以新建自己的书架分类、改名、清空或删除书架（只动分类，不删书）。</li>'
-    + '<li><b>阅读</b>：默认翻页——<b>点屏幕左侧上一页、右侧下一页</b>（手机也可左右滑动；底栏按钮与 <span class="kbd">←</span> <span class="kbd">→</span>、<span class="kbd">PageUp</span> <span class="kbd">PageDown</span>、空格同样能翻）；<b>点屏幕正中（或滚动模式下直接点句子）</b>会选中这一句，弹出句读卡。「排版」里可改滚动/翻页、翻页动画（滑动 / 淡入淡出 / 无动画）、单双栏、字号、行距、段距、字体、主题、纸张宽度、界面语言（中文 / English / 中英双语）和自动阅读速度；底栏 ☆ 给当前页加书签、▶ 开始 / 暂停自动阅读，「目录」面板顶部列出书签，句读卡里也能给选中的句子加书签。</li>'
+    + '<li><b>导入</b>：点顶栏「导入」选 TXT、EPUB、PDF、MOBI / AZW3、DOCX、HTML 或 ZIP 书箱（ZIP 会解开逐本导入；也可以把文件直接拖进窗口）。点「书架 → 导入文件夹」或把文件夹直接拖进窗口，可以一次导入整个文件夹：每个一级子文件夹自动建成同名书架，子文件夹里的书归到对应书架，根目录的书和 ZIP 里的书进「全部」。已有的书在「书架」里：有封面缩略图，点「书名 / 作者」可改书架显示的书名与作者（不改正文），点「批量管理」可勾选多本批量归架或删除，搜索框同时搜书名、作者与所有书的划线和想法。</li>'
+    + '<li><b>阅读</b>：默认翻页——<b>点屏幕左侧上一页、右侧下一页</b>（手机也可左右滑动；底栏按钮与 <span class="kbd">←</span> <span class="kbd">→</span>、<span class="kbd">PageUp</span> <span class="kbd">PageDown</span>、空格同样能翻；安卓版可用音量键翻页）；<b>点屏幕正中（或滚动模式下直接点句子）</b>会选中这一句，弹出句读卡。「排版」里可改滚动 / 翻页、翻页动画（滑动 / 淡入淡出 / 无动画）、单双栏、字号、行距、段距、字体、主题、纸张宽度、点击区域（标准 / 窄边 / 不轻点翻页）、简繁显示（只改显示，不改原文）、首行缩进两字、两端对齐、跟随系统浅色 / 深色、界面语言（中文 / English / 中英双语）和自动阅读速度；底栏 ☆ 给当前页加书签、▶ 开始 / 暂停自动阅读，「目录」面板顶部列出书签，句读卡里也能给选中的句子加书签。</li>'
     + '<li><b>辅助阅读</b>：正文人名自动标出，点名字弹人物卡；顶栏「人物」可搜索、可忽略不是人名的词，「关系」是关系图（默认只画前 30 位核心人物，可切换「只看有关系的 / 全部人物」），「脉络」按章列出出场人物、关系线索与关键句（离线规则摘录），「伴读」见下。</li>'
     + '</ol>'
+    + '<h3>书架、文件夹与格式</h3><ul>'
+    + '<li><b>封面与书名</b>：书架里每本书显示封面缩略图——EPUB 自带封面会自动读取并缩小保存，其它书用首字加格式的纯色书脊；点「书名 / 作者」只改书架里显示的书名与作者，不改正文。</li>'
+    + '<li><b>批量管理</b>：点「批量管理」勾选多本，可全选 / 清空选择、批量归入一个或多个书架、从当前书架移出、批量删除（只删本机副本，含修改、划线与书签，不动原始文件）。</li>'
+    + '<li><b>跨书搜索</b>：书架搜索框同时搜书名、作者，以及所有书的划线、想法和标签；点结果直接打开那本书并跳到那一句。</li>'
+    + '<li><b>支持的格式</b>：TXT、MD、EPUB、PDF（只读文字层）、MOBI / AZW / AZW3（未加密、非 Huff/CDIC 压缩）、DOCX、HTML 和 ZIP 书箱；RAR / 7Z 请先解压。PDF 不做 OCR，扫描版读不了；纯 KF8 的 AZW3 或 Huff/CDIC 压缩的 MOBI 可先用 Calibre 免费转成 EPUB 再导入；带 DRM 的读不了。</li>'
+    + '</ul>'
     + '<h3>划线 · 想法 · 句读卡</h3><ul>'
     + '<li>点一句话弹出底部<b>句读卡</b>：四色圆形按钮划黄 / 绿 / 蓝 / 粉线；「写想法」记笔记（可加伏笔 / 人物 / 疑问 / 好句 / 背景标签，弹窗里也能改色）；「取消划线」「复制」「☆ 加书签」；有疑问点「✦ 解释这句」「问词」「追问」。</li>'
     + '<li>划线和想法只存在本机，随书保存；在「伴读」面板下半部分或「导出」里可看全部划线笔记（可按颜色筛选、只看有想法、按文字 / 标签搜索，还能直接「改想法」），并导出 Markdown（连同伴读预读、书签一起）。</li>'
@@ -2380,25 +2440,32 @@ var DOCS = {
     + '<li>「更多」里可导出 TXT、EPUB（修订版；TXT 书也能导出为 EPUB）、人物关系 Markdown、故事脉络 Markdown、划线笔记与伴读 Markdown、原始备份。</li>'
     + '</ul>'
     + '<h3>鼠标与快捷键</h3><ul>'
-    + '<li>翻页模式：点阅读区左侧上一页、右侧下一页，正中选句；<span class="kbd">←</span> <span class="kbd">→</span> <span class="kbd">↑</span> <span class="kbd">↓</span> <span class="kbd">PageUp</span> <span class="kbd">PageDown</span> <span class="kbd">空格</span> 翻页；滚动模式：<span class="kbd">←</span> <span class="kbd">→</span> 切换上下章，点句子打开句读卡。</li>'
+    + '<li>翻页模式：点阅读区左侧上一页、右侧下一页，正中选句（点哪儿翻页、哪儿选句可在「排版 → 点击区域」改）；<span class="kbd">←</span> <span class="kbd">→</span> <span class="kbd">↑</span> <span class="kbd">↓</span> <span class="kbd">PageUp</span> <span class="kbd">PageDown</span> <span class="kbd">空格</span> 翻页；滚动模式：<span class="kbd">←</span> <span class="kbd">→</span> 切换上下章，点句子打开句读卡。</li>'
+    + '<li>安卓版：音量减 / 音量加翻页（滚动模式下向下 / 向上滚一屏），可在「排版 → 音量键翻页」关掉；返回键先关闭弹窗、人物卡、句读卡与侧栏。</li>'
     + '<li>Esc：关闭弹窗 / 人物卡 / 句读卡 / 侧栏，取消正在进行的就地编辑。</li>'
     + '</ul>'
     + '<h3>数据与隐私</h3>'
-    + '<p>所有文字、解析、分析、划线与修改都在本机完成。<b>平时不发起任何网络请求</b>：不注册、不登录、不统计、不收集。只在你主动做这些事时才联网：一是在「更多 → 关于 Emendleaf」里点「检查更新」，读取一次版本清单（约 100 KB，不传书、不带设备标识）；二是你自己在「AI 接口设置」里填了接口，并主动点 AI 功能——AI 改稿只发<b>正在改的那一段</b>；伴读预读只发<b>那一段/那一章原文与上一章小结</b>；解释、问词、追问只发<b>那一句与问题</b>。不发全书、不发其它段落、不带设备标识。不配置、不点击就一个请求都没有；点「下载」由系统浏览器打开官方发布页。数据存本机 IndexedDB / localStorage，AI 密钥单独存在本机 localStorage 里、不进导出文件；换浏览器、换设备或清缓存前请先导出需要的书或备份。</p>'
+    + '<p>所有文字、解析、分析、划线与修改都在本机完成。<b>平时不发起任何网络请求</b>：不注册、不登录、不统计、不收集。只在你主动做这些事时才联网：一是在「更多 → 关于 Emendleaf」里点「检查更新」，读取一次版本清单（约 100 KB，不传书、不带设备标识）；二是你自己在「AI 接口设置」里填了接口，并主动点 AI 功能——AI 改稿只发<b>正在改的那一段</b>；伴读预读只发<b>那一段/那一章原文与上一章小结</b>；解释、问词、追问只发<b>那一句与问题</b>。不发全书、不发其它段落、不带设备标识。不配置、不点击就一个请求都没有；点「下载」由系统浏览器打开官方发布页。数据存本机 IndexedDB / localStorage，AI 密钥单独存在本机 localStorage 里、不进导出文件；换浏览器、换设备或清缓存前请先导出需要的书或备份。安卓版里「音量键翻页」开关只通知同一应用的本机壳（回环地址 127.0.0.1，不出设备、不连外网）。</p>'
     + '<p class="sign">© 永远的兰兰（Lanlan Eternal）</p>',
-    '<p class="muted">Emendleaf 0.11 · a light reading companion · single-file HTML / Windows desktop build / Android APK</p>'
+    '<p class="muted">Emendleaf 0.12 · a light reading companion · single-file HTML / Windows desktop build / Android APK</p>'
     + '<h3>Three steps</h3><ol>'
-    + '<li><b>Import</b>: click “Import” on the top bar and choose a TXT, EPUB or ZIP archive (ZIP archives are unpacked book by book; you can also drag a file into the window). Books already here are in “Shelf”, where you can create your own shelves, rename, clear or delete them (labels only — no book is deleted).</li>'
-    + '<li><b>Read</b>: page-turning is the default — <b>tap the left side for the previous page, the right side for the next</b> (swiping left / right works on a phone; the bottom buttons and <span class="kbd">←</span> <span class="kbd">→</span>, <span class="kbd">PageUp</span> <span class="kbd">PageDown</span>, Space work too); <b>tap the middle of the screen</b> (or just tap a sentence in scroll mode) to pick that sentence and open the sentence card. “Layout” holds scroll/paged, page-turn animation (slide / fade / none), columns, font size, line height, paragraph gap, typeface, theme, page width, language (中文 / English / bilingual) and auto-read speed; the ☆ button on the bottom bar bookmarks the current page and ▶ starts / pauses auto-read; the “Contents” panel lists your bookmarks, and the sentence card can bookmark the chosen sentence.</li>'
+    + '<li><b>Import</b>: click “Import” on the top bar and choose a TXT, EPUB, PDF, MOBI / AZW3, DOCX, HTML or ZIP book box (ZIP archives are unpacked book by book; you can also drag a file into the window). Use “Shelf → Import folder” or drag a folder into the window to bring in a whole folder at once: each top-level subfolder becomes a shelf of the same name, books in its subfolders join that shelf, and books at the root or inside ZIP archives stay in “All”. Books already here are in “Shelf”: each has a cover thumbnail, “Title / author” edits only what the shelf shows (never the text), “Select” lets you tick several books to add them to shelves or delete them together, and the search box looks through titles, authors and every book’s highlights and notes.</li>'
+    + '<li><b>Read</b>: page-turning is the default — <b>tap the left side for the previous page, the right side for the next</b> (swiping left / right works on a phone; the bottom buttons and <span class="kbd">←</span> <span class="kbd">→</span>, <span class="kbd">PageUp</span> <span class="kbd">PageDown</span>, Space work too; on Android the volume keys turn pages as well); <b>tap the middle of the screen</b> (or just tap a sentence in scroll mode) to pick that sentence and open the sentence card. “Layout” holds scroll/paged, page-turn animation (slide / fade / none), columns, font size, line height, paragraph gap, typeface, theme, page width, tap zones (standard / edges / no tap-turn), script display (traditional characters shown only, the text is untouched), first-line indent, justified text, follow system light / dark, language (中文 / English / bilingual) and auto-read speed; the ☆ button on the bottom bar bookmarks the current page and ▶ starts / pauses auto-read; the “Contents” panel lists your bookmarks, and the sentence card can bookmark the chosen sentence.</li>'
     + '<li><b>Reading aids</b>: names are marked automatically — click one for its character card. “People” can be searched and non-name words ignored; “Relations” draws the map (top 30 core characters by default; switch to “with relations / all”); “Story” outlines each chapter by offline rules; “Companion” is described below.</li>'
     + '</ol>'
+    + '<h3>Shelf, folders &amp; formats</h3><ul>'
+    + '<li><b>Covers and titles</b>: every book on the shelf shows a cover thumbnail — an EPUB cover image is read and shrunk automatically, other books get a coloured spine with the first character and format; “Title / author” only changes what the shelf shows, never the text.</li>'
+    + '<li><b>Batch actions</b>: press “Select”, tick several books, then select all / clear, add them to one or more shelves, remove them from the current shelf, or delete them together (local copies only, with edits, highlights and bookmarks; original files untouched).</li>'
+    + '<li><b>Cross-book search</b>: the shelf search box looks through titles, authors and every book’s highlights, notes and tags; a hit opens that book and jumps to the sentence.</li>'
+    + '<li><b>Supported formats</b>: TXT, MD, EPUB, PDF (text layer only), MOBI / AZW / AZW3 (unencrypted, not Huff/CDIC), DOCX, HTML and ZIP book boxes; RAR / 7Z archives should be unpacked first. PDF is not OCR-ed, so scanned PDFs cannot be read; KF8-only AZW3 or Huff/CDIC MOBI can be converted to EPUB with Calibre (free) first; DRM-protected files cannot be read.</li>'
+    + '</ul>'
     + '<h3>Highlights · notes · sentence card</h3><ul>'
     + '<li>Tap a sentence and a <b>sentence card</b> rises from the bottom: four colour dots (yellow / green / blue / pink), “Add note” (with quick tags: foreshadow / character / question / quote / context; the dialog also recolours), “Remove”, “Copy”, “Bookmark”, and the companion buttons “✦ Explain this sentence”, “Ask a word”, “Follow-up”.</li>'
     + '<li>Highlights and notes stay on this device with the book; the lower half of the “Companion” panel lists them all (filter by colour, notes only, or search text / tags; “Edit” reopens the note) and exports them as Markdown (together with the pre-read packs and bookmarks).</li>'
     + '<li>After a paragraph is edited, highlights that no longer match the text are removed with a notice.</li>'
     + '</ul>'
     + '<h3>Companion pre-read (optional · bring your own endpoint)</h3><ul>'
-    + '<li>In “More → AI settings” enter an OpenAI-compatible endpoint and key. They stay on this device. <b>No key? The settings walk you through free ones</b>: Zhipu GLM-4-Flash (free for good, good at Chinese) and SiliconFlow\'s free model — sign up and copy a key, no top-up; or use pay-as-you-go DeepSeek / Qwen / Kimi, or a local Ollama / LM Studio.</li>'
+    + '<li>In “More → AI settings” enter an OpenAI-compatible endpoint and key. They stay on this device. <b>No key? The settings walk you through free ones</b>: Zhipu GLM-4-Flash (free for good, good at Chinese) and SiliconFlow’s free model — sign up and copy a key, no top-up; or use pay-as-you-go DeepSeek / Qwen / Kimi, or a local Ollama / LM Studio.</li>'
     + '<li>Open the “Companion” panel: “Pre-read this chapter”, “Next 5 chapters” or “Whole book”. Each call sends only <b>that chapter’s text</b> and the <b>previous chapter’s summary</b> — never the whole book, no device identifiers. A pack has a guide, terms and allusions (dotted in the text; tap for a gloss), margin notes and a summary; a ✦ in the contents marks pre-read chapters.</li>'
     + '<li>While reading, tap a sentence to have the companion <b>explain</b> it (only that sentence and a little context), gloss a <b>word</b> or take a <b>follow-up</b>; explanations are cached on this device.</li>'
     + '<li>Companion output is AI-generated and <b>may be wrong, incomplete or misleading</b> — hints only; trust the text and reliable references. Billing follows the provider you chose. Pre-reading can be paused, and packs cleared per book.</li>'
@@ -2411,15 +2478,17 @@ var DOCS = {
     + '<li>“More” exports the book as TXT, EPUB (revised; TXT books can be exported as EPUB too), a character-map Markdown file, a story-outline Markdown file, highlights + companion Markdown, and the original backup.</li>'
     + '</ul>'
     + '<h3>Mouse &amp; keyboard</h3><ul>'
-    + '<li>Paged mode: click the left side for the previous page, the right side for the next, the middle to pick a sentence; <span class="kbd">←</span> <span class="kbd">→</span> <span class="kbd">↑</span> <span class="kbd">↓</span> <span class="kbd">PageUp</span> <span class="kbd">PageDown</span> <span class="kbd">Space</span> turn pages; scroll mode: <span class="kbd">←</span> <span class="kbd">→</span> go to the previous / next chapter, and clicking a sentence opens the sentence card.</li>'
+    + '<li>Paged mode: click the left side for the previous page, the right side for the next, the middle to pick a sentence (change which part turns pages under “Layout → Tap zones”); <span class="kbd">←</span> <span class="kbd">→</span> <span class="kbd">↑</span> <span class="kbd">↓</span> <span class="kbd">PageUp</span> <span class="kbd">PageDown</span> <span class="kbd">Space</span> turn pages; scroll mode: <span class="kbd">←</span> <span class="kbd">→</span> go to the previous / next chapter, and clicking a sentence opens the sentence card.</li>'
+    + '<li>Android: volume-down / volume-up turn pages (in scroll mode they scroll one screen down / up); switch this off under “Layout → Volume-key turn”. Back closes a dialog, character card, sentence card or the side panel first.</li>'
     + '<li>Esc closes a dialog, character card, sentence card or the side panel, and cancels an in-place edit.</li>'
     + '</ul>'
     + '<h3>Data &amp; privacy</h3>'
-    + '<p>All text, parsing, analysis, highlights and edits are done on this device. <b>No network requests are made by default</b>: no sign-up, no login, no analytics, no collection. Only things you do yourself go online: pressing “Check for updates” in “More → About Emendleaf” fetches the version list once (about 100 KB; no book, no device identifiers); and if you enter your own endpoint in “AI settings” and press an AI feature yourself — AI rewrite sends <b>the paragraph you are editing</b>; a pre-read pack sends <b>that chapter’s text and the previous summary</b>; explain / ask a word / follow-up send <b>that sentence and your question</b>. Never the whole book, never other paragraphs, no device identifiers. Configure nothing, press nothing — no request at all. Download opens the official release page in your system browser. Data lives in the local IndexedDB / localStorage; the AI key is kept separately in local storage and never written to exports — export the books or backups you need before switching browsers or devices, or clearing site data.</p>'
+    + '<p>All text, parsing, analysis, highlights and edits are done on this device. <b>No network requests are made by default</b>: no sign-up, no login, no analytics, no collection. Only things you do yourself go online: pressing “Check for updates” in “More → About Emendleaf” fetches the version list once (about 100 KB; no book, no device identifiers); and if you enter your own endpoint in “AI settings” and press an AI feature yourself — AI rewrite sends <b>the paragraph you are editing</b>; a pre-read pack sends <b>that chapter’s text and the previous summary</b>; explain / ask a word / follow-up send <b>that sentence and your question</b>. Never the whole book, never other paragraphs, no device identifiers. Configure nothing, press nothing — no request at all. Download opens the official release page in your system browser. Data lives in the local IndexedDB / localStorage; the AI key is kept separately in local storage and never written to exports — export the books or backups you need before switching browsers or devices, or clearing site data. On Android the “Volume-key turn” switch only notifies the app’s own local shell (loopback 127.0.0.1 — never leaves the device, no internet).</p>'
     + '<p class="sign">© 永远的兰兰 (Lanlan Eternal)</p>'
   ] },
   faq: { title: ['常见问题', 'FAQ'], html: [
-    '<h3>支持什么格式？</h3><p>TXT（UTF-8 / UTF-16 / GB18030 自动识别）、EPUB（按书脊顺序抽取文字，自动分章）和纯文本的 MD。也可以把 <b>ZIP 压缩包</b>直接当「书箱」导入：包里的 TXT / MD / EPUB 会逐个解开导入，图片、系统缩略图这类非书文件自动略过；带密码、ZIP64 或压缩包套压缩包的要先手动解压。RAR / 7Z / PDF 暂不支持，会明确提示「请先解压再导入」。EPUB 的图片、复杂排版暂不还原；导出 EPUB（修订版）时按当前文字重新生成一本新 EPUB，TXT 书也能导出为 EPUB；都不会碰你的原文件。</p>'
+    '<h3>支持什么格式？</h3><p>TXT（UTF-8 / UTF-16 / GB18030 自动识别）、EPUB（按书脊顺序抽取文字，自动分章）、PDF（只读文字层）、MOBI / AZW / AZW3（未加密、非 Huff/CDIC 压缩的版本）、DOCX、HTML 和纯文本的 MD。也可以把 <b>ZIP 压缩包</b>直接当「书箱」导入：包里的书会逐个解开导入，图片、系统缩略图这类非书文件自动略过；带密码、ZIP64 或压缩包套压缩包的要先手动解压。RAR / 7Z 暂不支持，会提示「请先解压再导入」。PDF 只取文字层，扫描版 / 纯图片型 PDF 不做 OCR，会明确提示读不了；纯 KF8 的 AZW3 或 Huff/CDIC 压缩的 MOBI 需要先用 Calibre 免费转成 EPUB；带 DRM 的读不了。EPUB 的图片、复杂排版暂不还原；导出 EPUB（修订版）时按当前文字重新生成一本新 EPUB，TXT 书也能导出为 EPUB；都不会碰你的原文件。</p>'
+    + '<h3>导入文件夹后书架怎么分？</h3><p>点「书架 → 导入文件夹」（或把文件夹直接拖进窗口），会递归读取该文件夹和所有子文件夹里的书：每个<b>一级子文件夹</b>自动建成一个同名书架（已有同名书架就并入），更深层子文件夹里的书都归到那个一级书架；根目录下的书和 ZIP 书箱里的书留在「全部」。隐藏文件、__MACOSX、node_modules 这类系统目录会自动跳过；不认识的格式会提示跳过了几个。</p>'
     + '<h3>怎么划线、写想法？</h3><p>在正文里<b>点一句话</b>：翻页模式下点屏幕正中间（两侧仍是翻页），滚动模式直接点句子；底部弹出句读卡，点四色圆点划线，点「写想法」记笔记，点「复制」复制这句。手机上点左侧 / 右侧翻页，左右滑动也可翻页。划线可以改色、取消，也能给这句加书签；写想法可加伏笔 / 人物 / 疑问 / 好句 / 背景标签，之后还能回来改想法或删除。在「伴读」面板下半部分看全部笔记，可按颜色筛选、只看有想法或按关键词搜索，点「跳转」回到原文、「改想法」直接编辑。</p>'
     + '<h3>伴读预读是什么？会错吗？</h3><p>伴读用<b>你自己填的</b> OpenAI 兼容接口，在正式读一章前先「预读」这一章：给一段导读、圈出可能不懂的词（官职、地名、称谓、典故）并解释、写几条旁注（背景、伏笔、人物关系）、给一句小结供下一章衔接。它由 AI 生成，<b>可能有错误、遗漏或误读</b>，只是提示，请以原文与可靠资料为准。每章只发当前章原文（过长会截取前一部分）和上一章小结；点「解释这句」只发那一句与前后一点上下文。</p>'
     + '<h3>伴读要花钱吗？</h3><p>软件本身免费且不内置任何密钥；预读和解释走你自己的接口账号，按对方的价目计费。面板里会按「1 字≈1 token」粗估整本剩余章节的输入量，实际以接口账单为准。可以随时「暂停」，也可以只预读当前章或后 5 章；「清空本书伴读」只删伴读包，不动划线和正文。</p>'
@@ -2428,14 +2497,15 @@ var DOCS = {
     + '<h3>关系图为什么只画了 30 个人？</h3><p>大书人物成百上千，全画出来会糊成一团。关系图默认只画前 30 位核心人物（按出现次数与关系数量挑），上方可切到「只看有关系的」或「全部人物」。每个人物卡里仍有完整的出场章节与关系依据。</p>'
     + '<h3>关系准吗？</h3><p>明确关系只抽取「A 是 B 的某某」「A 的某某是 B」这类句子，并附原文原句，点一下就能跳回原文。关系图里的<b>虚线</b>只是同场推测（常出现在同一句），不等于真的有关系。重要人物设定请以原文为准。</p>'
     + '<h3>「脉络」是怎么来的？</h3><p>按章列出出场人物、把本章第一次出现的明确关系作为线索，再从原文里挑出最多 3 句关键句——全部是离线规则摘录，<b>不是完整摘要</b>，会漏掉线索，也不能代替读原文；顶部有前 8 位人物的出场热力条，可以一眼看到全书谁在场，点任意位置跳到那一章；下方每次显示当前章前后 20 章，可前后翻动。</p>'
-    + '<h3>自定义书架怎么用？</h3><p>点顶栏「书架」→「＋ 新建书架」起名；在「全部」里点某本书的「书架」按钮，把它归到一个或多个书架；选中某个书架后可改名、清空、删除书架（只动分类，不删书）、把书移出，也可按书名/作者搜索、按最近阅读/导入时间/书名/大小排序。</p>'
+    + '<h3>自定义书架怎么用？</h3><p>点顶栏「书架」→「＋ 新建书架」起名；在「全部」里点某本书的「书架」按钮，把它归到一个或多个书架；选中某个书架后可改名、清空、删除书架（只动分类，不删书）、把书移出，也可按书名/作者/划线想法搜索、按最近阅读/导入时间/书名/大小排序。点「批量管理」可勾选多本一次归入书架或删除；点「书名 / 作者」可改书架显示的书名与作者（不改正文）；每本书有封面缩略图（EPUB 自带封面会自动读取并缩小保存）。</p>'
     + '<h3>会改坏原书吗？</h3><p>不会直接写回你的文件：修改只发生在本机副本。第一次修改前会自动保留导入时的原始文本（可在「修改」或「更多」里下载原始备份，也可一键还原）。</p>'
     + '<h3>数据存在哪？</h3><p>IndexedDB（书架、正文、修改、模型缓存、划线、书签、伴读包、解释缓存）与 localStorage（设置、进度、自定义书架、AI 接口配置）。清浏览器/应用数据会一起清掉；换设备前请导出需要的书或备份。</p>'
-    + '<h3>有哪些主题和语言？</h3><p>「排版」里有 8 套配色：浅色系素纸、米黄、浅绿、雾蓝、暖粉，深色系夜间、墨黑、暮蓝；界面可在「排版 → 语言」里切换中文 / English / 中英双语（中文为主、英文并列）。首页也能直接切换浅色 / 深色、滚动 / 翻页和语言。自动阅读在底栏 ▶ 或「排版 → 自动阅读」：1–10 档调速，翻页模式按页停、滚动模式平滑滚动，手动翻页或点句子会暂停。</p>'
+    + '<h3>有哪些主题和语言？</h3><p>「排版」里有 8 套配色：浅色系素纸、米黄、浅绿、雾蓝、暖粉，深色系夜间、墨黑、暮蓝，并可选「跟随系统浅色 / 深色」自动在最近用过的浅色和深色之间切换；界面可在「排版 → 语言」里切换中文 / English / 中英双语（中文为主、英文并列）；「简繁」可把正文与标题临时显示为繁体（只改显示，不改原文、划线位置与导出内容）；还有首行缩进两字、两端对齐开关、点击区域（标准 / 窄边 / 不轻点翻页）。首页也能直接切换浅色 / 深色、滚动 / 翻页和语言。自动阅读在底栏 ▶ 或「排版 → 自动阅读」：1–10 档调速，翻页模式按页停、滚动模式平滑滚动，手动翻页或点句子会暂停；安卓版可用音量键翻页。</p>'
     + '<h3>怎么升级到最新版？</h3><p>打开「更多 → 关于 Emendleaf」，点<b>「检查更新 · 升级最新版」</b>：有新版本会直接给出这台设备对应的安装包（安卓 APK / Windows EXE / 单文件 HTML），点下载后由系统浏览器下载，再覆盖安装或替换旧文件即可——书架、设置、划线笔记与进度都会保留。平时不联网，只有点检查更新才读一次版本清单；也可以点「兰兰软件集」看全部工具和最新版本。</p>'
     + '<h3>AI 功能要联网吗？安全吗？</h3><p>AI 改稿、伴读预读、解释、问词、追问都是<b>默认关闭</b>且<b>自备接口</b>：在「更多 → AI 接口设置」填一个 OpenAI 兼容接口和密钥，密钥只存在本机、不写进导出文件；只有你点了相应按钮才会把那一小段（那一段 / 那一章 / 那一句 + 你的问题）发出去，不发全书、不带设备标识。不填不点就一个请求都不发。AI 给的是提示和建议，采纳或参考前由你判断。</p>'
     + '<p class="sign">还有没写到的，请直接反馈；这一版先这样，按你的意见继续改。</p>',
-    '<h3>Which formats are supported?</h3><p>TXT (UTF-8 / UTF-16 / GB18030 detected automatically), EPUB (text extracted in spine order and split into chapters) and plain-text Markdown. A <b>ZIP archive</b> also works as a book box: the TXT / MD / EPUB files inside are unpacked and imported one by one, while images and system thumbnails are skipped; password-protected, ZIP64 or nested archives need to be unpacked by hand first. RAR / 7Z / PDF are not supported yet — they are recognised and you are told to unpack them first. Images and complex layout inside EPUB are not restored yet; “Export EPUB” builds a fresh EPUB (revised) from the current text — TXT books can be exported as EPUB too — and never touches your original file.</p>'
+    '<h3>Which formats are supported?</h3><p>TXT (UTF-8 / UTF-16 / GB18030 detected automatically), EPUB (text extracted in spine order and split into chapters), PDF (text layer only), MOBI / AZW / AZW3 (unencrypted, not Huff/CDIC), DOCX, HTML and plain-text Markdown. A <b>ZIP archive</b> also works as a book box: the books inside are unpacked and imported one by one, while images and system thumbnails are skipped; password-protected, ZIP64 or nested archives need to be unpacked by hand first. RAR / 7Z archives are not supported yet — you are told to unpack them first. PDF is read from its text layer only; scanned or image-only PDFs are not OCR-ed and you are told so; KF8-only AZW3 or Huff/CDIC MOBI should be converted to EPUB with Calibre (free) first; DRM-protected files cannot be read. Images and complex layout inside EPUB are not restored yet; “Export EPUB” builds a fresh EPUB (revised) from the current text — TXT books can be exported as EPUB too — and never touches your original file.</p>'
+    + '<h3>How are books shelved when I import a folder?</h3><p>“Shelf → Import folder” (or drag a folder into the window) walks that folder and all its subfolders: each <b>top-level subfolder</b> becomes a shelf of the same name (an existing shelf with that name is reused), and books in deeper subfolders join that shelf; books at the root and inside ZIP archives stay in “All”. Hidden files and system folders such as __MACOSX or node_modules are skipped; you are told how many unsupported files were skipped.</p>'
     + '<h3>How do I highlight a sentence or add a note?</h3><p><b>Tap a sentence</b> in the text: in paged mode tap the middle of the screen (the sides still turn pages); in scroll mode just tap the sentence. A sentence card rises from the bottom — tap one of the four colour dots to highlight, “Add note” to write, “Copy” to copy. On a phone, tap the left / right side to turn pages or swipe. Highlights can be recoloured or removed, and a sentence can be bookmarked; notes take quick tags (foreshadow / character / question / quote / context) and can be edited later. The lower half of the “Companion” panel lists every highlight and note — filter by colour, notes only, or search by keyword — with “Jump” back to the sentence and “Edit” to change the note.</p>'
     + '<h3>What is a companion pre-read? Can it be wrong?</h3><p>The companion uses the OpenAI-compatible endpoint <b>you</b> entered to pre-read a chapter before you read it: a short guide, hard words (official titles, places, forms of address, allusions) with glosses, margin notes (background, echoes, who is who) and a one-line summary to carry into the next chapter. It is AI-generated and <b>may be wrong, incomplete or misleading</b> — hints only; trust the text and reliable references. Each call sends only that chapter’s text (trimmed if very long) and the previous summary; “Explain this sentence” sends only that sentence with a little context.</p>'
     + '<h3>Does the companion cost money?</h3><p>The app is free and bundles no key; pre-reading and explanations run on your own endpoint account and are billed by that provider. The panel shows a rough input estimate (“1 character ≈ 1 token”) for the chapters left; the provider’s bill is the source of truth. You can pause at any time, pre-read just this chapter or the next five, and “Clear packs” removes only companion packs — highlights and the text stay.</p>'
@@ -2444,10 +2514,10 @@ var DOCS = {
     + '<h3>Why does the map show only 30 people?</h3><p>Big books have hundreds of characters and drawing them all makes a tangle. The map shows the top 30 core characters (by mentions and relations) by default; switch above to “with relations” or “all”. Each character card still has the full chapter strip and relation evidence.</p>'
     + '<h3>How reliable are the relations?</h3><p>Explicit relations are only taken from sentences shaped like “A is B’s …” or “A’s … is B”, and each one comes with its original sentence — click it to jump back to the text. <b>Dashed</b> lines in the map are only co-mention guesses (often in the same sentence) and do not mean a real relation. For anything that matters, trust the text itself.</p>'
     + '<h3>How is the “Story” outline made?</h3><p>Per chapter it lists who appears, the explicit relations first stated there, and up to 3 key lines picked from the text — all excerpted by offline rules. It is <b>not a full summary</b>, will miss things, and is no substitute for the text; click any line to jump back and check it. A heat strip at the top shows where the top 8 characters appear across the book (click to jump to that chapter), and the list below shows 20 chapters before and after the current one.</p>'
-    + '<h3>How do custom shelves work?</h3><p>Press “Shelf” on the top bar → “New shelf” and name it; in “All”, press a book’s “Shelves” button to put it on one or more shelves. With a shelf selected you can rename it, clear it, delete it (labels only — books stay), remove books from it, search by title / author and sort by recently read, recently added, title or size.</p>'
+    + '<h3>How do custom shelves work?</h3><p>Press “Shelf” on the top bar → “New shelf” and name it; in “All”, press a book’s “Shelves” button to put it on one or more shelves. With a shelf selected you can rename it, clear it, delete it (labels only — books stay), remove books from it, search by title / author / highlights and notes, and sort by recently read, recently added, title or size. “Select” ticks several books at once to add them to shelves or delete them; “Title / author” edits what the shelf shows (not the text); every book has a cover thumbnail (an EPUB cover image is read and shrunk automatically).</p>'
     + '<h3>Will it damage my book?</h3><p>No: edits go to the copy on this device, never back to your file. The text as imported is kept automatically before your first change (download it from “Edit” or “More”, or restore it in one click).</p>'
     + '<h3>Where is my data stored?</h3><p>IndexedDB (shelf, text, edits, model cache, highlights, bookmarks, companion packs, explanation cache) and localStorage (settings, progress, custom shelves, AI endpoint settings). Clearing browser or app data removes them too — export what you need before switching devices.</p>'
-    + '<h3>Themes and languages?</h3><p>“Layout” offers 8 colour schemes: light — Paper, Sepia, Green, Mist, Rose; dark — Night, Ink, Dusk. Switch the interface between 中文, English and bilingual (Chinese with English alongside) in “Layout → Language”. The home screen also switches light / dark, scroll / paged and language directly. Auto-read lives on the bottom-bar ▶ button or “Layout → Auto-read”: 10 speeds, timed page turns in paged mode and smooth scrolling in scroll mode; turning a page or tapping a sentence pauses it.</p>'
+    + '<h3>Themes and languages?</h3><p>“Layout” offers 8 colour schemes: light — Paper, Sepia, Green, Mist, Rose; dark — Night, Ink, Dusk — plus “Follow system light / dark”, which switches between the light and dark theme you used last. Switch the interface between 中文, English and bilingual (Chinese with English alongside) in “Layout → Language”; “Script” can show the text and titles in traditional characters temporarily (display only — the text, highlight positions and exports stay untouched). There are also first-line indent, justified text and tap zones (standard / edges / no tap-turn). The home screen also switches light / dark, scroll / paged and language directly. Auto-read lives on the bottom-bar ▶ button or “Layout → Auto-read”: 10 speeds, timed page turns in paged mode and smooth scrolling in scroll mode; turning a page or tapping a sentence pauses it. On Android the volume keys can turn pages.</p>'
     + '<h3>How do I upgrade to the latest version?</h3><p>Open “More → About Emendleaf” and press <b>“Check for updates”</b>. When a newer version exists it offers the package for this device (Android APK / Windows EXE / single-file HTML); pressing download opens your system browser, then install over the old copy or replace the old file — your shelf, settings, highlights, notes and progress stay. The app is offline by default: only a manual check fetches the version list once. “Lanlan’s software collection” opens the full catalogue with the latest versions.</p>'
     + '<h3>Do the AI features need the internet? Are they safe?</h3><p>AI rewrite, companion pre-read, explain, ask a word and follow-up are all <b>off by default</b> and <b>bring-your-own-key</b>: enter an OpenAI-compatible endpoint and key in “More → AI settings”; the key stays on this device and is never written into exports. Only when you press the button is that small piece (the paragraph / the chapter / the sentence plus your question) sent out — never the whole book, no device identifiers. Configure nothing, press nothing — no request at all. AI output is a hint; you decide how to use it.</p>'
     + '<p class="sign">Anything not covered here? Just ask — this is a preview and keeps changing with your feedback.</p>'
@@ -2455,12 +2525,14 @@ var DOCS = {
   disclaimer: { title: ['免责声明', 'Disclaimer'], html: [
     '<p>本软件为本地电子书阅读与辅助整理工具（预览版本），不是任何阅读平台或作品的官方产品，与任何第三方品牌无关联；不从任何阅读平台抓取数据。</p>'
     + '<p>人物识别、关系抽取与同场推测均由离线规则自动生成，<b>可能存在错误、遗漏或误读</b>；伴读预读、解释、问词、追问与 AI 改稿由你自行配置的第三方 AI 接口生成，<b>同样可能有错误、遗漏或误读</b>。这些内容仅作为阅读时的辅助线索，不构成对原作的权威解读；修改、导出前请自行核对并保留原始文件。</p>'
+    + '<p>PDF / MOBI / AZW3 / DOCX / HTML 等格式的解析为尽力而为：扫描版 PDF 不做 OCR，加密或特殊压缩的文件可能读不出；解析结果可能缺字、漏段或断行不准，请以原始文件为准。简繁转换只用于显示，按单字映射，可能存在一词多字选错的情况。</p>'
     + '<p>软件不下载、不分发版权内容；导入的书籍内容由使用者自行提供，请支持正版、遵守当地法律法规。AI 功能的费用、可用性与数据处理规则由你选择的接口提供方决定，与本软件作者无关。</p>'
     + '<p>软件按「现状」提供（MIT 许可），作者不对使用后果承担责任。使用即表示理解以上说明。</p>'
     + '<p>本软件以 MIT 许可开源，版权与署名：© 2026 永远的兰兰（Lanlan Eternal）。再分发或改编时请保留版权声明、许可声明与作者署名。</p>'
     + '<p class="sign">© 永远的兰兰（Lanlan Eternal）</p>',
     '<p>This software is a local e-book reader and study aid (preview build). It is not an official product of any reading platform or work, is not affiliated with any third-party brand, and does not scrape data from any reading platform.</p>'
     + '<p>Character recognition, relation extraction and co-mention guesses are produced automatically by offline rules and <b>may be wrong, incomplete or misleading</b>; companion pre-reads, explanations, word glosses, follow-ups and AI rewrite are generated by the third-party AI endpoint you configure yourself and <b>may likewise be wrong, incomplete or misleading</b>. All of it is a reading hint only and not an authoritative reading of the work; check and keep your original files before editing or exporting.</p>'
+    + '<p>Parsing of PDF / MOBI / AZW3 / DOCX / HTML and other formats is best-effort: scanned PDFs are not OCR-ed, and encrypted or unusually compressed files may not be readable; extracted text may miss characters, paragraphs or line breaks, so trust the original file. The traditional-character display is a per-character mapping for reading only and may pick a wrong variant for some words.</p>'
     + '<p>The software does not download or distribute copyrighted content; the books you import are supplied by you. Please support lawful, licensed copies and follow the laws of your jurisdiction. Cost, availability and data handling of the AI features are governed by the provider you chose and are not the software author’s responsibility.</p>'
     + '<p>The software is provided “as is” (MIT licence) without warranty of any kind; the author accepts no liability for consequences of use. Using it means you understand the above.</p>'
     + '<p>Released under the MIT License, © 2026 永远的兰兰 (Lanlan Eternal). When redistributing or adapting it, keep the copyright notice, the licence notice and the author credit.</p>'
@@ -2479,7 +2551,8 @@ var DOCS = {
     + '<li><code>.NET Framework</code> / Windows Forms 与 <code>Microsoft Edge WebView2</code> —— Windows 桌面版用 Windows 自带的系统组件渲染界面；WebView2 随系统提供，本项目不修改、不随包再分发。</li>'
     + '<li><code>pythonnet</code>（MIT）—— 仅 Windows 桌面壳用于调用 WebView2 的互操作 DLL。</li>'
     + '<li><code>PyInstaller</code>（GPL-2.0 附 bootloader 例外条款）—— 只用于把打包脚本打成单文件 exe，不影响本项目的 MIT 授权。</li>'
-    + '<li>页面、样式、人物与关系分析规则、ZIP / EPUB 解析、故事脉络摘录、自定义书架、划线批注、内置离线小词典（约 170 条，原创编写）、伴读提示词与打包自检脚本均为原创实现，同样以 MIT 授权。</li>'
+    + '<li>简繁字对照表参考 OpenCC 的 STCharacters 字表整理（Apache-2.0），只取「简→繁」单字首选对应，内嵌为纯数据。</li>'
+    + '<li>页面、样式、人物与关系分析规则、ZIP / EPUB / PDF / MOBI / DOCX 解析、故事脉络摘录、自定义书架、划线批注、内置离线小词典（约 170 条，原创编写）、伴读提示词与打包自检脚本均为原创实现，同样以 MIT 授权。</li>'
     + '<li>AI 功能不内置任何模型、不捆绑任何密钥：由使用者自备 OpenAI 兼容接口，按该接口的条款使用。</li>'
     + '</ul>'
     + '<p class="sign">© 2026 永远的兰兰（Lanlan Eternal）</p>',
@@ -2495,24 +2568,25 @@ var DOCS = {
     + '<li><code>.NET Framework</code> / Windows Forms and <code>Microsoft Edge WebView2</code> — the Windows desktop build renders the page with components that come with Windows; WebView2 is not modified or redistributed here.</li>'
     + '<li><code>pythonnet</code> (MIT) — only the Windows host uses it to call the WebView2 interop DLLs.</li>'
     + '<li><code>PyInstaller</code> (GPL-2.0 with bootloader exception) — build tool only; it does not affect the MIT licence of this project.</li>'
-    + '<li>The page, styles, character and relation rules, ZIP / EPUB parsing, story-outline extraction, custom shelves, highlights and notes, the built-in offline mini dictionary (about 170 original entries), companion prompts, build and self-check scripts are original work, also MIT-licensed.</li>'
+    + '<li>The simplified/traditional character table is derived from OpenCC’s STCharacters list (Apache-2.0), taking only the first traditional counterpart per character, embedded as plain data.</li>'
+    + '<li>The page, styles, character and relation rules, ZIP / EPUB / PDF / MOBI / DOCX parsing, story-outline extraction, custom shelves, highlights and notes, the built-in offline mini dictionary (about 170 original entries), companion prompts, build and self-check scripts are original work, also MIT-licensed.</li>'
     + '<li>AI features bundle no model and no key: you bring your own OpenAI-compatible endpoint and use it under that provider’s terms.</li>'
     + '</ul>'
     + '<p class="sign">© 2026 永远的兰兰 (Lanlan Eternal)</p>'
   ] },
   about: { title: ['关于 Emendleaf', 'About Emendleaf'], html: [
-    '<p><b>Emendleaf</b>（emend 校订 + leaf 书页）是一个轻量辅助阅读器：排版够舒服，人物卡、关系图与脉络帮你随时看清“谁是谁”；点一句话就能划线、写想法，或让伴读解释、追问、查词；伴读还能按章预读，先告诉你这一章讲什么、有哪些生词典故；也能就地把错字改掉。</p>'
-    + '<h3>版本</h3><p>v0.11.0 预览 · 单文件 HTML（约 440 KB）· Windows 桌面版 / 安卓 APK · 平时离线 · 中文 / English / 中英双语</p>'
+    '<p><b>Emendleaf</b>（emend 校订 + leaf 书页）是一个轻量辅助阅读器：排版够舒服，书架能一次导入整个文件夹、有封面、能改书名、能批量管理、能跨书搜划线和想法；点一句话就能划线、写想法，或让伴读解释、追问、查词；伴读还能按章预读，先告诉你这一章讲什么、有哪些生词典故；人物卡、关系图与脉络帮你随时看清“谁是谁”；也能就地把错字改掉。</p>'
+    + '<h3>版本</h3><p>v0.12.0 预览 · 单文件 HTML（约 520 KB）· Windows 桌面版 / 安卓 APK · 平时离线 · 中文 / English / 中英双语</p>'
     + '<h3>体积目标</h3><p>单文件 HTML、Windows 桌面版、Android APK 都要比同类商业阅读器小：不内置浏览器内核，不打包本地模型，不捆绑任何密钥；只做阅读与辅助整理。</p>'
-    + '<h3>这一版新增</h3><p>书签（底栏 ☆ 给当前页加书签、句读卡给句子加书签、「目录」面板列出并跳转）；任意书都能导出 EPUB（TXT 书同样可以）；翻页动画（滑动 / 淡入淡出 / 无动画）；自动阅读（1–10 档调速，翻页按页停、滚动平滑滚动）；写想法支持快捷标签、弹窗改色、直接删除，笔记列表支持搜索 / 按颜色筛选 / 只看有想法 / 直接改想法；界面新增「中英双语」；首页新增浅色 / 深色、滚动 / 翻页、语言快捷开关。此前版本已有：自定义书架、长书优化、人物与关系、脉络热力条、四色划线、离线小词典、免费 key 引导与自备接口的伴读预读。</p>'
+    + '<h3>这一版新增</h3><p>导入文件夹（递归子文件夹，每个一级子文件夹自动建成同名书架；也可以把文件夹拖进窗口）与新格式 PDF、MOBI / AZW3、DOCX、HTML（ZIP 书箱也认得这些格式）；书架增强：封面缩略图、改书名 / 作者（只改显示）、批量归架与批量删除、跨书搜索书名 / 作者 / 划线与想法；阅读体验：简繁转换（只显示不改原文）、跟随系统浅色 / 深色、首行缩进两字与两端对齐开关、点击区域（标准 / 窄边 / 不轻点翻页）、安卓音量键翻页。此前版本已有：书签、任意书导出 EPUB、翻页动画、自动阅读、划线备注标签与搜索、中英双语、首页快捷开关、免费 key 引导、自定义书架、人物与关系、脉络热力条、离线小词典。</p>'
     + '<h3>隐私口径</h3><p><b>平时不发起任何网络请求</b>：不注册、不登录、不统计、不收集、不传内容。只在你主动做这些事时才联网：点「检查更新」时读取一次版本清单（约 100 KB，只说「我要最新版号」，不传书、不带设备标识）；以及你自己在「AI 接口设置」里填了接口、又主动点了 AI 功能时——AI 改稿只发正在改的那一段；伴读预读只发那一章原文与上一章小结；解释、问词、追问只发那一句与问题。不发全书、不带设备标识。不配置、不点击就一个请求都没有；点下载由系统浏览器打开官方发布页。所有解析、人物分析、划线与修改都在本机完成。人物与关系来自离线规则，伴读与解释来自你自备的接口，可能有错误、遗漏或误读。</p>'
     + '<h3>许可与署名</h3><p><b>MIT License</b> · © 2026 永远的兰兰（Lanlan Eternal）· 永久免费</p>'
     + '<p class="muted">MIT 许可允许任何人免费使用、复制、修改、合并、发布、分发、再授权及销售本软件，<b>唯一的强制义务是保留版权声明与许可声明</b>：「© 2026 永远的兰兰（Lanlan Eternal）」署名与界面里的作者署名请勿移除或替换；软件按「现状」提供，不附带任何担保。完整 MIT 全文见「开源与许可」。</p>'
     + '<p class="sign">名字取“会校订的书页”。这一版先这样，功能和措辞都会继续改。</p>',
-    '<p><b>Emendleaf</b> (emend + leaf) is a light reading companion: comfortable typesetting, character cards, a relations map and chapter threads that keep “who’s who” at hand; tap a sentence to highlight it, add a note, or have the companion explain it, take a follow-up or gloss a word; the companion can also pre-read chapter by chapter (what happens, hard words and allusions); and you can fix typos right where you read.</p>'
-    + '<h3>Version</h3><p>v0.11.0 preview · single-file HTML (about 440 KB) · Windows desktop build / Android APK · offline by default · 中文 / English / bilingual</p>'
+    '<p><b>Emendleaf</b> (emend + leaf) is a light reading companion: comfortable typesetting; a shelf that can import a whole folder at once, shows cover thumbnails, lets you edit titles, manage books in batches and search highlights and notes across books; tap a sentence to highlight it, add a note, or have the companion explain it, take a follow-up or gloss a word; the companion can also pre-read chapter by chapter (what happens, hard words and allusions); character cards, a relations map and chapter threads keep “who’s who” at hand; and you can fix typos right where you read.</p>'
+    + '<h3>Version</h3><p>v0.12.0 preview · single-file HTML (about 520 KB) · Windows desktop build / Android APK · offline by default · 中文 / English / bilingual</p>'
     + '<h3>Size goal</h3><p>The single-file HTML, the Windows desktop build and the Android APK all aim to stay smaller than comparable commercial readers: no bundled browser engine, no local model, no bundled key — just reading and study aids.</p>'
-    + '<h3>New in this version</h3><p>Bookmarks (☆ on the bottom bar for the current page, a button in the sentence card for a sentence, listed and jumpable in “Contents”); any book can be exported as EPUB (TXT books too); page-turn animation (slide / fade / none); auto-read with 10 speeds (timed page turns in paged mode, smooth scrolling in scroll mode); notes gain quick tags, recolouring and deletion in the dialog, and the notes list gains search, colour filter, notes-only and edit-in-place; a new bilingual interface mode; and quick light / dark, scroll / paged and language switches on the home screen. Earlier versions brought custom shelves, large-book work, people &amp; relations, the story heat strip, four-colour highlights, the offline mini dictionary, free-key guidance and the bring-your-own-endpoint <b>companion pre-read</b>.</p>'
+    + '<h3>New in this version</h3><p>Folder import (recursive; each top-level subfolder becomes a shelf of the same name, and folders can be dragged into the window) and new formats PDF, MOBI / AZW3, DOCX and HTML (ZIP book boxes understand them too); shelf upgrades: cover thumbnails, title / author editing (display only), batch add-to-shelf and batch delete, cross-book search over titles, authors, highlights and notes; reading extras: simplified/traditional display (show only, text untouched), follow system light / dark, first-line indent and justified-text switches, tap zones (standard / edges / no tap-turn) and volume-key page turns on Android. Earlier versions brought bookmarks, EPUB export for any book, page-turn animation, auto-read, note tags and search, a bilingual interface, home-screen switches, free-key guidance, custom shelves, people &amp; relations, the story heat strip and the offline mini dictionary.</p>'
     + '<h3>Privacy</h3><p><b>No network requests are made by default</b>: no sign-up, no login, no analytics, no collection, nothing uploaded. Only things you do yourself go online: pressing “Check for updates” fetches the version list once (about 100 KB; it just asks for the latest version number — no book, no device identifier); and if you enter your own endpoint in “AI settings” and press an AI feature yourself — AI rewrite sends the paragraph you are editing; a pre-read pack sends that chapter and the previous summary; explain / ask a word / follow-up send that sentence and your question. Never the whole book, no device identifiers. Configure nothing, press nothing — no request at all. Download opens the official release page in your system browser. Parsing, character analysis, highlights and edits all happen on this device. Characters and relations come from offline rules; companion and explanations come from your own endpoint and may be wrong, incomplete or misleading.</p>'
     + '<h3>Licence &amp; attribution</h3><p><b>MIT License</b> · © 2026 永远的兰兰 (Lanlan Eternal) · free of charge</p>'
     + '<p class="muted">The MIT licence lets anyone use, copy, modify, merge, publish, distribute, sublicense and sell the software free of charge; <b>the only mandatory condition is keeping the copyright and licence notices</b>: do not remove or replace the credit “© 2026 永远的兰兰 (Lanlan Eternal)” or the author credit shown in the interface. The software is provided “as is”, without warranty of any kind. Full MIT text: see “Open source &amp; licence”.</p>'
@@ -2580,13 +2654,13 @@ async function importFiles(fileList){
       if (kind === 'zip'){
         var zb = await zipBooks(u8, name.replace(/\.[^.]+$/, ''));
         errs = errs.concat(zb.errs);
-        if (!zb.books.length){ errs.push(name + T('：这个压缩包里没有能读的书（TXT / MD / EPUB）', ': no readable books inside (TXT / MD / EPUB)')); continue; }
+        if (!zb.books.length){ errs.push(name + T('：这个压缩包里没有能读的书（TXT / MD / EPUB / PDF / MOBI / DOCX / HTML）', ': no readable books inside (TXT / MD / EPUB / PDF / MOBI / DOCX / HTML)')); continue; }
         zipN++;
         for (var j = 0; j < zb.books.length; j++){
           var bn = zb.books[j].name, bd = zb.books[j].data;
           try{
             var k2 = importableKind(bn.toLowerCase(), bd);
-            if (k2 !== 'txt' && k2 !== 'epub') throw new Error(T('包里的这本不是能读的书（TXT / MD / EPUB）', 'not a readable book inside (TXT / MD / EPUB)'));
+            if (k2 !== 'txt' && k2 !== 'epub' && k2 !== 'pdf' && k2 !== 'mobi' && k2 !== 'docx' && k2 !== 'html') throw new Error(T('包里的这本不是能读的书（TXT / MD / EPUB / PDF / MOBI / DOCX / HTML）', 'not a readable book inside (TXT / MD / EPUB / PDF / MOBI / DOCX / HTML)'));
             var rec2 = await bookFromKind(bn, bd, k2);
             await dbPut(rec2); done++; lastRec = rec2;
           }catch(e2){ errs.push(name + ' › ' + bn + T('：', ': ') + ((e2 && e2.message) ? e2.message : T('导入失败', 'import failed'))); }
@@ -2663,12 +2737,17 @@ function mergeCharacters(sourceId, targetId){
   toast(T('已把「{1}」并入「{2}」', 'Merged “{1}” into “{2}”.', sourceId, targetId));
 }
 function setTheme(theme){
-  if (!theme) return; S.theme = theme; applySettings(); saveSettings();
+  if (!theme) return;
+  S.theme = theme;
+  if (themeFam(theme) === 'dark') S.lastDark = theme; else S.lastLight = theme;
+  applySettings(); saveSettings();
 }
 function setType(key, val){
   var oldMode = S.mode, oldPage = cur.page, oldPages = cur.pages, oldFrac = cur.frac || 0;
   if (key === 'anim') S.anim = (val === 'fade' || val === 'none') ? val : 'slide';
   else if (key === 'mode' || key === 'font' || key === 'width' || key === 'cols' || key === 'lh' || key === 'ps') S[key] = (key === 'cols' ? parseInt(val, 10) : (key === 'ps' ? parseFloat(val) : val));
+  else if (key === 'trad') S.trad = (val === true || val === 'true' || val === 'on' || val === '1');
+  else if (key === 'tapZone') S.tapZone = (val === 'edge' || val === 'off') ? val : 'std';
   else if (key === 'lang'){ S.lang = (val === 'en' ? 'en' : (val === 'both' ? 'both' : 'zh')); applySettings(); saveSettings(); applyLang(); return; }
   applySettings(); saveSettings();
   if (BOOK){
@@ -2687,6 +2766,7 @@ function setType(key, val){
       }
     }
     if (AUTO.on){ autoStop(true); autoStart(true); }
+    if (key === 'trad'){ updateTitle(); if (SIDE_OPEN) renderPane(SIDE_TAB); }
   }
 }
 function changeSize(delta){
@@ -2706,6 +2786,18 @@ function handleAct(act, el){
     case 'shelf': openShelf(); break;
     case 'import': closeDrops(); $('#file').click(); break;
     case 'importFromShelf': $('#file').click(); break;
+    case 'importDir': closeDrops(); var dIn0 = $('#dirFile'); if (dIn0) dIn0.click(); break;
+    case 'shEdit': shEditInfoModal(el.getAttribute('data-id')); break;
+    case 'shInfoSave': shInfoSave(el.getAttribute('data-id')); break;
+    case 'shBatchToggle': SH.batch = !SH.batch; SH.sel = {}; openShelf(); break;
+    case 'shSelAll': $$('#shList .sh-sel-cb').forEach(function(c){ c.checked = true; SH.sel[c.getAttribute('data-id')] = true; }); shBatchToggleBar(); break;
+    case 'shSelNone': SH.sel = {}; $$('#shList .sh-sel-cb').forEach(function(c){ c.checked = false; }); shBatchToggleBar(); break;
+    case 'shBatchAssign': shBatchAssignModal(); break;
+    case 'shBatchRemove': shBatchRemoveCur(); break;
+    case 'shBatchDel': shBatchDelete(); break;
+    case 'shBatchCancel': closeModal(); break;
+    case 'bsSave': shBatchAssignSave(); break;
+    case 'shHitGo': shHitGo(el); break;
     case 'toggleType': toggleDrop('#typePop'); break;
     case 'toggleMenu': toggleDrop('#menuPop'); break;
     case 'side': openSide(el.getAttribute('data-tab')); break;
@@ -2799,7 +2891,7 @@ function handleAct(act, el){
       var keep = {coShow: S.coShow, graphMode: S.graphMode, graphCenter: S.graphCenter, lang: S.lang, autoSpeed: S.autoSpeed};
       S = {}; for (var k in DEF) S[k] = DEF[k];
       S.coShow = keep.coShow; S.graphMode = keep.graphMode; S.graphCenter = keep.graphCenter; S.lang = keep.lang; S.autoSpeed = keep.autoSpeed;
-      applySettings(); saveSettings(); renderReader(true); applyLang(); toast(T('排版已恢复默认', 'Layout reset to defaults.'));
+      applySettings(); saveSettings(); try{ syncSysThemeUI(); volSyncNative(); }catch(e){} renderReader(true); applyLang(); toast(T('排版已恢复默认', 'Layout reset to defaults.'));
       break;
     }
     case 'savePara': savePara(); break;
@@ -2825,7 +2917,7 @@ function handleAct(act, el){
       SH.cur = ns.id; openShelf();
       toast(T('已新建书架「{1}」，点书的「书架」按钮把书归进来', 'Shelf “{1}” created — use a book’s “Shelves” button to put it here.', ns.name), 2600);
     }); break;
-    case 'shPick': SH.cur = el.getAttribute('data-id') || 'all'; SH.q = ''; var sq0 = $('#shQ'); if (sq0) sq0.value = ''; shRefresh(); break;
+    case 'shPick': SH.cur = el.getAttribute('data-id') || 'all'; SH.q = ''; SH.hits = []; SH.hq = ''; SH.qseq++; SH.sel = {}; var sq0 = $('#shQ'); if (sq0) sq0.value = ''; shRefresh(); break;
     case 'shRename': if (SH.cur === 'all') break; {
       var sr0 = shById(SH.cur); if (!sr0) break;
       openPrompt(T('书架改名', 'Rename shelf'), T('新的名称（最多 24 字）', 'New name (up to 24 characters)'), sr0.name, '', function(v){
@@ -3027,11 +3119,25 @@ function bindGlobal(){
     else if (t.id === 'gCenter'){ S.graphCenter = t.value; saveSettings(); GINFO = null; renderGraph(); setGraphHint(); }
     else if (t.id === 'gLimit'){ GLIMIT = (t.value === 'top' ? null : t.value); GINFO = null; renderGraph(); setGraphHint(); }
     else if (t.id === 'shSort'){ SH.sort = t.value; var sl1 = $('#shList'); if (sl1) sl1.innerHTML = shListHTML(); }
+    else if (t.id === 'optIndent'){ S.indent = !!t.checked; applySettings(); saveSettings(); if (BOOK) renderReader(true); }
+    else if (t.id === 'optJustify'){ S.justify = !!t.checked; applySettings(); saveSettings(); if (BOOK) renderReader(true); }
+    else if (t.id === 'optSysTheme'){ S.sysTheme = !!t.checked; if (S.sysTheme){ if (themeFam(S.theme) === 'dark') S.lastDark = S.theme; else S.lastLight = S.theme; applySysTheme(true); } applySettings(); saveSettings(); }
+    else if (t.id === 'optVolTurn'){ S.volTurn = !!t.checked; saveSettings(); volSyncNative(); }
     else if (t.id === 'file'){
       // 先拷成数组再清空 value：FileList 是实时的，value='' 会立刻把它清空（0.4.0 导入没反应的原因）
       var files = Array.prototype.slice.call(t.files || []);
       t.value = '';
       if (files.length) importFiles(files);
+    }
+    else if (t.id === 'dirFile'){
+      var dfiles = Array.prototype.slice.call(t.files || []);
+      t.value = '';
+      if (dfiles.length) importFolderList(dfiles, '');
+    }
+    else if (t.classList && t.classList.contains('sh-sel-cb')){
+      var sbid = t.getAttribute('data-id');
+      if (t.checked) SH.sel[sbid] = true; else delete SH.sel[sbid];
+      shBatchToggleBar();
     }
   });
 
@@ -3039,7 +3145,7 @@ function bindGlobal(){
   document.addEventListener('input', function(e){
     var t = e.target; if (!t) return;
     if (t.id === 'pplQ'){ PEOPLE_Q = t.value; renderPeopleList(); }
-    else if (t.id === 'shQ'){ SH.q = t.value; var sl0 = $('#shList'); if (sl0) sl0.innerHTML = shListHTML(); }
+    else if (t.id === 'shQ'){ SH.q = t.value; var sl0 = $('#shList'); if (sl0) sl0.innerHTML = shListHTML(); clearTimeout(shQTimer); shQTimer = setTimeout(function(){ shSearchMarks(); }, 180); }
     else if (t.id === 'ntQ'){ NTQ.q = t.value; ntRefreshBody(); }
   });
 
@@ -3154,6 +3260,7 @@ function bindGlobal(){
       if (e.key === 'Enter' && t.id === 'findInput'){ e.preventDefault(); runFind(); }
       if (e.key === 'Enter' && t.id === 'prIn'){ e.preventDefault(); var pb0 = document.querySelector('#modalMask [data-act="promptOK"]'); if (pb0) handleAct('promptOK', pb0); return; }
       if (e.key === 'Enter' && t.id === 'asNew'){ e.preventDefault(); var ab0 = document.querySelector('#modalMask [data-act="asSave"]'); if (ab0) handleAct('asSave', ab0); return; }
+      if (e.key === 'Enter' && t.id === 'bsNew'){ e.preventDefault(); var bs0 = document.querySelector('#modalMask [data-act="bsSave"]'); if (bs0) handleAct('bsSave', bs0); return; }
       if (e.key === 'Enter' && !e.shiftKey && t.id === 'askIn'){ e.preventDefault(); var sb0 = document.querySelector('#modalMask [data-act="askSend"]'); if (sb0 && !sb0.disabled) handleAct('askSend', sb0); return; }
       if (e.key === 'Escape'){ if (t.id === 'findInput'){ t.blur(); } }
       return;
@@ -3185,7 +3292,8 @@ function bindGlobal(){
   window.addEventListener('dragover', function(e){ e.preventDefault(); });
   window.addEventListener('drop', function(e){
     e.preventDefault();
-    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) importFiles(e.dataTransfer.files);
+    if (!e.dataTransfer) return;
+    importDropData(e.dataTransfer);
   });
 
   window.addEventListener('resize', function(){
@@ -3194,6 +3302,13 @@ function bindGlobal(){
       window.__rz = setTimeout(function(){ pgReset(true); }, 120);
     }
   });
+  try{
+    if (window.matchMedia){
+      var mqSys = window.matchMedia('(prefers-color-scheme: dark)');
+      var onSysChg = function(){ try{ if (S.sysTheme) applySysTheme(true); }catch(e){} };
+      if (mqSys.addEventListener) mqSys.addEventListener('change', onSysChg); else if (mqSys.addListener) mqSys.addListener(onSysChg);
+    }
+  }catch(e){}
   window.addEventListener('beforeunload', saveProgressNow);
 }
 
@@ -3214,6 +3329,7 @@ window.__elBack = function(){
 async function boot(){
   applySettings();
   applyLang();
+  try{ applySysTheme(false); syncSysThemeUI(); volSyncNative(); }catch(e){}
   bindGlobal();
   try{ await openDB(); }catch(e){ /* fallback to memory store */ }
   var all = [];
@@ -3228,12 +3344,792 @@ async function boot(){
 }
 
 /* test hooks (non-invasive) */
+/* ================= 0.12 文件夹导入 / 书架增强 / 简繁 / 跟随系统 / 音量键 / 新格式 ================= */
+
+/* ---------- 简繁（只改显示，不改原文；单字 1:1 映射，长度不变，所以划线与句读偏移照旧） ---------- */
+var TRAD_S = '㐷㐹㐽㑇㑈㑔㑩㓥㓰㔉㖊㖞㘎㚯㛀㛣㛤㟆㟥㡎㤘㤽㥪㧏㧐㧑㧟㧰㨫㭎㭏㭤㭴㱩㱮㲿㳔㳕㳠㳡㳽㴋㶉㶶㶽㺍㻅䀥䁖䂵䃅䅉䅟䇲䉤䌶䌷䌸䌹䌺䌻䌼䌽䌾䌿䍀䍁䍠䎬䏝䓓䓕䓖䓨䗖䙌䙓䜣䜤䜧䜩䝙䞍䞐䟢䥺䥽䥾䦂䦃䦅䦆䦶䦷䩄䯄䯅䲝䲟䲠䲡䲢䲣䴓䴔䴕䴖䴗䴘䴙䶮万与丑专业丛东丝丢两严丧个丰临为丽举么义乌乐乔习乡书买乱争于亏云亘亚产亩亲亵亸亿仅仆从仑仓仪们价众优伙会伛伞伟传伡伣伤伥伦伧伪伫体余佣佥侠侣侥侦侧侨侩侪侬侭俣俦俨俩俪俫俭债倾偬偻偾偿傤傥傧储傩儿兑兖党兰关兴兹养兽冁内冈册写军农冯冲决况冻净凄准凉减凑凛几凤凫凭凯凶击凿刍划刘则刚创删别刬刭刹刽刾刿剀剂剐剑剥剧劝办务劢动励劲劳势勋勚匀匦匮区医华协单卖占卢卤卧卫却卺厂厅历厉压厌厍厐厕厘厢厣厦厨厩厮县叁参叆叇双发变叙叠台叶号叹叽吁吃后吓吕吗吨听启吴呐呒呓呕呖呗员呙呛呜咏咙咛咝咤咨咸响哑哒哓哔哕哗哙哜哝哟唇唛唝唠唡唢唤啧啬啭啮啯啰啴啸喷喽喾嗫嗳嘘嘤嘱噜嚣团园囱围囵国图圆圣圹场坏块坚坛坜坝坞坟坠垄垅垆垒垦垩垫垭垯垱垲垴埘埙埚堑堕塆墙壮声壳壶壸处备复够头夸夹夺奁奂奋奖奥妆妇妈妩妪妫姗姹娄娅娆娇娈娱娲娴婳婴婵婶媪媭嫒嫔嫱嬷孙学孪宁宝实宠审宪宫宽宾寝对寻导寿将尔尘尝尧尴尸尽层屃屉届属屡屦屿岁岂岖岗岘岚岛岩岭岳岽岿峃峄峡峣峤峥峦峰崂崃崄崭嵘嵚嵝巅巩巯币帅师帏帐帘帜带帧帮帱帻帼幂干并广庄庆床庐庑库应庙庞废庼廪开异弃弑张弥弪弯弹强归当录彟彦彨彻征径徕忆忏忧忾怀态怂怃怄怅怆怜总怼怿恋恒恳恶恸恹恺恻恼恽悦悫悬悭悮悯惊惧惨惩惫惬惭惮惯愠愤愦愿慑慭懑懒懔戆戋戏戗战戬戯户扑执扩扪扫扬扰抚抛抟抠抡抢护报担拟拢拣拥拦拧拨择挂挚挛挜挝挞挟挠挡挢挣挤挥挦捝捞损捡换捣据掳掴掷掸掺掼揽揾揿搀搁搂搄搅携摄摅摆摇摈摊撄撑撵撷撸撺擜擞攒敌敚敛敩数斋斓斗斩断无旧时旷旸昙昵昼昽显晋晒晓晔晕晖暂暧术朴机杀杂权杠条来杨杩杰极构枞枢枣枥枧枨枪枫枭柜柠柽栀栅标栈栉栊栋栌栎栏树栖样栾桠桡桢档桤桥桦桧桨桩桪梦梼梾梿检棁棂椁椝椟椠椢椤椫椭椮楼榄榅榇榈榉榝槚槛槟槠横樯樱橥橱橹橼檩欢欤欧歼殁殇残殒殓殚殡殴毁毂毕毙毡毵氇气氢氩氲汇汉汤汹沄沟没沣沤沥沦沧沨沩沪泞泪泶泷泸泺泻泼泽泾洁洒洼浃浅浆浇浈浉浊测浍济浏浐浑浒浓浔浕涂涌涚涛涝涞涟涠涡涢涣涤润涧涨涩淀渊渌渍渎渐渑渔渖渗温游湾湿溁溃溅溆溇滗滚滞滟滠满滢滤滥滦滨滩滪潆潇潋潍潜潴澛澜濑濒灏灭灯灵灶灾灿炀炉炖炜炝点炼炽烁烂烃烛烟烦烧烨烩烫烬热焕焖焘煴熏爱爷牍牦牵牺犊状犷犸犹狈狝狞独狭狮狯狰狱狲猃猎猕猡猪猫猬献獭玑玙玚玛玮环现玱玺珐珑珰珲琎琏琐琼瑶瑷瑸璎瓒瓮瓯电画畅畴疖疗疟疠疡疬疭疮疯疱疴痈痉痒痖痨痪痫痴瘅瘆瘗瘘瘪瘫瘾瘿癞癣癫皂皑皱皲盏盐监盖盗盘眍眦眬睁睐睑瞆瞒瞩矫矶矾矿砀码砖砗砚砜砺砻砾础硁硕硖硗硙硚确硵碍碛碜碱礼祃祎祢祯祷祸禀禄禅离秃秆种秘积称秽秾稆税稣稳穑穞穷窃窍窎窑窜窝窥窦窭竖竞笃笋笔笕笺笼笾筑筚筛筜筝筹筼签筿简箓箦箧箨箩箪箫篑篓篮篯篱簖籁籴类籼粜粝粤粪粮粽糁糇糍紧絷緼縆纟纠纡红纣纤纥约级纨纩纪纫纬纭纮纯纰纱纲纳纴纵纶纷纸纹纺纻纼纽纾线绀绁绂练组绅细织终绉绊绋绌绍绎经绐绑绒结绔绕绖绗绘给绚绛络绝绞统绠绡绢绣绤绥绦继绨绩绪绫绬续绮绯绰绱绲绳维绵绶绷绸绹绺绻综绽绾绿缀缁缂缃缄缅缆缇缈缉缊缋缌缍缎缏缐缑缒缓缔缕编缗缘缙缚缛缜缝缞缟缠缡缢缣缤缥缦缧缨缩缪缫缬缭缮缯缰缱缲缳缴缵罂网罗罚罢罴羁羟羡群翘翙翚耢耧耸耻聂聋职聍联聩聪肃肠肤肮肴肾肿胀胁胆胜胧胨胪胫胶脉脍脏脐脑脓脔脚脱脶脸腊腌腘腭腻腼腽腾膑膻臜舆舣舰舱舻艰艳艺节芈芗芜芦苁苇苈苋苌苍苎苏苧苹范茎茏茑茔茕茧荆荐荙荚荛荜荝荞荟荠荡荣荤荥荦荧荨荩荪荫荬荭荮药莅莱莲莳莴莶获莸莹莺莼萚萝萤营萦萧萨葱蒀蒇蒉蒋蒌蒏蓝蓟蓠蓣蓥蓦蔂蔷蔹蔺蔼蕰蕲蕴薮藓藴蘖虏虑虚虫虬虮虱虽虾虿蚀蚁蚂蚃蚕蚝蚬蛊蛎蛏蛮蛰蛱蛲蛳蛴蜕蜗蜡蝇蝈蝉蝎蝼蝾螀螨蟏衅衔补衬衮袄袅袆袜袭袯装裆裈裢裣裤裥褛褴襕见观觃规觅视觇览觉觊觋觌觍觎觏觐觑觞触觯訚詟誉誊讠计订讣认讥讦讧讨让讪讫讬训议讯记讱讲讳讴讵讶讷许讹论讻讼讽设访诀证诂诃评诅识诇诈诉诊诋诌词诎诏诐译诒诓诔试诖诗诘诙诚诛诜话诞诟诠诡询诣诤该详诧诨诩诪诫诬语诮误诰诱诲诳说诵诶请诸诹诺读诼诽课诿谀谁谂调谄谅谆谇谈谉谊谋谌谍谎谏谐谑谒谓谔谕谖谗谘谙谚谛谜谝谞谟谠谡谢谣谤谥谦谧谨谩谪谫谬谭谮谯谰谱谲谳谴谵谶豮贝贞负贠贡财责贤败账货质贩贪贫贬购贮贯贰贱贲贳贴贵贶贷贸费贺贻贼贽贾贿赀赁赂赃资赅赆赇赈赉赊赋赌赍赎赏赐赑赒赓赔赕赖赗赘赙赚赛赜赝赞赟赠赡赢赣赪赵赶趋趱趸跃跄跖跞践跶跷跸跹跻踌踪踬踯蹑蹒蹰蹿躏躜躯輼车轧轨轩轪轫转轭轮软轰轱轲轳轴轵轶轷轸轹轺轻轼载轾轿辀辁辂较辄辅辆辇辈辉辊辋辌辍辎辏辐辑辒输辔辕辖辗辘辙辚辞辟辩辫边辽达迁过迈运还这进远违连迟迩迳迹适选逊递逦逻遗遥邓邝邬邮邹邺邻郁郏郐郑郓郦郧郸酂酝酦酱酽酾酿醖采释里鉴銮錾钅钆钇针钉钊钋钌钍钎钏钐钑钒钓钔钕钖钗钘钙钚钛钜钝钞钟钠钡钢钣钤钥钦钧钨钩钪钫钬钭钮钯钰钱钲钳钴钵钶钷钸钹钺钻钼钽钾钿铀铁铂铃铄铅铆铇铈铉铊铋铌铍铎铏铐铑铒铓铔铕铖铗铘铙铚铛铜铝铞铟铠铡铢铣铤铥铦铧铨铩铪铫铬铭铮铯铰铱铲铳铴铵银铷铸铹铺铻铼铽链铿销锁锂锃锄锅锆锇锈锉锊锋锌锍锎锏锐锑锒锓锔锕锖锗锘错锚锛锜锝锞锟锠锡锢锣锤锥锦锧锨锩锪锫锬锭键锯锰锱锲锳锴锵锶锷锸锹锺锻锼锽锾锿镀镁镂镃镄镅镆镇镈镉镊镋镌镍镎镏镐镑镒镓镔镕镖镗镘镙镚镛镜镝镞镟镠镡镢镣镤镥镦镧镨镩镪镫镬镭镮镯镰镱镲镳镴镵镶长门闩闪闫闬闭问闯闰闱闲闳间闵闶闷闸闹闺闻闼闽闾闿阀阁阂阃阄阅阆阇阈阉阊阋阌阍阎阏阐阑阒阓阔阕阖阗阘阙阚阛队阳阴阵阶际陆陇陈陉陕陦陧陨险随隐隶隽难雇雏雠雳雾霁霉霡霭靓靔静靥鞑鞒鞯鞲韦韧韨韩韪韫韬韵页顶顷顸项顺须顼顽顾顿颀颁颂颃预颅领颇颈颉颊颋颌颍颎颏颐频颒颓颔颕颖颗题颙颚颛颜额颞颟颠颡颢颣颤颥颦颧风飏飐飑飒飓飔飕飖飗飘飙飚飞飨餍饣饤饥饦饧饨饩饪饫饬饭饮饯饰饱饲饳饴饵饶饷饸饹饺饻饼饽饾饿馀馁馂馃馄馅馆馇馈馉馊馋馌馍馎馏馐馑馒馓馔馕马驭驮驯驰驱驲驳驴驵驶驷驸驹驺驻驼驽驾驿骀骁骂骃骄骅骆骇骈骉骊骋验骍骎骏骐骑骒骓骔骕骖骗骘骙骚骛骜骝骞骟骠骡骢骣骤骥骦骧髅髋髌鬓鬶魇魉鱼鱽鱾鱿鲀鲁鲂鲃鲄鲅鲆鲇鲈鲉鲊鲋鲌鲍鲎鲏鲐鲑鲒鲓鲔鲕鲖鲗鲘鲙鲚鲛鲜鲝鲞鲟鲠鲡鲢鲣鲤鲥鲦鲧鲨鲩鲪鲫鲬鲭鲮鲯鲰鲱鲲鲳鲴鲵鲶鲷鲸鲹鲺鲻鲼鲽鲾鲿鳀鳁鳂鳃鳄鳅鳆鳇鳈鳉鳊鳋鳌鳍鳎鳏鳐鳑鳒鳓鳔鳕鳖鳗鳘鳙鳚鳛鳜鳝鳞鳟鳠鳡鳢鳣鳤鸟鸠鸡鸢鸣鸤鸥鸦鸧鸨鸩鸪鸫鸬鸭鸮鸯鸰鸱鸲鸳鸴鸵鸶鸷鸸鸹鸺鸻鸼鸽鸾鸿鹀鹁鹂鹃鹄鹅鹆鹇鹈鹉鹊鹋鹌鹍鹎鹏鹐鹑鹒鹓鹔鹕鹖鹗鹘鹙鹚鹛鹜鹝鹞鹟鹠鹡鹢鹣鹤鹥鹦鹧鹨鹩鹪鹫鹬鹭鹮鹯鹰鹱鹲鹳鹴鹾麦麸麹麺麽黄黉黡黩黪黾鼋鼌鼍鼹齐齑齿龀龁龂龃龄龅龆龇龈龉龊龋龌龙龚龛龟鿎鿏鿒鿔';
+var TRAD_T = '傌㑶偑㑳倲㑯儸劏劃劚噚喎㘚㜄媰㜏孋㠏嵾幓㥮懤慺掆㩳撝擓擽㩜棡椲樢樫殰殨瀇濧灡澾濄瀰潚鸂燶煱獱璯䁻瞜碽磾稏穇筴籔䊷紬縳絅䋙䋚綐綵䋻䋹繿繸䍦䎱膞薵薳藭罃螮䙡襬訢鿁䜀讌貙䝼賰躎釾鏺䥱䥇鐯鐥钁䦛䦟靦騧䯀䱽鮣鰆鰌鰧䱷鳾鵁鴷鶄鶪鷉鸊龑萬與醜專業叢東絲丟兩嚴喪個豐臨爲麗舉麼義烏樂喬習鄉書買亂爭於虧雲亙亞產畝親褻嚲億僅僕從侖倉儀們價衆優夥會傴傘偉傳俥俔傷倀倫傖僞佇體餘傭僉俠侶僥偵側僑儈儕儂儘俁儔儼倆儷倈儉債傾傯僂僨償儎儻儐儲儺兒兌兗黨蘭關興茲養獸囅內岡冊寫軍農馮衝決況凍淨悽準涼減湊凜幾鳳鳧憑凱兇擊鑿芻劃劉則剛創刪別剗剄剎劊㓨劌剴劑剮劍剝劇勸辦務勱動勵勁勞勢勳勩勻匭匱區醫華協單賣佔盧滷臥衛卻巹廠廳歷厲壓厭厙龎廁釐廂厴廈廚廄廝縣叄參靉靆雙發變敘疊臺葉號嘆嘰籲喫後嚇呂嗎噸聽啓吳吶嘸囈嘔嚦唄員咼嗆嗚詠嚨嚀噝吒諮鹹響啞噠嘵嗶噦譁噲嚌噥喲脣嘜嗊嘮啢嗩喚嘖嗇囀齧嘓囉嘽嘯噴嘍嚳囁噯噓嚶囑嚕囂團園囪圍圇國圖圓聖壙場壞塊堅壇壢壩塢墳墜壟壠壚壘墾堊墊埡墶壋塏堖塒壎堝塹墮壪牆壯聲殼壺壼處備復夠頭誇夾奪奩奐奮獎奧妝婦媽嫵嫗嬀姍奼婁婭嬈嬌孌娛媧嫺嫿嬰嬋嬸媼嬃嬡嬪嬙嬤孫學孿寧寶實寵審憲宮寬賓寢對尋導壽將爾塵嘗堯尷屍盡層屓屜屆屬屢屨嶼歲豈嶇崗峴嵐島巖嶺嶽崬巋嶨嶧峽嶢嶠崢巒峯嶗崍嶮嶄嶸嶔嶁巔鞏巰幣帥師幃帳簾幟帶幀幫幬幘幗冪幹並廣莊慶牀廬廡庫應廟龐廢廎廩開異棄弒張彌弳彎彈強歸當錄彠彥彲徹徵徑徠憶懺憂愾懷態慫憮慪悵愴憐總懟懌戀恆懇惡慟懨愷惻惱惲悅愨懸慳悞憫驚懼慘懲憊愜慚憚慣慍憤憒願懾憖懣懶懍戇戔戲戧戰戩戱戶撲執擴捫掃揚擾撫拋摶摳掄搶護報擔擬攏揀擁攔擰撥擇掛摯攣掗撾撻挾撓擋撟掙擠揮撏挩撈損撿換搗據擄摑擲撣摻摜攬搵撳攙擱摟揯攪攜攝攄擺搖擯攤攖撐攆擷擼攛㩵擻攢敵敓斂斆數齋斕鬥斬斷無舊時曠暘曇暱晝曨顯晉曬曉曄暈暉暫曖術樸機殺雜權槓條來楊榪傑極構樅樞棗櫪梘棖槍楓梟櫃檸檉梔柵標棧櫛櫳棟櫨櫟欄樹棲樣欒椏橈楨檔榿橋樺檜槳樁樳夢檮棶槤檢梲欞槨槼櫝槧槶欏樿橢槮樓欖榲櫬櫚櫸樧檟檻檳櫧橫檣櫻櫫櫥櫓櫞檁歡歟歐殲歿殤殘殞殮殫殯毆毀轂畢斃氈毿氌氣氫氬氳匯漢湯洶澐溝沒灃漚瀝淪滄渢潙滬濘淚澩瀧瀘濼瀉潑澤涇潔灑窪浹淺漿澆湞溮濁測澮濟瀏滻渾滸濃潯濜塗湧涗濤澇淶漣潿渦溳渙滌潤澗漲澀澱淵淥漬瀆漸澠漁瀋滲溫遊灣溼濚潰濺漵漊潷滾滯灩灄滿瀅濾濫灤濱灘澦瀠瀟瀲濰潛瀦瀂瀾瀨瀕灝滅燈靈竈災燦煬爐燉煒熗點煉熾爍爛烴燭煙煩燒燁燴燙燼熱煥燜燾熅燻愛爺牘犛牽犧犢狀獷獁猶狽獮獰獨狹獅獪猙獄猻獫獵獼玀豬貓蝟獻獺璣璵瑒瑪瑋環現瑲璽琺瓏璫琿璡璉瑣瓊瑤璦璸瓔瓚甕甌電畫暢疇癤療瘧癘瘍癧瘲瘡瘋皰痾癰痙癢瘂癆瘓癇癡癉瘮瘞瘻癟癱癮癭癩癬癲皁皚皺皸盞鹽監蓋盜盤瞘眥矓睜睞瞼瞶瞞矚矯磯礬礦碭碼磚硨硯碸礪礱礫礎硜碩硤磽磑礄確磠礙磧磣鹼禮禡禕禰禎禱禍稟祿禪離禿稈種祕積稱穢穠穭稅穌穩穡穭窮竊竅窵窯竄窩窺竇窶豎競篤筍筆筧箋籠籩築篳篩簹箏籌篔籤篠簡籙簀篋籜籮簞簫簣簍籃籛籬籪籟糴類秈糶糲粵糞糧糉糝餱餈緊縶縕緪糹糾紆紅紂纖紇約級紈纊紀紉緯紜紘純紕紗綱納紝縱綸紛紙紋紡紵紖紐紓線紺紲紱練組紳細織終縐絆紼絀紹繹經紿綁絨結絝繞絰絎繪給絢絳絡絕絞統綆綃絹繡綌綏絛繼綈績緒綾緓續綺緋綽鞝緄繩維綿綬繃綢綯綹綣綜綻綰綠綴緇緙緗緘緬纜緹緲緝縕繢緦綞緞緶線緱縋緩締縷編緡緣縉縛縟縝縫縗縞纏縭縊縑繽縹縵縲纓縮繆繅纈繚繕繒繮繾繰繯繳纘罌網羅罰罷羆羈羥羨羣翹翽翬耮耬聳恥聶聾職聹聯聵聰肅腸膚骯餚腎腫脹脅膽勝朧腖臚脛膠脈膾髒臍腦膿臠腳脫腡臉臘醃膕齶膩靦膃騰臏羶臢輿艤艦艙艫艱豔藝節羋薌蕪蘆蓯葦藶莧萇蒼苧蘇薴蘋範莖蘢蔦塋煢繭荊薦薘莢蕘蓽萴蕎薈薺蕩榮葷滎犖熒蕁藎蓀蔭蕒葒葤藥蒞萊蓮蒔萵薟獲蕕瑩鶯蓴蘀蘿螢營縈蕭薩蔥蒕蕆蕢蔣蔞醟藍薊蘺蕷鎣驀虆薔蘞藺藹薀蘄蘊藪蘚蘊櫱虜慮虛蟲虯蟣蝨雖蝦蠆蝕蟻螞蠁蠶蠔蜆蠱蠣蟶蠻蟄蛺蟯螄蠐蛻蝸蠟蠅蟈蟬蠍螻蠑螿蟎蠨釁銜補襯袞襖嫋褘襪襲襏裝襠褌褳襝褲襉褸襤襴見觀覎規覓視覘覽覺覬覡覿覥覦覯覲覷觴觸觶誾讋譽謄訁計訂訃認譏訐訌討讓訕訖託訓議訊記訒講諱謳詎訝訥許訛論訩訟諷設訪訣證詁訶評詛識詗詐訴診詆謅詞詘詔詖譯詒誆誄試詿詩詰詼誠誅詵話誕詬詮詭詢詣諍該詳詫諢詡譸誡誣語誚誤誥誘誨誑說誦誒請諸諏諾讀諑誹課諉諛誰諗調諂諒諄誶談讅誼謀諶諜謊諫諧謔謁謂諤諭諼讒諮諳諺諦謎諞諝謨讜謖謝謠謗諡謙謐謹謾謫譾謬譚譖譙讕譜譎讞譴譫讖豶貝貞負貟貢財責賢敗賬貨質販貪貧貶購貯貫貳賤賁貰貼貴貺貸貿費賀貽賊贄賈賄貲賃賂贓資賅贐賕賑賚賒賦賭齎贖賞賜贔賙賡賠賧賴賵贅賻賺賽賾贗贊贇贈贍贏贛赬趙趕趨趲躉躍蹌蹠躒踐躂蹺蹕躚躋躊蹤躓躑躡蹣躕躥躪躦軀轀車軋軌軒軑軔轉軛輪軟轟軲軻轤軸軹軼軤軫轢軺輕軾載輊轎輈輇輅較輒輔輛輦輩輝輥輞輬輟輜輳輻輯轀輸轡轅轄輾轆轍轔辭闢辯辮邊遼達遷過邁運還這進遠違連遲邇逕跡適選遜遞邐邏遺遙鄧鄺鄔郵鄒鄴鄰鬱郟鄶鄭鄆酈鄖鄲酇醞醱醬釅釃釀醞採釋裏鑑鑾鏨釒釓釔針釘釗釙釕釷釺釧釤鈒釩釣鍆釹鍚釵鈃鈣鈈鈦鉅鈍鈔鍾鈉鋇鋼鈑鈐鑰欽鈞鎢鉤鈧鈁鈥鈄鈕鈀鈺錢鉦鉗鈷鉢鈳鉕鈽鈸鉞鑽鉬鉭鉀鈿鈾鐵鉑鈴鑠鉛鉚鉋鈰鉉鉈鉍鈮鈹鐸鉶銬銠鉺鋩錏銪鋮鋏鋣鐃銍鐺銅鋁銱銦鎧鍘銖銑鋌銩銛鏵銓鎩鉿銚鉻銘錚銫鉸銥鏟銃鐋銨銀銣鑄鐒鋪鋙錸鋱鏈鏗銷鎖鋰鋥鋤鍋鋯鋨鏽銼鋝鋒鋅鋶鐦鐧銳銻鋃鋟鋦錒錆鍺鍩錯錨錛錡鍀錁錕錩錫錮鑼錘錐錦鑕鍁錈鍃錇錟錠鍵鋸錳錙鍥鍈鍇鏘鍶鍔鍤鍬鍾鍛鎪鍠鍰鎄鍍鎂鏤鎡鐨鎇鏌鎮鎛鎘鑷钂鐫鎳鎿鎦鎬鎊鎰鎵鑌鎔鏢鏜鏝鏍鏰鏞鏡鏑鏃鏇鏐鐔钁鐐鏷鑥鐓鑭鐠鑹鏹鐙鑊鐳鐶鐲鐮鐿鑔鑣鑞鑱鑲長門閂閃閆閈閉問闖閏闈閒閎間閔閌悶閘鬧閨聞闥閩閭闓閥閣閡閫鬮閱閬闍閾閹閶鬩閿閽閻閼闡闌闃闠闊闋闔闐闒闕闞闤隊陽陰陣階際陸隴陳陘陝隯隉隕險隨隱隸雋難僱雛讎靂霧霽黴霢靄靚靝靜靨韃鞽韉韝韋韌韍韓韙韞韜韻頁頂頃頇項順須頊頑顧頓頎頒頌頏預顱領頗頸頡頰頲頜潁熲頦頤頻頮頹頷頴穎顆題顒顎顓顏額顳顢顛顙顥纇顫顬顰顴風颺颭颮颯颶颸颼颻飀飄飆飈飛饗饜飠飣飢飥餳飩餼飪飫飭飯飲餞飾飽飼飿飴餌饒餉餄餎餃餏餅餑餖餓餘餒餕餜餛餡館餷饋餶餿饞饁饃餺餾饈饉饅饊饌饢馬馭馱馴馳驅馹駁驢駔駛駟駙駒騶駐駝駑駕驛駘驍罵駰驕驊駱駭駢驫驪騁驗騂駸駿騏騎騍騅騌驌驂騙騭騤騷騖驁騮騫騸驃騾驄驏驟驥驦驤髏髖髕鬢鬹魘魎魚魛魢魷魨魯魴䰾魺鮁鮃鮎鱸鮋鮓鮒鮊鮑鱟鮍鮐鮭鮚鮳鮪鮞鮦鰂鮜鱠鱭鮫鮮鮺鯗鱘鯁鱺鰱鰹鯉鰣鰷鯀鯊鯇鮶鯽鯒鯖鯪鯕鯫鯡鯤鯧鯝鯢鯰鯛鯨鰺鯴鯔鱝鰈鰏鱨鯷鰮鰃鰓鱷鰍鰒鰉鰁鱂鯿鰠鰲鰭鰨鰥鰩鰟鰜鰳鰾鱈鱉鰻鰵鱅䲁鰼鱖鱔鱗鱒鱯鱤鱧鱣䲘鳥鳩雞鳶鳴鳲鷗鴉鶬鴇鴆鴣鶇鸕鴨鴞鴦鴒鴟鴝鴛鷽鴕鷥鷙鴯鴰鵂鴴鵃鴿鸞鴻鵐鵓鸝鵑鵠鵝鵒鷳鵜鵡鵲鶓鵪鵾鵯鵬鵮鶉鶊鵷鷫鶘鶡鶚鶻鶖鷀鶥鶩鷊鷂鶲鶹鶺鷁鶼鶴鷖鸚鷓鷚鷯鷦鷲鷸鷺䴉鸇鷹鸌鸏鸛鸘鹺麥麩麴麪麼黃黌黶黷黲黽黿鼂鼉鼴齊齏齒齔齕齗齟齡齙齠齜齦齬齪齲齷龍龔龕龜䃮䥑鿓鎶';
+var TRAD_MAP = null;
+function tradMap(){ if (!TRAD_MAP){ TRAD_MAP = {}; for (var i = 0; i < TRAD_S.length; i++) TRAD_MAP[TRAD_S.charAt(i)] = TRAD_T.charAt(i); } return TRAD_MAP; }
+function tradOf(text){ var t = String(text == null ? '' : text); if (!t) return t; var m = tradMap(), out = ''; for (var i = 0; i < t.length; i++){ var c = t.charAt(i); out += (m[c] || c); } return out; }
+function disp(text){ return S.trad ? tradOf(text) : String(text == null ? '' : text); }
+
+/* ---------- 跟随系统浅色 / 深色 ---------- */
+function themeFam(t){ return (t === 'night' || t === 'ink' || t === 'dusk') ? 'dark' : 'light'; }
+function sysDark(){ try{ return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches); }catch(e){ return false; } }
+function applySysTheme(save){
+  if (!S.sysTheme) return;
+  var want = sysDark() ? (S.lastDark || 'night') : (S.lastLight || 'paper');
+  if (themeFam(S.theme) !== themeFam(want)){ S.theme = want; applySettings(); if (save !== false) saveSettings(); }
+}
+function syncSysThemeUI(){ var c = $('#optSysTheme'); if (c) c.checked = !!S.sysTheme; }
+
+/* ---------- 音量键翻页（安卓壳把音量键交给这里；设置里可关） ---------- */
+function volSyncNative(){
+  try{ if (/Android/i.test(navigator.userAgent || '') && window.fetch && /^https?:/.test(location.protocol)) fetch('/__vol?on=' + (S.volTurn ? '1' : '0')).catch(function(){}); }catch(e){}
+}
+window.__elVol = function(dir){
+  try{
+    if (!BOOK || cur.edit !== null || MODAL_OPEN() || popShown()) return '0';
+    dir = dir > 0 ? 1 : -1;
+    if (AUTO.on) autoStop();
+    if (S.mode === 'paged'){ if (dir > 0) nextPg(); else prevPg(); }
+    else { var box = $('#reader'); if (box){ if (box.scrollBy) box.scrollBy({top: dir * Math.max(140, Math.round(box.clientHeight * 0.85)), behavior: 'smooth'}); else box.scrollTop += dir * 200; } }
+    return '1';
+  }catch(e){ return '0'; }
+};
+
+/* ---------- 封面缩略图 / 书名作者 ---------- */
+var COVER_PAL = [['#4F6D7A', '#2E4650'], ['#7A5C4F', '#4D352B'], ['#5C6B4F', '#36422C'], ['#6B5A7A', '#40334D'], ['#7A6A4F', '#4A3E2A'], ['#4F7A6B', '#2C4A40'], ['#7A4F5C', '#4A2C35'], ['#55607A', '#303849']];
+function coverPalOf(s){ var h = 0; s = String(s || 'x'); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return COVER_PAL[h % COVER_PAL.length]; }
+function shCoverHTML(b){
+  var fmt = (b.format || 'txt').toUpperCase(); if (fmt === 'DEMO') fmt = 'TXT';
+  var pal = coverPalOf(b.title || b.id || '');
+  if (b.cover){
+    return '<div class="sh-cv has-img"><img src="' + escAttr(b.cover) + '" alt=""><span class="sh-cv-f">' + escHtml(fmt.slice(0, 4)) + '</span></div>';
+  }
+  var ch = String(b.title || '?').replace(/\s+/g, '').charAt(0) || '?';
+  return '<div class="sh-cv" style="background:linear-gradient(150deg,' + pal[0] + ',' + pal[1] + ')"><span class="sh-cv-t">' + escHtml(ch) + '</span><span class="sh-cv-f">' + escHtml(fmt.slice(0, 4)) + '</span></div>';
+}
+async function shrinkCover(u8, mime){
+  try{
+    var blob = new Blob([u8], {type: mime || 'image/jpeg'});
+    var url = URL.createObjectURL(blob);
+    try{
+      var img = new Image();
+      await new Promise(function(res, rej){ img.onload = res; img.onerror = function(){ rej(new Error('img')); }; img.src = url; });
+      var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+      if (!w || !h) return '';
+      var maxW = 180, dw = Math.min(maxW, w), dh = Math.max(1, Math.round(h * dw / w));
+      var cv = document.createElement('canvas'); cv.width = dw; cv.height = dh;
+      var cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, dw, dh);
+      var out = cv.toDataURL('image/jpeg', 0.72);
+      return (out && out.length < 90000) ? out : '';
+    } finally { try{ URL.revokeObjectURL(url); }catch(e){} }
+  }catch(e){ return ''; }
+}
+async function shEditInfoModal(bid){
+  var rec = null; try{ rec = await dbGet(bid); }catch(e){}
+  if (!rec){ toast(T('记录不存在', 'Record not found.')); return; }
+  openModal(T('改书名 / 作者', 'Title & author'), ''
+    + '<label class="ai-lab" for="biTitle">' + T('书名', 'Title') + '</label><input type="text" id="biTitle" class="ai-in" maxlength="80" value="' + escAttr(rec.title || '') + '" autocomplete="off">'
+    + '<label class="ai-lab" for="biAuthor" style="margin-top:10px">' + T('作者（可留空）', 'Author (optional)') + '</label><input type="text" id="biAuthor" class="ai-in" maxlength="60" value="' + escAttr(rec.author || '') + '" autocomplete="off">'
+    + '<p class="muted" style="margin-top:8px">' + T('只改书架里显示的书名与作者，不改正文。', 'Only changes the title and author shown on the shelf, never the text.') + '</p>'
+    + '<div class="modal-foot"><button class="btn" data-act="closeModal">' + T('取消', 'Cancel') + '</button><button class="btn primary" data-act="shInfoSave" data-id="' + escAttr(bid) + '">' + T('保存', 'Save') + '</button></div>', {small: true});
+  setTimeout(function(){ var el = $('#biTitle'); if (el){ try{ el.focus(); el.select(); }catch(e){} } }, 40);
+}
+async function shInfoSave(bid){
+  var rec = null; try{ rec = await dbGet(bid); }catch(e){}
+  if (!rec){ toast(T('记录不存在', 'Record not found.')); return; }
+  var t = $('#biTitle') ? $('#biTitle').value.replace(/\s+/g, ' ').trim() : '';
+  var a = $('#biAuthor') ? $('#biAuthor').value.replace(/\s+/g, ' ').trim() : '';
+  if (!t){ toast(T('书名不能为空', 'Title cannot be empty.')); return; }
+  rec.title = t.slice(0, 80); rec.author = a.slice(0, 60);
+  await dbPut(rec);
+  if (BOOK && BOOK.id === bid){ BOOK.title = rec.title; BOOK.author = rec.author; updateTitle(); }
+  for (var i = 0; i < SHELF_ALL.length; i++) if (SHELF_ALL[i].id === bid){ SHELF_ALL[i].title = rec.title; SHELF_ALL[i].author = rec.author; }
+  closeModal(); openShelf();
+  toast(T('已保存书名与作者', 'Title and author saved.'));
+}
+
+/* ---------- 书架批量管理 ---------- */
+function shBatchCount(){ return Object.keys(SH.sel || {}).filter(function(k){ return SH.sel[k]; }).length; }
+function shBatchBarHTML(){
+  if (!SH.batch) return '';
+  var n = shBatchCount();
+  return '<div class="sh-bbatch" id="shBatchBar"><span>' + T('已选 <b>{1}</b> 本', '<b>{1}</b> selected', n) + '</span>'
+    + '<button class="btn small" data-act="shSelAll">' + T('全选', 'Select all') + '</button>'
+    + '<button class="btn small" data-act="shSelNone">' + T('清空选择', 'Clear') + '</button>'
+    + '<button class="btn small" data-act="shBatchAssign"' + (n ? '' : ' disabled') + '>' + T('归入书架', 'Add to shelf') + '</button>'
+    + (SH.cur !== 'all' ? '<button class="btn small" data-act="shBatchRemove"' + (n ? '' : ' disabled') + '>' + T('移出当前书架', 'Remove from this shelf') + '</button>' : '')
+    + '<button class="btn small danger" data-act="shBatchDel"' + (n ? '' : ' disabled') + '>' + T('删除所选', 'Delete selected') + '</button>'
+    + '</div>';
+}
+function shBatchToggleBar(){
+  var bar = $('#shBatchBar'); if (bar) bar.innerHTML = '';
+  var host = $('#shBatchHost'); if (host) host.innerHTML = shBatchBarHTML();
+}
+async function shBatchAssignModal(){
+  SHV = shLoad();
+  var rows = SHV.list.map(function(s){ return '<label class="as-item"><input type="checkbox" class="as-cb" value="' + escAttr(s.id) + '"> <span>' + escHtml(s.name) + '</span></label>'; }).join('');
+  var body = '<p class="muted" style="margin:0 0 8px">' + T('把选中的 {1} 本书加入下面的书架（可多选）：', 'Add the {1} selected book(s) to these shelves (multi-select):', shBatchCount()) + '</p>'
+    + (rows ? '<div class="as-list">' + rows + '</div>' : '<p class="pane-note">' + T('还没有自定义书架，在下面填个名字新建一个。', 'No custom shelves yet — name one below to create it.') + '</p>')
+    + '<label class="ai-lab" for="bsNew">' + T('新建书架并加入（可留空）', 'New shelf and add to it (optional)') + '</label>'
+    + '<input type="text" id="bsNew" class="ai-in" maxlength="24" placeholder="' + escAttr(T('例如：历史 / 待读 / 网文', 'e.g. History / To read')) + '" autocomplete="off">'
+    + '<div class="modal-foot"><button class="btn" data-act="shBatchCancel">' + T('取消', 'Cancel') + '</button><button class="btn primary" data-act="bsSave">' + T('保存归类', 'Save') + '</button></div>';
+  openModal(T('批量归入书架', 'Add to shelves'), body, {small: true});
+}
+function shBatchAssignSave(){
+  var ids = Object.keys(SH.sel || {}).filter(function(k){ return SH.sel[k]; });
+  if (!ids.length){ toast(T('还没有选中书', 'No book selected.')); return; }
+  var adds = []; $$('#modalMask .as-cb:checked').forEach(function(c){ adds.push(c.value); });
+  var nw = $('#bsNew') ? $('#bsNew').value.trim() : '';
+  if (nw){ var ns = shCreate(nw); if (ns && adds.indexOf(ns.id) < 0) adds.push(ns.id); }
+  if (!adds.length){ toast(T('请至少勾选或新建一个书架', 'Pick or create at least one shelf.')); return; }
+  SHV = shLoad();
+  ids.forEach(function(bid){
+    var cur = SHV.map[bid] || [];
+    adds.forEach(function(sid){ if (cur.indexOf(sid) < 0) cur.push(sid); });
+    SHV.map[bid] = cur;
+  });
+  shSave();
+  SH.sel = {};
+  closeModal(); openShelf();
+  toast(T('已把 {1} 本书归入 {2} 个书架', 'Added {1} book(s) to {2} shelf(s).', ids.length, adds.length));
+}
+function shBatchRemoveCur(){
+  var ids = Object.keys(SH.sel || {}).filter(function(k){ return SH.sel[k]; });
+  if (!ids.length) return;
+  ids.forEach(function(bid){ shUnassign(bid, SH.cur); });
+  SH.sel = {};
+  shRefresh(); shBatchToggleBar();
+  toast(T('已从当前书架移出（书还在「全部」里）', 'Removed from this shelf (still in “All”).'));
+}
+function shBatchDelete(){
+  var ids = Object.keys(SH.sel || {}).filter(function(k){ return SH.sel[k]; });
+  if (!ids.length) return;
+  openConfirm(T('删除选中的 {1} 本书？', 'Delete the {1} selected book(s)?', ids.length), T('只删除本机书架副本（含修改记录、划线笔记与书签）；不会影响你的原始文件。', 'Only the local copies are removed (edits, highlights and bookmarks included); your original files are untouched.'), T('删除', 'Delete'), async function(){
+    for (var i = 0; i < ids.length; i++){
+      var id = ids[i];
+      try{
+        await dbDel(id);
+        try{ auxDel('md:' + id); auxDel('mk:' + id); auxDel('bm:' + id); }catch(e){}
+        try{ var ks = await auxKeys('bd:' + id + ':'); (ks || []).forEach(function(k){ auxDel(k).catch(function(){}); }); }catch(e){}
+      }catch(e){}
+      Object.keys(SHV.map).forEach(function(b){ if (b === id) delete SHV.map[b]; });
+      if (BOOK && BOOK.id === id){ cancelAnalysis(); banduStopAll(); PACK_CI = {}; BOOK = null; MODEL = null; FIND = []; GINFO = null; MARKS = []; BMARKS = []; SENT = null; hideSBar(); closeSide(); renderWelcome(); }
+    }
+    shSave(); SH.sel = {}; SH.batch = false;
+    openShelf();
+    toast(T('已删除 {1} 本书', 'Deleted {1} book(s).', ids.length));
+  });
+}
+async function shSearchMarks(){
+  var q = String(SH.q || '').trim().toLowerCase();
+  var seq = ++SH.qseq;
+  if (!q){ SH.hits = []; SH.hq = ''; var slz = $('#shList'); if (slz && String(SH.q || '').trim() === '') slz.innerHTML = shListHTML(); return; }
+  var books = SHELF_ALL.slice();
+  if (SH.cur !== 'all') books = books.filter(function(b){ return (SHV.map[b.id] || []).indexOf(SH.cur) >= 0; });
+  var out = [];
+  for (var i = 0; i < books.length && out.length < 120; i++){
+    var b = books[i]; var ms = null;
+    try{ ms = await auxGet('mk:' + b.id); }catch(e){}
+    if (!ms || !ms.length) continue;
+    for (var j = 0; j < ms.length; j++){
+      var m = ms[j]; if (!m) continue;
+      var hay = String(m.text || '') + '\n' + String(m.note || '') + '\n' + ((m.tags || []).join(' '));
+      if (hay.toLowerCase().indexOf(q) < 0) continue;
+      out.push({bid: b.id, btitle: b.title, m: m});
+      if (out.length >= 120) break;
+    }
+  }
+  if (seq !== SH.qseq) return;
+  SH.hits = out; SH.hq = q;
+  var sl = $('#shList'); if (sl) sl.innerHTML = shListHTML();
+}
+function shMarksHTML(){
+  var q = String(SH.q || '').trim();
+  if (!q) return '';
+  if (String(SH.hq || '') !== q.toLowerCase()) return '<div class="sh-hits"><div class="sh-hits-h">' + T('划线与想法里正在搜索…', 'Searching highlights and notes…') + '</div></div>';
+  var hits = SH.hits || [];
+  if (!hits.length) return '<div class="sh-hits"><div class="sh-hits-h">' + T('划线与想法里没有匹配「{1}」的。', 'No highlight or note matches “{1}”.', escHtml(trunc(q, 16))) + '</div></div>';
+  var rows = hits.map(function(it){
+    var m = it.m; var cx = String(m.color || 'yellow');
+    var tags = (m.tags || []).map(function(t){ return '<span class="mk-tag ro">' + escHtml(mkTagLabel(t)) + '</span>'; }).join('');
+    return '<button class="sh-hit" data-act="shHitGo" data-bid="' + escAttr(it.bid) + '" data-ch="' + m.ch + '" data-p="' + m.p + '" data-s="' + m.s + '" data-e="' + m.e + '" data-id="' + escAttr(m.id) + '">'
+      + '<span class="sh-hit-b">' + escHtml(trunc(it.btitle, 18)) + ' · ' + T('第 {1} 章', 'Ch. {1}', (m.ch || 0) + 1) + '</span>'
+      + '<span class="sh-hit-t"><i class="sh-dot mc-' + escAttr(cx) + '"></i>' + escHtml(trunc(m.text || '', 44)) + '</span>'
+      + (tags ? '<span class="nt-tags">' + tags + '</span>' : '')
+      + (m.note ? '<span class="sh-hit-n">' + escHtml(trunc(m.note, 60)) + '</span>' : '')
+      + '</button>';
+  }).join('');
+  return '<div class="sh-hits"><div class="sh-hits-h">' + T('划线与想法里命中「{1}」：{2} 条', 'Highlights and notes matching “{1}”: {2}', escHtml(trunc(q, 16)), hits.length) + '</div><div class="sh-hit-list">' + rows + '</div></div>';
+}
+async function shHitGo(el){
+  var bid = el.getAttribute('data-bid'), ch = parseInt(el.getAttribute('data-ch'), 10), pid = parseInt(el.getAttribute('data-p'), 10), s = parseInt(el.getAttribute('data-s'), 10), e = parseInt(el.getAttribute('data-e'), 10), mid = el.getAttribute('data-id');
+  if (!bid) return;
+  await openBook(bid);
+  if (!BOOK) return;
+  goChapter(isNaN(ch) ? 0 : ch);
+  setTimeout(function(){
+    var m = markById(mid);
+    if (m){ openSentenceOnMark(m); setTimeout(function(){ revealPara(m.p, true); }, 60); }
+    else if (!isNaN(pid)) revealPara(pid, true);
+  }, 90);
+}
+
+/* ---------- 文件夹导入（webkitdirectory + 拖文件夹；一级子文件夹各建一个书架） ---------- */
+var FOLDER_EXT_RE = /\.(txt|text|md|markdown|epub|pdf|mobi|azw|azw3|prc|docx|html|htm|xhtml)$/i;
+function dirSkipPath(rel){
+  var parts = String(rel || '').split('/');
+  for (var i = 0; i < parts.length; i++){
+    var p = parts[i]; if (!p) continue;
+    if (p.charAt(0) === '.') return true;
+    if (p === '__MACOSX' || p === 'node_modules' || p === '$RECYCLE.BIN') return true;
+  }
+  return false;
+}
+async function importFolderList(fileList, rootLabel){
+  var arr = Array.prototype.slice.call(fileList || []);
+  if (!arr.length) return;
+  var hasRel = arr.some(function(f){ return !!f.webkitRelativePath; });
+  if (!hasRel){ toast(T('这个环境不支持选文件夹（手机请用「导入」多选文件，或打包成 ZIP 书箱）', 'Folder picking is not available here (on a phone select several files, or pack them into a ZIP archive).'), 3200); return; }
+  var jobs = [], skipped = 0;
+  arr.forEach(function(f){
+    var rel = f.webkitRelativePath || f.name || '';
+    var partsArr = rel.split('/').filter(Boolean);
+    if (partsArr.length >= 2) partsArr = partsArr.slice(1); // 去掉被选中的根文件夹本身
+    var sub = partsArr.length >= 2 ? partsArr[0] : '';
+    if (dirSkipPath(rel)){ skipped++; return; }
+    if (!FOLDER_EXT_RE.test(f.name || '')){ skipped++; return; }
+    jobs.push({f: f, sub: sub});
+  });
+  if (!jobs.length){ toast(T('这个文件夹里没有能读的书（TXT / EPUB / PDF / MOBI / AZW3 / DOCX / HTML）', 'No readable books in this folder (TXT / EPUB / PDF / MOBI / AZW3 / DOCX / HTML).'), 3200); return; }
+  jobs.sort(function(a, b){ return (a.sub || '').localeCompare(b.sub || '');
+  });
+  SHV = shLoad();
+  var shelfNames = {}, newShelves = 0, done = 0, errs = [], firstRec = null, curSub = null, curShelf = null;
+  var nb = T('导入文件夹：0 / {1}…', 'Importing folder: 0 / {1}…', jobs.length);
+  toast(nb, 60000);
+  for (var i = 0; i < jobs.length; i++){
+    var j = jobs[i];
+    try{
+      var buf = await j.f.arrayBuffer(); var u8 = new Uint8Array(buf);
+      var name = j.f.name || T('未命名', 'Untitled');
+      var kind = importableKind(name.toLowerCase(), u8);
+      if (kind === 'zip'){
+        var zb = await zipBooks(u8, name.replace(/\.[^.]+$/, ''));
+        errs = errs.concat(zb.errs);
+        for (var k = 0; k < zb.books.length; k++){
+          var bn = zb.books[k].name, bd = zb.books[k].data;
+          try{ var k2 = importableKind(bn.toLowerCase(), bd); var rec2 = await bookFromKind(bn, bd, k2); await dbPut(rec2); done++; if (!firstRec) firstRec = rec2; }catch(e2){ errs.push(name + ' › ' + bn + T('：', ': ') + ((e2 && e2.message) ? e2.message : T('导入失败', 'import failed'))); }
+        }
+        continue;
+      }
+      var rec = await bookFromKind(name, u8, kind);
+      rec.srcDir = j.sub || '';
+      await dbPut(rec); done++; if (!firstRec) firstRec = rec;
+      if (j.sub){
+        if (curSub !== j.sub){ curSub = j.sub; curShelf = shCreate(j.sub); if (curShelf && !shelfNames[j.sub]){ shelfNames[j.sub] = 1; newShelves++; } }
+        if (curShelf){ var cur = SHV.map[rec.id] || []; if (cur.indexOf(curShelf.id) < 0) cur.push(curShelf.id); SHV.map[rec.id] = cur; }
+      }
+    }catch(e){ errs.push((j.sub ? j.sub + '/' : '') + (j.f.name || '') + T('：', ': ') + ((e && e.message) ? e.message : T('导入失败', 'import failed'))); }
+    if (i % 3 === 0 || i === jobs.length - 1) toast(T('导入文件夹：{1} / {2}（成功 {3} 本）…', 'Importing folder: {1} / {2} ({3} imported)…', i + 1, jobs.length, done), 60000);
+  }
+  shSave();
+  toast(T('已从文件夹导入 {1} 本书{2}{3}{4}', 'Imported {1} book(s) from the folder{2}{3}{4}', done,
+    Object.keys(shelfNames).length ? T('，建成 {1} 个书架', ', {1} shelf(es) created', Object.keys(shelfNames).length) : '',
+    skipped ? T('，跳过 {1} 个文件', ', {1} file(s) skipped', skipped) : '',
+    errs.length ? T('，{1} 项失败', ', {1} failed', errs.length) : ''), 4200);
+  if (errs.length) openModal(T('导入结果', 'Import results'), '<p>' + T('成功 {1} 本，失败 {2} 项：', '{1} imported, {2} failed:', done, errs.length) + '</p><ul>' + errs.slice(0, 60).map(function(e){ return '<li>' + escHtml(e) + '</li>'; }).join('') + '</ul>');
+  if (done) openShelf();
+}
+function dropReadEntry(entry, prefix, out){
+  return new Promise(function(resolve){
+    if (!entry) { resolve(); return; }
+    if (entry.isFile){
+      entry.file(function(f){ try{ if (f) out.push({file: f, rel: (prefix ? prefix + '/' : '') + f.name}); }catch(e){} resolve(); }, function(){ resolve(); });
+      return;
+    }
+    if (entry.isDirectory){
+      // prefix 是父目录的相对路径；每次进来先把「自己这一层的目录名」接上，文件那一步只再拼文件名
+      var base = (prefix ? prefix + '/' : '') + (entry.name || '');
+      var reader = entry.createReader(); var all = [];
+      function more(){
+        reader.readEntries(function(batch){
+          if (!batch || !batch.length){
+            var seq = all.map(function(en){ return dropReadEntry(en, base, out); });
+            Promise.all(seq).then(function(){ resolve(); }, function(){ resolve(); });
+            return;
+          }
+          all = all.concat(Array.prototype.slice.call(batch));
+          more();
+        }, function(){ resolve(); });
+      }
+      more(); return;
+    }
+    resolve();
+  });
+}
+async function importDropData(dt){
+  try{
+    var items = dt && dt.items ? Array.prototype.slice.call(dt.items) : [];
+    var entries = [];
+    for (var i = 0; i < items.length; i++){
+      var it = items[i]; if (it && it.kind === 'file' && it.webkitGetAsEntry){
+        var en = it.webkitGetAsEntry(); if (en) entries.push(en);
+      }
+    }
+    if (entries.length){
+      var out = [], hasDir = entries.some(function(e){ return e.isDirectory; });
+      if (hasDir){
+        await Promise.all(entries.map(function(en){ return dropReadEntry(en, '', out); }));
+        var files = [], maxRoot = '';
+        out.forEach(function(o){
+          var rel = o.rel;
+          // 顶层被拖进来的文件夹名会留在 rel 第一段里（柜/历史/甲.txt），importFolderList 会把它当根目录名去掉
+          var f = o.file;
+          try{ Object.defineProperty(f, 'webkitRelativePath', {value: rel, configurable: true}); }catch(e){ try{ f.webkitRelativePath = rel; }catch(e2){} }
+          files.push(f);
+        });
+        if (files.length){ await importFolderList(files, ''); return true; }
+      }
+    }
+  }catch(e){}
+  if (dt && dt.files && dt.files.length){ importFiles(dt.files); return true; }
+  return false;
+}
+
+/* ---------- 新格式：DOCX / HTML / MOBI / AZW3 / PDF（纯本机解析，尽力而为） ---------- */
+function bin2str(u8, start, end){
+  var s = '', CH = 32768, a = start || 0, b = (end == null ? u8.length : end);
+  for (var i = a; i < b; i += CH) s += String.fromCharCode.apply(null, u8.subarray(i, Math.min(b, i + CH)));
+  return s;
+}
+function str2bytes(str){ var u = new Uint8Array(str.length); for (var i = 0; i < str.length; i++) u[i] = str.charCodeAt(i) & 255; return u; }
+async function inflateBytes(u8){
+  if (typeof DecompressionStream === 'undefined') throw new Error(T('这个环境不支持解压（无法读取 PDF / 压缩流），请换新版 WebView 或先转成 EPUB', 'This environment cannot inflate streams (PDF unreadable); update WebView or convert to EPUB'));
+  function run(fmt){
+    var ds = new DecompressionStream(fmt);
+    var st = new Blob([u8]).stream().pipeThrough(ds);
+    return new Response(st).arrayBuffer().then(function(ab){ return new Uint8Array(ab); });
+  }
+  try{ return await run('deflate'); }catch(e){ return await run('deflate-raw'); }
+}
+
+async function parseDocx(u8, fname){
+  var files = await unzip(u8);
+  var xmlB = files.get('word/document.xml');
+  if (!xmlB) throw new Error(T('DOCX 里找不到正文（word/document.xml）', 'No main document inside this DOCX'));
+  var xml = new TextDecoder('utf-8').decode(xmlB);
+  var doc = new DOMParser().parseFromString(xml, 'application/xml');
+  var ps = doc.getElementsByTagName('w:p');
+  var lines = [];
+  for (var i = 0; i < ps.length; i++){
+    var parts = [], nodes = ps[i].getElementsByTagName('w:t');
+    for (var j = 0; j < nodes.length; j++) parts.push(nodes[j].textContent || '');
+    var t = parts.join('').replace(/\u00a0/g, ' ').trim();
+    if (t) lines.push(t);
+  }
+  if (!lines.length) throw new Error(T('DOCX 里没有读到文字', 'No text found in this DOCX'));
+  var title = fname.replace(/\.docx$/i, '') || T('未命名', 'Untitled');
+  return makeBook(title, '', 'docx', splitChapters(lines.join('\n'), title));
+}
+async function parseHtmlBook(u8, fname){
+  var html = decodeText(u8);
+  var r = extractChapter(html);
+  var lines = (r.paras || []).slice();
+  if (!lines.length) throw new Error(T('这个 HTML 里没有读到文字', 'No text found in this HTML'));
+  var title = (r.heading && r.heading.length <= 40 ? r.heading : '') || fname.replace(/\.(x?html?|htm)$/i, '') || T('未命名', 'Untitled');
+  return makeBook(title, '', 'html', splitChapters(lines.join('\n'), title));
+}
+function mobiHtmlToText(html){
+  var h = String(html || '').replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '');
+  h = h.replace(/<br\s*\/?>/gi, '\n').replace(/<\/?(p|div|h[1-6]|li|tr|blockquote|mbp:pagebreak)[^>]*>/gi, '\n');
+  h = h.replace(/<[^>]+>/g, '');
+  h = h.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'");
+  h = h.replace(/&#(\d+);/g, function(_, d){ return String.fromCharCode(parseInt(d, 10)); });
+  h = h.replace(/\r/g, '').replace(/\n[ \t]+/g, '\n').replace(/\n{3,}/g, '\n\n');
+  return h.trim();
+}
+function parseMobi(u8, fname){
+  if (u8.length < 100) throw new Error(T('MOBI 文件不完整', 'Incomplete MOBI file'));
+  function u16(o){ return (u8[o] << 8) | u8[o + 1]; }
+  function u32(o){ return (((u8[o] << 24) | (u8[o + 1] << 16) | (u8[o + 2] << 8) | u8[o + 3]) >>> 0); }
+  var nRec = u16(76);
+  if (nRec < 2) throw new Error(T('MOBI 记录数为 0，读不出', 'MOBI has no records'));
+  var offs = []; for (var i = 0; i < nRec; i++) offs.push(u32(78 + i * 8));
+  offs.push(u8.length);
+  function rec(n){ return u8.subarray(Math.min(offs[n], u8.length), Math.min(offs[n + 1] || u8.length, u8.length)); }
+  var r0 = rec(0);
+  if (r0.length < 24) throw new Error(T('MOBI 头部读不出来', 'Unreadable MOBI header'));
+  var comp = (r0[0] << 8) | r0[1];
+  var textLen = ((r0[4] << 24) | (r0[5] << 16) | (r0[6] << 8) | r0[7]) >>> 0;
+  var textRecs = (r0[8] << 8) | r0[9];
+  var encr = (r0[12] << 8) | r0[13];
+  var magic = String.fromCharCode(r0[16] || 0, r0[17] || 0, r0[18] || 0, r0[19] || 0);
+  if (magic !== 'MOBI') throw new Error(T('不是可识别的 MOBI / AZW3 文件', 'Not a recognisable MOBI / AZW3 file'));
+  if (encr === 2) throw new Error(T('这本 MOBI / AZW3 有 DRM 加密，读不了（请换无 DRM 的副本）', 'This MOBI/AZW3 is DRM-protected (use a DRM-free copy)'));
+  if (comp === 17480) throw new Error(T('这本 MOBI 用了 Huff/CDIC 压缩，暂不支持；可先用 Calibre 转成 EPUB 再导入', 'Huff/CDIC compressed MOBI is not supported yet; convert it with Calibre to EPUB first'));
+  if (comp !== 1 && comp !== 2) throw new Error(T('不支持的 MOBI 压缩方式（{1}）', 'Unsupported MOBI compression ({1})', comp));
+  function hu32(o){ return (((r0[o] << 24) | (r0[o + 1] << 16) | (r0[o + 2] << 8) | r0[o + 3]) >>> 0); }
+  var hlen = hu32(20);
+  var encoding = 65001;
+  try{ if (hlen >= 0x10) encoding = hu32(16 + 0x0c) || 65001; }catch(e){}
+  function lz77(b){
+    var out = [], i = 0, n = b.length;
+    while (i < n){
+      var c = b[i++];
+      if (c === 0) out.push(0);
+      else if (c <= 8){ for (var j = 0; j < c && i < n; j++) out.push(b[i++]); }
+      else if (c <= 0x7f) out.push(c);
+      else if (c <= 0xbf){
+        if (i >= n) break;
+        var d = b[i++], pair = (((c << 8) | d) & 0x3fff), dist = pair >> 3, len = (pair & 7) + 3;
+        if (!dist) break;
+        for (var k = 0; k < len; k++){ var pos = out.length - dist; out.push(pos >= 0 ? out[pos] : 0); }
+      } else { out.push(32); out.push(c ^ 0x80); }
+    }
+    return out;
+  }
+  var chunks = [], total = 0;
+  var nUse = Math.min(textRecs, nRec - 1);
+  for (var r = 1; r <= nUse && total < textLen; r++){
+    var rb = rec(r);
+    var arr = (comp === 2) ? lz77(rb) : Array.prototype.slice.call(rb);
+    chunks.push(arr); total += arr.length;
+  }
+  var all = [];
+  chunks.forEach(function(a){ for (var q = 0; q < a.length; q++) all.push(a[q]); });
+  if (textLen && all.length > textLen) all.length = textLen;
+  var rawBytes = new Uint8Array(all.length); for (var z = 0; z < all.length; z++) rawBytes[z] = all[z] & 255;
+  var rawTxt = '';
+  try{ rawTxt = new TextDecoder(encoding === 1252 ? 'windows-1252' : 'utf-8').decode(rawBytes); }catch(e){ rawTxt = new TextDecoder('utf-8').decode(rawBytes); }
+  // 书名（full name）
+  var title = '';
+  try{
+    var fnOff = hu32(16 + 0x48), fnLen = hu32(16 + 0x4c);
+    if (fnOff && fnLen && fnOff + fnLen <= r0.length){ title = new TextDecoder('utf-8').decode(r0.subarray(fnOff, fnOff + fnLen)); }
+  }catch(e){}
+  // 作者（EXTH 100）
+  var author = '';
+  try{
+    var ex = 16 + hlen;
+    if (ex + 12 < r0.length && String.fromCharCode(r0[ex], r0[ex + 1], r0[ex + 2], r0[ex + 3]) === 'EXTH'){
+      var xcnt = ((r0[ex + 8] << 24) | (r0[ex + 9] << 16) | (r0[ex + 10] << 8) | r0[ex + 11]) >>> 0;
+      var p = ex + 12;
+      for (var xi = 0; xi < xcnt && p + 8 <= r0.length; xi++){
+        var xtype = ((r0[p] << 24) | (r0[p + 1] << 16) | (r0[p + 2] << 8) | r0[p + 3]) >>> 0;
+        var xlen = ((r0[p + 4] << 24) | (r0[p + 5] << 16) | (r0[p + 6] << 8) | r0[p + 7]) >>> 0;
+        if (xlen < 8) break;
+        if (xtype === 100 && p + xlen <= r0.length){ var av = new TextDecoder('utf-8').decode(r0.subarray(p + 8, p + xlen)); if (!author) author = av; }
+        if (xtype === 503 && !title && p + xlen <= r0.length){ title = new TextDecoder('utf-8').decode(r0.subarray(p + 8, p + xlen)); }
+        p += xlen;
+      }
+    }
+  }catch(e){}
+  var text = mobiHtmlToText(rawTxt);
+  function goodCount(t){ return (String(t).match(/[\u4e00-\u9fff\u3400-\u4dbfA-Za-z0-9]/g) || []).length; }
+  var bad = (rawTxt.slice(0, 4000).match(/[\u0000-\u0008\u000e-\u001f\ufffd]/g) || []).length;
+  if (goodCount(text) < 24 || (rawTxt.length > 200 && bad > rawTxt.length * 0.08)){
+    throw new Error(T('这本 AZW3 / MOBI 没有可直接提取的纯文本（多为纯 KF8 新格式）；请先用 Calibre 免费转成 EPUB 再导入', 'This AZW3 / MOBI has no directly extractable text (likely KF8-only); convert it to EPUB with Calibre (free) and import that'));
+  }
+  title = String(title || '').trim() || fname.replace(/\.(mobi|azw3?|prc)$/i, '') || T('未命名', 'Untitled');
+  return makeBook(title, String(author || '').trim(), 'mobi', splitChapters(text, title));
+}
+
+/* ---------- PDF：只取文字层（扫描版 / 纯图片会明确提示读不了） ---------- */
+function pdfLatin(u8){ return bin2str(u8, 0, u8.length); }
+function pdfUnesc(str){
+  var out = '';
+  for (var i = 0; i < str.length; i++){
+    var c = str.charAt(i);
+    if (c !== '\\'){ out += c; continue; }
+    i++; if (i >= str.length) break;
+    var d = str.charAt(i);
+    if (d === 'n') out += '\n'; else if (d === 'r') out += '\r'; else if (d === 't') out += '\t'; else if (d === 'b') out += '\b'; else if (d === 'f') out += '\f';
+    else if (d === '\r'){ if (str.charAt(i + 1) === '\n') i++; }
+    else if (d === '\n'){ }
+    else if (d >= '0' && d <= '7'){ var o = d; for (var k = 0; k < 2 && i + 1 < str.length && str.charAt(i + 1) >= '0' && str.charAt(i + 1) <= '7'; k++){ i++; o += str.charAt(i); } out += String.fromCharCode(parseInt(o, 8) & 255); }
+    else out += d;
+  }
+  return out;
+}
+function pdfHexNums(hex){ hex = String(hex || '').replace(/[^0-9a-fA-F]/g, ''); if (hex.length % 2) hex += '0'; var out = []; for (var i = 0; i < hex.length; i += 2) out.push(parseInt(hex.substr(i, 2), 16)); return out; }
+function pdfPadHex(n, w){ var h = n.toString(16).toUpperCase(); while (h.length < w) h = '0' + h; return h; }
+function pdfUtf16beHex(h){ h = String(h || ''); if (h.length % 4) h = new Array(4 - h.length % 4 + 1).join('0') + h; var s = ''; for (var i = 0; i < h.length; i += 4) s += String.fromCharCode(parseInt(h.substr(i, 4), 16)); return s; }
+function pdfParseCMap(text){
+  var map = {}, total = 0, k2 = 0;
+  var m, re1 = /beginbfchar([\s\S]*?)endbfchar/g;
+  while ((m = re1.exec(text))){
+    var r = /<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]*)>/g, mm;
+    while ((mm = r.exec(m[1]))){ map[mm[1].toUpperCase()] = pdfUtf16beHex(mm[2]); total++; if (mm[1].length >= 4) k2++; }
+  }
+  var re2 = /beginbfrange([\s\S]*?)endbfrange/g;
+  while ((m = re2.exec(text))){
+    var r2 = /<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>\s*(?:<([0-9a-fA-F]*)>|\[([^\]]*)\])/g, mm2;
+    while ((mm2 = r2.exec(m[1]))){
+      var a = parseInt(mm2[1], 16), b = parseInt(mm2[2], 16), w = mm2[1].length;
+      if (w >= 4) k2 += (b - a + 1);
+      total += (b - a + 1);
+      if (mm2[3] != null){
+        var base = parseInt(mm2[3] || '0', 16), blen = mm2[3].length || 4;
+        for (var c = a; c <= b && c - a < 65536; c++){ map[pdfPadHex(c, w)] = pdfUtf16beHex(pdfPadHex(base + (c - a), blen)); }
+      } else if (mm2[4] != null){
+        var arr = mm2[4].match(/<([0-9a-fA-F]*)>/g) || [];
+        for (var q = 0; q < arr.length && a + q <= b; q++){ map[pdfPadHex(a + q, w)] = pdfUtf16beHex(arr[q].replace(/[<>]/g, '')); }
+      }
+    }
+  }
+  return {map: map, keyLen: (total && k2 > total / 2) ? 2 : 1};
+}
+function pdfDecodeStr(bytes, font){
+  if (!font) { try{ return new TextDecoder('windows-1252').decode(new Uint8Array(bytes)); }catch(e){ return ''; } }
+  var out = '';
+  if (font.cmap){
+    var step = font.keyLen || 1, cm = font.cmap;
+    for (var i = 0; i < bytes.length; i += step){
+      var hx = ''; for (var k = 0; k < step; k++) hx += ('0' + ((bytes[i + k] || 0) & 255).toString(16)).slice(-2);
+      hx = hx.toUpperCase();
+      var cv = cm[hx];
+      if (cv != null) out += cv;
+      else if (step === 2 && i + 1 < bytes.length){
+        var h1 = ('0' + (bytes[i] & 255).toString(16)).slice(-2).toUpperCase();
+        if (cm[h1] != null){ out += cm[h1]; i -= 1; }
+      }
+    }
+    return out;
+  }
+  if (font.two){ for (var j = 0; j + 1 < bytes.length; j += 2) out += String.fromCharCode((bytes[j] << 8) | bytes[j + 1]); return out; }
+  try{ return new TextDecoder('windows-1252').decode(new Uint8Array(bytes)); }catch(e){ return ''; }
+}
+function pdfBalanced(s, idx){
+  var dep = 0, i = idx, n = s.length;
+  while (i < n){ if (s.substr(i, 2) === '<<'){ dep++; i += 2; } else if (s.substr(i, 2) === '>>'){ dep--; i += 2; if (!dep) return s.slice(idx, i); } else i++; }
+  return s.slice(idx);
+}
+async function parsePdfBook(u8, fname){
+  if (u8.length < 40) throw new Error(T('PDF 文件不完整', 'Incomplete PDF'));
+  var s = pdfLatin(u8);
+  if (!/^%PDF-/.test(s.slice(0, 8))) throw new Error(T('不是有效的 PDF 文件', 'Not a valid PDF'));
+  if (/\/Encrypt\s+\d+\s+\d+\s+R/.test(s)) throw new Error(T('这个 PDF 有加密保护，读不了；请先去掉密码，或转成 EPUB / TXT 再导入', 'This PDF is encrypted; remove the password or convert it to EPUB / TXT first'));
+  var objs = {};
+  var re = /(\d+)\s+(\d+)\s+obj\b/g, m;
+  while ((m = re.exec(s))){
+    var num = parseInt(m[1], 10), start = re.lastIndex;
+    var stIdx = s.indexOf('stream', start);
+    var isStream = false, dictStr = '', dataStart = 0, dataEnd = -1;
+    if (stIdx >= 0){
+      var after = stIdx + 6, nl = s.charAt(after) === '\r' ? (s.charAt(after + 1) === '\n' ? 2 : 1) : (s.charAt(after) === '\n' ? 1 : -1);
+      var head2 = s.slice(start, stIdx);
+      if (nl > 0 && head2.indexOf('endobj') < 0 && /<<[\s\S]*>>\s*$/.test(head2)){
+        isStream = true; dictStr = head2; dataStart = after + nl;
+        var lm = /\/Length\s+(\d+)(\s+\d+\s+R)?/.exec(dictStr);
+        if (lm && !lm[2]) dataEnd = dataStart + parseInt(lm[1], 10);
+        if (dataEnd < 0 || dataEnd > s.length || s.substr(dataEnd, 12).indexOf('endstream') < 0){
+          var es = s.indexOf('endstream', dataStart); dataEnd = es >= 0 ? es : Math.min(s.length, dataStart);
+        }
+      }
+    }
+    if (isStream){
+      objs[num] = {dict: dictStr, stream: u8.subarray(dataStart, Math.min(u8.length, dataEnd))};
+      var end2 = s.indexOf('endobj', dataEnd);
+      re.lastIndex = end2 >= 0 ? end2 + 6 : s.length;
+    } else {
+      var end = s.indexOf('endobj', start);
+      objs[num] = {dict: s.slice(start, end >= 0 ? end : s.length), stream: null};
+      re.lastIndex = end >= 0 ? end + 6 : s.length;
+    }
+  }
+  function refOf(v){ var mm = /^\s*(\d+)\s+\d+\s+R/.exec(v || ''); return mm ? objs[parseInt(mm[1], 10)] : null; }
+  function keyRef(d, key){ var mm = new RegExp('/' + key + '\\s+(\\d+)\\s+\\d+\\s+R').exec(d || ''); return mm ? objs[parseInt(mm[1], 10)] : null; }
+  async function decodeStream(o){
+    if (!o || !o.stream) return null;
+    var d = o.dict || '', b = o.stream;
+    var fm = /\/Filter\s*(\[[^\]]*\]|\/\w+)/.exec(d), filters = [];
+    if (fm){ var fr = /\/(\w+)/g, mf; while ((mf = fr.exec(fm[1]))) filters.push(mf[1]); }
+    var data = b;
+    for (var i = 0; i < filters.length; i++){
+      var f = filters[i];
+      if (f === 'FlateDecode' || f === 'Fl'){ data = await inflateBytes(data); }
+      else if (f === 'ASCIIHexDecode' || f === 'AHx'){ var hs = pdfLatin(data).replace(/[^0-9a-fA-F]/g, ''); if (hs.length % 2) hs += '0'; data = new Uint8Array(pdfHexNums(hs)); }
+      else if (f === 'DCTDecode' || f === 'JPXDecode' || f === 'JBIG2Decode') return null;
+      else return null;
+    }
+    return data;
+  }
+  // 对象流（ObjStm）
+  for (var on in objs){
+    var od = objs[on]; if (!od.stream || !/\/Type\s*\/ObjStm/.test(od.dict)) continue;
+    try{
+      var osd = await decodeStream(od); if (!osd) continue;
+      var txt = pdfLatin(osd);
+      var N = parseInt((/\/N\s+(\d+)/.exec(od.dict) || [0, 0])[1], 10), F = parseInt((/\/First\s+(\d+)/.exec(od.dict) || [0, 0])[1], 10);
+      var hdr = txt.slice(0, F).trim().split(/\s+/);
+      for (var oi = 0; oi < N; oi++){
+        var onum = parseInt(hdr[oi * 2], 10), ooff = parseInt(hdr[oi * 2 + 1], 10);
+        var nx = (oi + 1 < N) ? parseInt(hdr[(oi + 1) * 2 + 1], 10) : (txt.length - F);
+        if (!objs[onum]) objs[onum] = {dict: txt.slice(F + ooff, F + nx), stream: null};
+      }
+    }catch(e){}
+  }
+  // 页面顺序：从 Catalog → Pages → Kids 走；走不到就按文件里的 /Type /Page
+  var pages = [];
+  function textStr(d){ return d || ''; }
+  var catNum = -1;
+  for (var cn in objs){ if (/\/Type\s*\/Catalog\b/.test(objs[cn].dict)){ catNum = cn; break; } }
+  function walk(node, inhRes, depth){
+    if (!node || depth > 60) return;
+    var d = node.dict || '';
+    var rm = /\/Resources\s+(\d+)\s+\d+\s+R/.exec(d);
+    var res = inhRes;
+    if (rm){ res = objs[parseInt(rm[1], 10)] ? objs[parseInt(rm[1], 10)].dict : res; }
+    else { var ri = d.indexOf('/Resources'); if (ri >= 0 && d.substr(ri + 10).replace(/^\s+/, '').slice(0, 2) === '<<'){ res = pdfBalanced(d, d.indexOf('<<', ri)); } }
+    if (isNaN(depth) || depth == null) depth = 0;
+    if (/\/Type\s*\/Pages\b/.test(d) || /\/Kids\b/.test(d)){
+      var km = /\/Kids\s*\[([\s\S]*?)\]/.exec(d);
+      if (km){
+        var krefs = km[1].match(/(\d+)\s+\d+\s+R/g) || [];
+        for (var i = 0; i < krefs.length; i++){
+          var rn = parseInt(krefs[i], 10), node2 = objs[rn];
+          if (node2) walk(node2, res, (depth || 0) + 1);
+        }
+      }
+      return;
+    }
+    if (/\/Type\s*\/Page\b/.test(d)) pages.push({dict: d, res: res || ''});
+  }
+  if (catNum >= 0){ var pg = keyRef(objs[catNum].dict, 'Pages'); if (pg) walk(pg, '', 0); }
+  if (!pages.length){ for (var pn in objs){ var dd = objs[pn].dict; if (/\/Type\s*\/Page\b/.test(dd) && !/\/Type\s*\/Pages\b/.test(dd)) pages.push({dict: dd, res: dd}); } }
+  if (!pages.length) throw new Error(T('这个 PDF 里找不到页面', 'No pages found in this PDF'));
+  async function fontInfo(refStr){
+    var fo = refOf(refStr); if (!fo) return null;
+    var d = fo.dict || '';
+    var info = {cmap: null, keyLen: 1, two: /\/Subtype\s*\/Type0\b/.test(d)};
+    var um = /\/ToUnicode\s+(\d+)\s+\d+\s+R/.exec(d);
+    if (um){
+      var uo = objs[parseInt(um[1], 10)];
+      try{
+        var ub = await decodeStream(uo); if (ub){ var cm = pdfParseCMap(pdfLatin(ub)); info.cmap = cm.map; info.keyLen = cm.keyLen; } }
+      catch(e){}
+      if (info.cmap && Object.keys(info.cmap).length){ var kk = Object.keys(info.cmap)[0]; info.keyLen = (kk.length >= 4) ? 2 : 1; }
+    }
+    return info;
+  }
+  function extractContent(txt, fontMap){
+    var out = '', i = 0, n = txt.length, curFont = null, stack = [], lastOp = '';
+    function readStr(at){
+      var c = txt.charAt(at);
+      if (c === '('){
+        var depth = 1, j = at + 1, buf = '';
+        while (j < n && depth > 0){
+          var ch = txt.charAt(j);
+          if (ch === '\\'){ buf += ch + (txt.charAt(j + 1) || ''); j += 2; continue; }
+          if (ch === '(') depth++;
+          else if (ch === ')'){ depth--; if (!depth) break; }
+          buf += ch; j++;
+        }
+        return {tok: {t: 'str', v: pdfUnesc(buf), hex: false}, next: j + 1};
+      }
+      if (c === '<'){
+        var k = txt.indexOf('>', at); if (k < 0) k = n;
+        return {tok: {t: 'str', v: pdfHexNums(txt.slice(at + 1, k)), hex: true}, next: k + 1};
+      }
+      return null;
+    }
+    while (i < n){
+      var c = txt.charAt(i);
+      if (c === '%'){ while (i < n && txt.charAt(i) !== '\n' && txt.charAt(i) !== '\r') i++; continue; }
+      if (c === '(' || (c === '<' && txt.charAt(i + 1) !== '<')){
+        var rs = readStr(i); if (rs){ stack.push(rs.tok); i = rs.next; continue; }
+      }
+      if (c === '<' && txt.charAt(i + 1) === '<'){ i += pdfBalanced(txt, i).length; continue; }
+      if (c === '['){
+        var arr = [], j2 = i + 1;
+        while (j2 < n){
+          var cc = txt.charAt(j2);
+          if (cc === ']'){ j2++; break; }
+          if (cc === '(' || (cc === '<' && txt.charAt(j2 + 1) !== '<')){
+            var rs2 = readStr(j2); if (rs2){ arr.push(rs2.tok); j2 = rs2.next; continue; }
+          }
+          if (/[\s]/.test(cc)){ j2++; continue; }
+          var mnum = /^[+-]?(\d+\.?\d*|\.\d+)/.exec(txt.slice(j2));
+          if (mnum){ arr.push({t: 'num', v: parseFloat(mnum[0])}); j2 += mnum[0].length; continue; }
+          j2++;
+        }
+        stack.push({t: 'arr', v: arr}); i = j2; continue;
+      }
+      if (c === '/'){ var mn = /^\/[^\s\/\[\]<>(){}%]*/.exec(txt.slice(i)); stack.push({t: 'name', v: mn[0].slice(1)}); i += mn[0].length; continue; }
+      if (/\s/.test(c)){ i++; continue; }
+      var mw = /^[^\s\/\[\]<>(){}%]+/.exec(txt.slice(i));
+      var w = mw[0]; i += w.length;
+      if (/^[+-]?(\d+\.?\d*|\.\d+)$/.test(w)){ stack.push({t: 'num', v: parseFloat(w)}); continue; }
+      var op = w;
+      if (op === 'Tj'){
+        var sv = stack.length ? stack[stack.length - 1] : null;
+        if (sv && sv.t === 'str') out += pdfDecodeStr(sv.v, curFont);
+      } else if (op === "'" || op === '"'){
+        out += '\n'; var sv2 = stack.length ? stack[stack.length - 1] : null;
+        if (sv2 && sv2.t === 'str') out += pdfDecodeStr(sv2.v, curFont);
+      } else if (op === 'TJ'){
+        var av = stack.length ? stack[stack.length - 1] : null;
+        if (av && av.t === 'arr'){
+          var s2 = '';
+          for (var q = 0; q < av.v.length; q++){
+            var it = av.v[q];
+            if (it.t === 'str') s2 += pdfDecodeStr(it.v, curFont);
+            else if (it.t === 'num' && it.v <= -160) s2 += ' ';
+          }
+          out += s2;
+        }
+      } else if (op === 'Tf'){
+        var nm = stack.length >= 2 ? stack[stack.length - 2] : null;
+        if (nm && nm.t === 'name') curFont = fontMap[nm.v] || null;
+      } else if (op === 'Td' || op === 'TD' || op === 'T*' || op === 'BT' || op === 'ET' || op === 'Tm'){
+        if (out && out.charAt(out.length - 1) !== '\n') out += '\n';
+      }
+      stack = []; lastOp = op;
+    }
+    return out;
+  }
+  var allText = '';
+  for (var pi = 0; pi < pages.length; pi++){
+    var pd = pages[pi].dict, pres = pages[pi].res || '';
+    // fonts
+    var fontMap = {};
+    try{
+      var fr = /\/Font\s+(\d+)\s+\d+\s+R/.exec(pres), fdict = '';
+      if (fr && objs[parseInt(fr[1], 10)]) fdict = objs[parseInt(fr[1], 10)].dict || '';
+      else { var fi2 = pres.indexOf('/Font'); if (fi2 >= 0){ var rest = pres.slice(fi2 + 5).replace(/^\s+/, ''); if (rest.slice(0, 2) === '<<') fdict = pdfBalanced(pres, pres.indexOf('<<', fi2)); } }
+      var fpair = /(\/[^\s\/\[\]<>(){}]+)\s+(\d+\s+\d+\s+R)/g, fm2;
+      var fnames = [];
+      while ((fm2 = fpair.exec(fdict))) fnames.push([fm2[1].slice(1), fm2[2]]);
+      for (var fq = 0; fq < fnames.length && fq < 24; fq++){
+        try{ var fin = await fontInfo(fnames[fq][1]); if (fin) fontMap[fnames[fq][0]] = fin; }catch(e){}
+      }
+    }catch(e){}
+    // content
+    var cRefs = [];
+    var cm2 = /\/Contents\s+(\d+)\s+\d+\s+R/.exec(pd);
+    if (cm2){ cRefs.push(parseInt(cm2[1], 10)); }
+    else { var cm3 = /\/Contents\s*\[([\s\S]*?)\]/.exec(pd); if (cm3){ (cm3[1].match(/(\d+)\s+\d+\s+R/g) || []).forEach(function(x){ cRefs.push(parseInt(x, 10)); }); } }
+    for (var ci = 0; ci < cRefs.length; ci++){
+      var co = objs[cRefs[ci]]; if (!co) continue;
+      try{ var cb = await decodeStream(co); if (cb) allText += extractContent(pdfLatin(cb), fontMap) + '\n\f\n'; }catch(e){}
+    }
+  }
+  var final = pdfTidy(allText);
+  var good = (final.match(/[\u4e00-\u9fff\u3400-\u4dbfA-Za-z0-9]/g) || []).length;
+  if (good < 24) throw new Error(T('这个 PDF 没有读到文字层（可能是扫描版 / 图片型 PDF）；本软件不做 OCR，请先用 OCR 转成文字，或换 EPUB / TXT', 'No text layer found in this PDF (it may be a scanned or image-only PDF); this app does not OCR — convert it to text first, or use EPUB / TXT'));
+  var title = fname.replace(/\.pdf$/i, '') || T('未命名', 'Untitled');
+  return makeBook(title, '', 'pdf', splitChapters(final, title));
+}
+function pdfTidy(raw){
+  var t = String(raw || '').replace(/\r/g, '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/\u00a0/g, ' ');
+  t = t.replace(/\f/g, '\n').replace(/[ \t]+\n/g, '\n').replace(/\n[ \t]+/g, '\n').replace(/[ \t]{2,}/g, ' ');
+  var lines = t.split('\n').map(function(l){ return l.trim(); }).filter(function(l){ return l.length > 0; });
+  var out = [];
+  for (var i = 0; i < lines.length; i++){
+    var l = lines[i];
+    if (!out.length){ out.push(l); continue; }
+    var prev = out[out.length - 1];
+    var head = /^(第\s*[0-9一二三四五六七八九十百千万零〇两]+\s*[章回节卷部篇集]|楔子|序章|尾声|番外|后记|Chapter\s)/i.test(l);
+    var pend = /[。！？!?…”’」』）)]$/.test(prev) || prev.length <= 12;
+    var asciiJoin = /[A-Za-z0-9]$/.test(prev) && /^[A-Za-z0-9]/.test(l);
+    if (head || pend) out.push(l);
+    else out[out.length - 1] = prev + (asciiJoin ? ' ' : '') + l;
+  }
+  return out.join('\n');
+}
+
+var shQTimer = 0;
+
 /* ================= 检查更新 / 升级（平时不联网，只在点按钮时读一次版本清单） =================
    版本清单：https://podcatcher962.github.io/versions.json（主）与 GitHub raw（备）；
    只读版本号、包名、大小、sha256 与下载地址，不带任何本机信息。
    下载交给系统浏览器：安卓壳里 location.href 由 WebViewClient 交给浏览器，
    Windows 壳里 window.open 由宿主改为系统默认浏览器；页面自己不下载、不覆盖安装。 */
-var VER = '0.11.0';
+var VER = '0.12.0';
 var UPD = { busy: false, last: null };
 var UPD_SRC = [
   'https://podcatcher962.github.io/versions.json',
@@ -3685,7 +4581,7 @@ var STORY_CACHE = null, ST_WIN = null, GLIMIT = null;
 var PEOPLE_Q = '', PEOPLE_ALL = false, PEOPLE_LIMIT = 100;
 var SHELF_ALL = [], PROMPT_CB = null;
 var SH_LS = 'emendleaf_shelves_v1';
-var SH = {q: '', sort: 'recent', cur: 'all'};
+var SH = {q: '', sort: 'recent', cur: 'all', hits: [], hq: '', qseq: 0, sel: {}, batch: false};
 var SHV = shLoad();
 
 function emptyModel(){ return {chars: [], byId: {}, facts: [], co: [], aliasMap: {}, tokens: [], _src: '', names: [], chCounts: {}}; }
@@ -3829,7 +4725,7 @@ function shListHTML(){
   var list = SHELF_ALL.slice();
   if (SH.cur !== 'all') list = list.filter(function(b){ return (SHV.map[b.id] || []).indexOf(SH.cur) >= 0; });
   var q = String(SH.q || '').trim().toLowerCase();
-  if (q) list = list.filter(function(b){ return String(b.title || '').toLowerCase().indexOf(q) >= 0 || String(b.author || '').toLowerCase().indexOf(q) >= 0; });
+  if (q) list = list.filter(function(b){ var hay = (String(b.title || '') + ' ' + tradOf(String(b.title || '')) + ' ' + String(b.author || '') + ' ' + tradOf(String(b.author || ''))).toLowerCase(); return hay.indexOf(q) >= 0; });
   function lastRead(b){ var p = prog[b.id]; return (p && p.ts) || 0; }
   var charsOf = {};
   function sizeOf(b){ if (charsOf[b.id] == null) charsOf[b.id] = totalChars(b); return charsOf[b.id]; }
@@ -3837,10 +4733,11 @@ function shListHTML(){
   else if (SH.sort === 'size') list.sort(function(a, b){ return sizeOf(b) - sizeOf(a); });
   else if (SH.sort === 'added') list.sort(function(a, b){ return (b.added || 0) - (a.added || 0); });
   else list.sort(function(a, b){ return (lastRead(b) - lastRead(a)) || ((b.added || 0) - (a.added || 0)); });
+  var hitsH = shMarksHTML();
   if (!list.length){
-    if (q) return '<div class="empty" style="padding:14px 2px">' + T('这个书架里没有书名或作者带「{1}」的书。', 'No book on this shelf matches “{1}”.', escHtml(trunc(SH.q.trim(), 16))) + '</div>';
-    if (SH.cur !== 'all') return '<div class="empty" style="padding:14px 2px">' + T('这个书架还是空的：在「全部」里点某本书的「书架」按钮，把它归进来。', 'This shelf is empty: open “All” and tap a book’s “Shelves” button to put it here.') + '</div>';
-    return '<div class="empty" style="padding:6px 2px">' + T('书架还是空的。导入一本 TXT、EPUB 或 ZIP 压缩包开始，或先打开内置的示例书体验。', 'The shelf is empty. Import a TXT, EPUB or ZIP archive to start, or try the built-in sample book first.') + '</div>';
+    if (q) return '<div class="empty" style="padding:14px 2px">' + T('这个书架里没有书名或作者带「{1}」的书。', 'No book on this shelf matches “{1}”.', escHtml(trunc(SH.q.trim(), 16))) + '</div>' + hitsH;
+    if (SH.cur !== 'all') return '<div class="empty" style="padding:14px 2px">' + T('这个书架还是空的：在「全部」里点某本书的「书架」按钮，把它归进来，或用「导入文件夹」一次导入。', 'This shelf is empty: open “All” and tap a book’s “Shelves” button to put it here, or use “Import folder”.') + '</div>' + hitsH;
+    return '<div class="empty" style="padding:6px 2px">' + T('书架还是空的。导入一本书（TXT / EPUB / PDF / MOBI / DOCX / HTML / ZIP）或一个文件夹开始，或先打开内置的示例书体验。', 'The shelf is empty. Import a book (TXT / EPUB / PDF / MOBI / DOCX / HTML / ZIP) or a folder to start, or try the built-in sample book first.') + '</div>' + hitsH;
   }
   return list.map(function(b){
     var p = prog[b.id];
@@ -3849,29 +4746,34 @@ function shListHTML(){
     var sids = SHV.map[b.id] || [];
     var tags = sids.map(function(id){ var s = shById(id); return s ? '<span class="sh-tag">' + escHtml(s.name) + '</span>' : ''; }).join('');
     var lr = lastRead(b);
-    return '<div class="sh-row"><div class="sh-ico">' + escHtml(fmt.slice(0, 3)) + '</div>'
-      + '<div class="sh-main"><div class="sh-title">' + escHtml(b.title) + '</div>'
-      + '<div class="sh-sub">' + escHtml(b.author || T('未知作者', 'Unknown author')) + T(' · {1} 章 · {2} · 已读 {3}%', ' · {1} ch. · {2} · {3}% read', b.chapters.length, shelfFmtSize(sizeOf(b)), Math.min(100, pct)) + (b.modified ? T(' · 已修改', ' · edited') : '') + (lr ? T(' · 最近阅读 {1}', ' · read {1}', escHtml(fmtTime(lr))) : '') + '</div>'
-      + (tags ? '<div class="sh-tags">' + tags + '</div>' : '') + '</div>'
-      + '<div class="sh-btns"><button class="btn small primary" data-act="openRec" data-id="' + escAttr(b.id) + '">' + T('打开', 'Open') + '</button>'
+    var ck = SH.batch ? '<label class="sh-ck"><input type="checkbox" class="sh-sel-cb" data-id="' + escAttr(b.id) + '"' + ((SH.sel && SH.sel[b.id]) ? ' checked' : '') + ' aria-label="' + escAttr(T('选择', 'Select')) + '"></label>' : '';
+    var acts = SH.batch ? '' : '<button class="btn small primary" data-act="openRec" data-id="' + escAttr(b.id) + '">' + T('打开', 'Open') + '</button>'
+      + '<button class="btn small" data-act="shEdit" data-id="' + escAttr(b.id) + '">' + T('书名 / 作者', 'Title / author') + '</button>'
       + '<button class="btn small" data-act="shAssign" data-id="' + escAttr(b.id) + '">' + T('书架', 'Shelves') + '</button>'
       + (SH.cur !== 'all' ? '<button class="btn small" data-act="shRemoveFrom" data-id="' + escAttr(b.id) + '">' + T('移出', 'Remove') + '</button>' : '')
-      + '<button class="btn small danger" data-act="delRec" data-id="' + escAttr(b.id) + '">' + T('删除', 'Delete') + '</button></div></div>';
-  }).join('');
+      + '<button class="btn small danger" data-act="delRec" data-id="' + escAttr(b.id) + '">' + T('删除', 'Delete') + '</button>';
+    return '<div class="sh-row' + (SH.batch ? ' sel-mode' : '') + '">' + ck + shCoverHTML(b)
+      + '<div class="sh-main"><div class="sh-title">' + escHtml(disp(b.title)) + '</div>'
+      + '<div class="sh-sub">' + escHtml(b.author ? disp(b.author) : T('未知作者', 'Unknown author')) + T(' · {1} 章 · {2} · 已读 {3}%', ' · {1} ch. · {2} · {3}% read', b.chapters.length, shelfFmtSize(sizeOf(b)), Math.min(100, pct)) + (b.modified ? T(' · 已修改', ' · edited') : '') + (lr ? T(' · 最近阅读 {1}', ' · read {1}', escHtml(fmtTime(lr))) : '') + '</div>'
+      + (tags ? '<div class="sh-tags">' + tags + '</div>' : '') + '</div>'
+      + '<div class="sh-btns">' + acts + '</div></div>';
+  }).join('') + hitsH;
 }
 function shelfBodyHTML(){
   var sorts = [['recent', T('最近阅读', 'Recently read')], ['added', T('最近导入', 'Recently added')], ['title', T('按书名', 'By title')], ['size', T('按大小', 'By size')]];
   return '<div class="sh-chips" id="shChips">' + shChipsHTML() + '</div>'
     + '<div id="shCurAct">' + shCurActHTML() + '</div>'
-    + '<div class="field-row sh-search"><input type="search" id="shQ" placeholder="' + escAttr(T('搜书名或作者', 'Search title or author')) + '" value="' + escAttr(SH.q) + '"><select id="shSort" class="sh-sort">' + sorts.map(function(x){ return '<option value="' + x[0] + '"' + (SH.sort === x[0] ? ' selected' : '') + '>' + escHtml(x[1]) + '</option>'; }).join('') + '</select></div>'
+    + '<div class="sh-toolbar"><button class="btn small' + (SH.batch ? ' on' : '') + '" data-act="shBatchToggle">' + (SH.batch ? T('完成批量', 'Done') : T('批量管理', 'Select')) + '</button><div id="shBatchHost">' + shBatchBarHTML() + '</div></div>'
+    + '<div class="field-row sh-search"><input type="search" id="shQ" placeholder="' + escAttr(T('搜书名、作者、划线与想法', 'Search titles, authors, highlights & notes')) + '" value="' + escAttr(SH.q) + '"><select id="shSort" class="sh-sort">' + sorts.map(function(x){ return '<option value="' + x[0] + '"' + (SH.sort === x[0] ? ' selected' : '') + '>' + escHtml(x[1]) + '</option>'; }).join('') + '</select></div>'
     + '<div id="shList">' + shListHTML() + '</div>'
-    + '<div class="btn-row" style="margin-top:12px"><button class="btn primary" data-act="importFromShelf">' + T('导入 TXT / EPUB / ZIP', 'Import TXT / EPUB / ZIP') + '</button><button class="btn" data-act="addDemo">' + T('添加示例书《雾川夜航》', 'Add the sample book') + '</button></div>'
-    + '<p class="muted" style="margin-top:12px">' + T('书架保存在本机（IndexedDB）；「自定义书架」只是分类标签，一本书可放进多个书架，删书架或清空书架都不会删书。换设备或清缓存前请先导出需要的书。也可以把文件直接拖进窗口导入。', 'The shelf is stored on this device (IndexedDB). Custom shelves are just labels — a book can be on several, and clearing or deleting a shelf never deletes a book. Export the books you need before switching devices or clearing site data. You can also drag files straight into the window.') + '</p>'
+    + '<div class="btn-row" style="margin-top:12px"><button class="btn primary" data-act="importFromShelf">' + T('导入文件（可多选）', 'Import files (multi-select)') + '</button><button class="btn" data-act="importDir" title="' + escAttr(T('递归导入子文件夹里的书；每个一级子文件夹自动建成同名书架', 'Recursively imports subfolders; each top-level subfolder becomes a shelf of the same name')) + '">' + T('导入文件夹', 'Import folder') + '</button><button class="btn" data-act="addDemo">' + T('添加示例书《雾川夜航》', 'Add the sample book') + '</button></div>'
+    + '<p class="muted" style="margin-top:12px">' + T('书架保存在本机（IndexedDB）；「自定义书架」只是分类标签，一本书可放进多个书架，删书架或清空书架都不会删书。也可以点「导入文件夹」，或把文件夹直接拖进窗口：每个一级子文件夹会建成一个同名书架，更深的子文件夹里的书归到那个一级书架；ZIP 书箱里的书留在「全部」。换设备或清缓存前请先导出需要的书。', 'The shelf is stored on this device (IndexedDB). Custom shelves are just labels — a book can be on several, and clearing or deleting a shelf never deletes a book. Use “Import folder” or drag a folder into the window: each top-level subfolder becomes a shelf of the same name and books in deeper subfolders join that shelf; books inside ZIP archives stay in “All”. Export the books you need before switching devices or clearing site data.') + '</p>'
     + '<p class="sh-sign"><button class="lnk" data-act="doc" data-doc="open">' + T('© 2026 永远的兰兰（Lanlan Eternal） · MIT 开源许可 · 保留署名', '© 2026 Lanlan Eternal · MIT licence · attribution kept') + '</button></p>';
 }
 function shRefresh(){
   var c = $('#shChips'); if (c) c.innerHTML = shChipsHTML();
   var a = $('#shCurAct'); if (a) a.innerHTML = shCurActHTML();
+  var t = $('#shBatchHost'); if (t) t.innerHTML = shBatchBarHTML();
   var l = $('#shList'); if (l) l.innerHTML = shListHTML();
 }
 async function openShelf(){
@@ -3884,6 +4786,7 @@ async function openShelf(){
   if (chg) shSave();
   SHELF_ALL = all;
   if (SH.cur !== 'all' && !shById(SH.cur)) SH.cur = 'all';
+  try{ Object.keys(SH.sel || {}).forEach(function(k){ if (!have[k]) delete SH.sel[k]; }); }catch(e){}
   openModal(T('书架', 'Shelf'), shelfBodyHTML());
 }
 function deleteRec(id){
@@ -3975,13 +4878,13 @@ function renderTOC(){
     var bms = BMARKS.slice().sort(function(a, b){ return a.ch - b.ch || (a.page || 0) - (b.page || 0); });
     bmHtml = '<div class="sec-title">' + T('书签（{1}）', 'Bookmarks ({1})', bms.length) + '</div><div class="bm-list">' + bms.map(function(b){
       var t = b.text || ((BOOK.chapters[b.ch] && BOOK.chapters[b.ch].title) || '');
-      return '<div class="bm-row"><button class="toc-item bm-go" data-act="bmGo" data-id="' + escAttr(b.id) + '"><span class="toc-num">★</span><span class="bm-tx">' + escHtml(trunc(t, 40)) + '<small>' + T('第 {1} 章', 'Ch. {1}', b.ch + 1) + (b.s >= 0 ? ' · ' + T('句子', 'sentence') : '') + '</small></span></button><button class="bm-del" data-act="bmDel" data-id="' + escAttr(b.id) + '" title="' + escAttr(T('删除书签', 'Remove bookmark')) + '" aria-label="' + escAttr(T('删除书签', 'Remove bookmark')) + '">×</button></div>';
+      return '<div class="bm-row"><button class="toc-item bm-go" data-act="bmGo" data-id="' + escAttr(b.id) + '"><span class="toc-num">★</span><span class="bm-tx">' + escHtml(trunc(disp(t), 40)) + '<small>' + T('第 {1} 章', 'Ch. {1}', b.ch + 1) + (b.s >= 0 ? ' · ' + T('句子', 'sentence') : '') + '</small></span></button><button class="bm-del" data-act="bmDel" data-id="' + escAttr(b.id) + '" title="' + escAttr(T('删除书签', 'Remove bookmark')) + '" aria-label="' + escAttr(T('删除书签', 'Remove bookmark')) + '">×</button></div>';
     }).join('') + '</div><div class="divider"></div>';
   }
   var bmCnt = {};
   BMARKS.forEach(function(b){ bmCnt[b.ch] = (bmCnt[b.ch] || 0) + 1; });
   box.innerHTML = bmHtml + '<p class="pane-note">' + T('共 {1} 章，点标题跳转。带 <span class="toc-bd">✦</span> 的是已预读伴读的章节。', '{1} chapter(s). Click a title to jump. A <span class="toc-bd">✦</span> marks a chapter with a pre-read companion pack.', BOOK.chapters.length) + '</p>' + BOOK.chapters.map(function(ch, i){
-    return '<button class="toc-item' + (i === cur.ch ? ' on' : '') + '" data-act="goCh" data-i="' + i + '"><span class="toc-num">' + (i + 1) + '</span><span>' + escHtml(ch.title) + '</span>' + (bmCnt[i] ? ' <span class="toc-bm" title="' + escAttr(T('有 {1} 个书签', '{1} bookmark(s)', bmCnt[i])) + '">★' + bmCnt[i] + '</span>' : '') + (typeof PACK_CI !== 'undefined' && PACK_CI[i] ? ' <span class="toc-bd" title="' + escAttr(T('已预读伴读', 'Pre-read companion')) + '">✦</span>' : '') + '</button>';
+    return '<button class="toc-item' + (i === cur.ch ? ' on' : '') + '" data-act="goCh" data-i="' + i + '"><span class="toc-num">' + (i + 1) + '</span><span>' + escHtml(disp(ch.title)) + '</span>' + (bmCnt[i] ? ' <span class="toc-bm" title="' + escAttr(T('有 {1} 个书签', '{1} bookmark(s)', bmCnt[i])) + '">★' + bmCnt[i] + '</span>' : '') + (typeof PACK_CI !== 'undefined' && PACK_CI[i] ? ' <span class="toc-bd" title="' + escAttr(T('已预读伴读', 'Pre-read companion')) + '">✦</span>' : '') + '</button>';
   }).join('');
 }
 
@@ -4130,7 +5033,7 @@ function paraHTML(text, pIdx){
   var namesOn = !!(MODEL && MODEL._src && S.highlight);
   var sentOn = !!(SENT && BOOK && SENT.ch === ch && SENT.p === pIdx && SENT.e > SENT.s);
   var nMk = mk ? mk.length : 0, nTm = terms ? terms.length : 0;
-  if (!namesOn && !nMk && !nTm && !sentOn) return escHtml(text);
+  if (!namesOn && !nMk && !nTm && !sentOn) return escHtml(S.trad ? tradOf(text) : text);
   var n = text.length, i, q;
   var nameId = new Array(n), termIx = new Array(n), markIx = new Array(n), sentA = null;
   for (i = 0; i < n; i++){ nameId[i] = ''; termIx[i] = -1; markIx[i] = -1; }
@@ -4159,7 +5062,7 @@ function paraHTML(text, pIdx){
     var mi = markIx[pos], ni = nameId[pos], ti = termIx[pos], si = sentA ? sentA[pos] : 0;
     var j = pos + 1;
     while (j < n && markIx[j] === mi && nameId[j] === ni && termIx[j] === ti && (sentA ? sentA[j] : 0) === si) j++;
-    var seg = escHtml(text.slice(pos, j));
+    var seg = escHtml(S.trad ? tradOf(text.slice(pos, j)) : text.slice(pos, j));
     if (si) seg = '<span class="sent-hl">' + seg + '</span>';
     if (ti >= 0) seg = '<span class="bt" data-w="' + escAttr(terms[ti].w) + '">' + seg + '</span>';
     if (ni) seg = '<span class="cname" data-cid="' + escAttr(ni) + '">' + seg + '</span>';
@@ -4274,15 +5177,15 @@ function sBarHTML(){
   var terms = (typeof curTerms === 'function') ? curTerms(SENT.text) : [];
   var dictHits = dictLookup(SENT.text);
   var chipHtml = '';
-  if (terms.length) chipHtml += terms.slice(0, 6).map(function(t){ return '<button class="sb-term bt-ai" data-act="bdTerm" data-w="' + escAttr(t.w) + '">' + escHtml(t.w) + ' <i>' + T('伴读', 'pack') + '</i></button>'; }).join('');
-  if (dictHits.length) chipHtml += dictHits.slice(0, 5).map(function(d){ return '<button class="sb-term bt-dict" data-act="dictPop" data-w="' + escAttr(d.w) + '">' + escHtml(d.w) + ' <i>' + T('词典', 'dict') + '</i></button>'; }).join('');
+  if (terms.length) chipHtml += terms.slice(0, 6).map(function(t){ return '<button class="sb-term bt-ai" data-act="bdTerm" data-w="' + escAttr(t.w) + '">' + escHtml(disp(t.w)) + ' <i>' + T('伴读', 'pack') + '</i></button>'; }).join('');
+  if (dictHits.length) chipHtml += dictHits.slice(0, 5).map(function(d){ return '<button class="sb-term bt-dict" data-act="dictPop" data-w="' + escAttr(d.w) + '">' + escHtml(disp(d.w)) + ' <i>' + T('词典', 'dict') + '</i></button>'; }).join('');
   var word0 = wordAt(SENT.text, (typeof SENT.off === 'number' ? SENT.off : 0) - SENT.s);
   var notePrev = '';
   if (ov && (ov.note || (ov.tags && ov.tags.length))){
-    notePrev = '<div class="sb-noteprev">' + mkTagsHtml(ov) + (ov.note ? '<span class="sb-note-tx">' + escHtml(trunc(ov.note, 90)) + '</span>' : '') + '</div>';
+    notePrev = '<div class="sb-noteprev">' + mkTagsHtml(ov) + (ov.note ? '<span class="sb-note-tx">' + escHtml(trunc(disp(ov.note), 90)) + '</span>' : '') + '</div>';
   }
   var bmS = bmAtSent();
-  return '<div class="sb-quote">“' + escHtml(trunc(SENT.text, 150)) + '”</div>' + notePrev
+  return '<div class="sb-quote">“' + escHtml(trunc(disp(SENT.text), 150)) + '”</div>' + notePrev
     + '<div class="sb-row"><span class="sb-lab">' + T('划线', 'Highlight') + '</span><div class="sb-dots">' + dots + '</div>'
     + '<button class="btn small" data-act="mkNote">' + (ov && ov.note ? T('改想法', 'Edit note') : T('写想法', 'Add note')) + '</button>'
     + (ov ? '<button class="btn small" data-act="mkOff">' + T('取消划线', 'Remove') + '</button>' : '')
@@ -4291,7 +5194,7 @@ function sBarHTML(){
     + '<span class="grow"></span><button class="sb-x" data-act="sbClose" aria-label="' + escAttr(T('关闭', 'Close')) + '">×</button></div>'
     + '<div class="sb-row"><span class="sb-lab">' + T('伴读', 'Companion') + '</span>'
     + '<button class="btn small primary" data-act="sbExplain">✦ ' + T('解释这句', 'Explain this sentence') + '</button>'
-    + '<button class="btn small" data-act="sbWord">' + T('问词', 'Ask a word') + (word0 ? '：' + escHtml(word0) : '') + '</button>'
+    + '<button class="btn small" data-act="sbWord">' + T('问词', 'Ask a word') + (word0 ? '：' + escHtml(disp(word0)) : '') + '</button>'
     + (SENT.ch === cur.ch ? '<button class="btn small" data-act="sbAsk">' + T('追问', 'Follow-up') + '</button>' : '')
     + '</div>'
     + (chipHtml ? '<div class="sb-terms">' + chipHtml + '</div>' : '');
@@ -4337,7 +5240,7 @@ function openNoteModal(){
   }).join('');
   var hasContent = !!(String(m.note || '').trim() || (m.tags && m.tags.length));
   openModal(T('写想法', 'Add a note'),
-    '<p class="muted">' + T('这一段划线：', 'Highlighted passage:') + '</p><pre class="ai-prev">“' + escHtml(trunc(m.text, 160)) + '”</pre>'
+    '<p class="muted">' + T('这一段划线：', 'Highlighted passage:') + '</p><pre class="ai-prev">“' + escHtml(trunc(disp(m.text), 160)) + '”</pre>'
     + '<div class="mk-noterow"><span class="muted">' + T('颜色', 'Colour') + '</span><div class="sb-dots" id="mkNoteDots">' + dots + '</div>'
     + '<span class="muted" style="margin-left:auto">' + T('标签', 'Tags') + '</span><div class="mk-tagrow" id="mkTagRow">' + tagBtns + '</div></div>'
     + '<textarea id="mkNote" class="ai-ta" rows="' + rows + '" maxlength="2000" placeholder="' + escAttr(T('记下你的想法、疑问或线索…', 'Jot down your thought, question or clue…')) + '">' + escHtml(m.note || '') + '</textarea>'
@@ -4695,10 +5598,10 @@ function notesListHTML(){
   Object.keys(byCh).map(Number).sort(function(a, b){ return a - b; }).forEach(function(ch){
     var arr = byCh[ch].sort(function(a, b){ return a.p - b.p || a.s - b.s; });
     var title = BOOK.chapters[ch] ? BOOK.chapters[ch].title : '';
-    html += '<div class="nt-ch"><div class="nt-title">' + T('第 {1} 章 · {2}', 'Ch. {1} · {2}', ch + 1, escHtml(title)) + '</div>'
+    html += '<div class="nt-ch"><div class="nt-title">' + T('第 {1} 章 · {2}', 'Ch. {1} · {2}', ch + 1, escHtml(disp(title))) + '</div>'
       + arr.map(function(m){
         var tags = mkTagsHtml(m);
-        return '<div class="nt-item"><span class="nt-dot md-' + escAttr(m.color || 'yellow') + '"></span><div class="nt-main"><div class="nt-quote">“' + escHtml(trunc(m.text, 100)) + '”</div>' + (tags ? '<div class="nt-tags">' + tags + '</div>' : '') + (m.note ? '<div class="nt-note">' + escHtml(m.note) + '</div>' : '') + '<div class="nt-acts"><button class="lnk" data-act="ntGo" data-id="' + escAttr(m.id) + '">' + T('跳转', 'Jump') + '</button><button class="lnk" data-act="ntEdit" data-id="' + escAttr(m.id) + '">' + T('改想法', 'Edit') + '</button><button class="lnk" data-act="ntDel" data-id="' + escAttr(m.id) + '">' + T('删除', 'Delete') + '</button></div></div></div>';
+        return '<div class="nt-item"><span class="nt-dot md-' + escAttr(m.color || 'yellow') + '"></span><div class="nt-main"><div class="nt-quote">“' + escHtml(trunc(disp(m.text), 100)) + '”</div>' + (tags ? '<div class="nt-tags">' + tags + '</div>' : '') + (m.note ? '<div class="nt-note">' + escHtml(disp(m.note)) + '</div>' : '') + '<div class="nt-acts"><button class="lnk" data-act="ntGo" data-id="' + escAttr(m.id) + '">' + T('跳转', 'Jump') + '</button><button class="lnk" data-act="ntEdit" data-id="' + escAttr(m.id) + '">' + T('改想法', 'Edit') + '</button><button class="lnk" data-act="ntDel" data-id="' + escAttr(m.id) + '">' + T('删除', 'Delete') + '</button></div></div></div>';
       }).join('') + '</div>';
   });
   return html;
@@ -4735,7 +5638,7 @@ function buildNotesMd(book, marks, packs, bms){
   marks = marks || [];
   if (en){
     L.push('# Reading notes &amp; companion — ' + book.title, '');
-    L.push('> Exported by Emendleaf 0.11. Highlights and notes are yours. Companion packs are AI-generated and may be wrong, incomplete or misleading; trust the text itself.', '');
+    L.push('> Exported by Emendleaf 0.12. Highlights and notes are yours. Companion packs are AI-generated and may be wrong, incomplete or misleading; trust the text itself.', '');
     L.push('## Highlights &amp; notes', '');
     if (!marks.length) L.push('(none)');
     Object.keys(S2);
@@ -4769,7 +5672,7 @@ function buildNotesMd(book, marks, packs, bms){
     return L.join('\n');
   }
   L.push('# 《' + book.title + '》划线笔记与伴读', '');
-  L.push('> 由 Emendleaf 0.11 导出。划线与想法是你自己的记录；伴读部分由 AI 预读生成，可能有错误、遗漏或误读，请以原文为准。', '');
+  L.push('> 由 Emendleaf 0.12 导出。划线与想法是你自己的记录；伴读部分由 AI 预读生成，可能有错误、遗漏或误读，请以原文为准。', '');
   L.push('## 划线笔记', '');
   if (!marks.length) L.push('（还没有划线）');
   var g = {}; marks.forEach(function(m){ (g[m.ch] || (g[m.ch] = [])).push(m); });
@@ -4827,6 +5730,8 @@ function isMidTap(clientX, clientY){
   var r = box.getBoundingClientRect();
   if (clientY < r.top || clientY > r.bottom) return false;
   var x = (clientX - r.left) / Math.max(1, r.width);
+  if (S.tapZone === 'off') return true;
+  if (S.tapZone === 'edge') return x >= 0.18 && x <= 0.82;
   return x > 0.32 && x < 0.68;
 }
 
@@ -5347,7 +6252,7 @@ function unignoreAll(){
 }
 
 window.EL = {
-  VERSION: '0.11.0',
+  VERSION: '0.12.0',
   analyzeBook: analyzeBook,
   splitChapters: splitChapters,
   decodeText: decodeText,
@@ -5479,7 +6384,16 @@ window.EL = {
   getNTQ: function(){ return NTQ; },
   setNTQ: function(o){ if (o) for (var kk in o) NTQ[kk] = o[kk]; ntRefreshBody(); },
   notesListHTML: notesListHTML, ntEdit: ntEdit,
-  getMK_TAGS: function(){ return MK_TAGS; }
+  getMK_TAGS: function(){ return MK_TAGS; },
+  /* 0.12 */
+  tradOf: tradOf, disp: disp, sysDark: sysDark, applySysTheme: applySysTheme, themeFam: themeFam, syncSysThemeUI: syncSysThemeUI,
+  volSyncNative: volSyncNative, volTurn: function(d){ return window.__elVol(d); },
+  importFolderList: importFolderList, importDropData: importDropData, dropReadEntry: dropReadEntry, dirSkipPath: dirSkipPath,
+  parseDocx: parseDocx, parseHtmlBook: parseHtmlBook, parseMobi: parseMobi, parsePdfBook: parsePdfBook, pdfTidy: pdfTidy, inflateBytes: inflateBytes,
+  shSearchMarks: shSearchMarks, shMarksHTML: shMarksHTML, shHitGo: shHitGo, shCoverHTML: shCoverHTML, shEditInfoModal: shEditInfoModal, shInfoSave: shInfoSave,
+  shBatchAssignModal: shBatchAssignModal, shBatchAssignSave: shBatchAssignSave, shBatchDelete: shBatchDelete, shBatchRemoveCur: shBatchRemoveCur, shBatchToggleBar: shBatchToggleBar, shBatchCount: shBatchCount,
+  isMidTap: isMidTap, readerZone: readerZone, openModal: openModal, closeModal: closeModal, openConfirm: openConfirm,
+  dbGet: dbGet, dbPut: dbPut, dbDel: dbDel, auxGet: auxGet, auxPut: auxPut, auxDel: auxDel
 };
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
