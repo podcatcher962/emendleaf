@@ -4,9 +4,11 @@
 The reader itself is one self-contained HTML file. This host puts a native
 window around it (no address bar, own taskbar icon, native Save dialog for
 exports, window title follows the open book). Offline by default: the page is loaded
-from a file:// URL under %LOCALAPPDATA%\\Emendleaf. The only network use is the
-in-page "Check for updates" button (one GET of the version list when pressed);
-download / hub / repo links open in the system browser via allow-listed prefixes.
+from a file:// URL under %LOCALAPPDATA%\\Emendleaf. Network is used only when the
+user presses something: "Check for updates" (one GET of the version list), the
+optional bring-your-own-key AI rewrite (only the paragraph being edited, to the
+endpoint the user entered), and download / hub / repo links (opened in the system
+browser via allow-listed prefixes).
 
 CLI:
   Emendleaf.exe                        open the reader window
@@ -29,7 +31,7 @@ import time
 from pathlib import Path
 
 APP_NAME = 'Emendleaf'
-VERSION = '0.4.0'
+VERSION = '0.5.0'
 BUILD = '2026-12-16'
 
 BG_RGB = (246, 244, 238)
@@ -548,7 +550,11 @@ def run_gui():
 
 NET_HOSTS_OK = ('https://podcatcher962.github.io', 'https://github.com',
                 'https://raw.githubusercontent.com', 'https://gh-proxy.com',
-                'https://ghfast.top', 'https://ghproxy.net')
+                'https://ghfast.top', 'https://ghproxy.net',
+                # optional AI rewrite: quick-fill presets only; nothing is sent unless
+                # the user saves an endpoint and presses "AI rewrite" (their own key)
+                'https://api.deepseek.com', 'https://dashscope.aliyuncs.com',
+                'https://api.moonshot.cn', 'https://api.siliconflow.cn')
 
 
 def _net_hosts(text):
