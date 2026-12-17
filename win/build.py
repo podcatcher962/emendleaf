@@ -28,6 +28,11 @@ def main():
     html = ROOT / 'Emendleaf.html'
     if not html.is_file():
         raise SystemExit('missing ' + str(html))
+    # 0.14: the llama.cpp runner ships inside the EXE (llama-server.exe + DLLs).
+    # Put the unzipped llama.cpp win-cpu-x64 build in _win/llama/ before building.
+    llama_dir = HERE / 'llama'
+    if not (llama_dir / 'llama-server.exe').is_file():
+        raise SystemExit('missing llama runner: unzip llama.cpp win-cpu-x64 into ' + str(llama_dir))
 
     cmd = [
         sys.executable, '-m', 'PyInstaller',
@@ -39,6 +44,7 @@ def main():
         '--add-data', '%s%s%s' % (core, os.pathsep, 'wv2lib'),
         '--add-data', '%s%s%s' % (wf, os.pathsep, 'wv2lib'),
         '--add-data', '%s%s%s' % (loader, os.pathsep, 'wv2lib'),
+        '--add-data', '%s%s%s' % (llama_dir, os.pathsep, 'llama'),
         'emendleaf_win.py',
     ]
     subprocess.run(cmd, cwd=str(HERE), check=True)
