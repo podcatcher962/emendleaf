@@ -31,8 +31,8 @@ import time
 from pathlib import Path
 
 APP_NAME = 'Emendleaf'
-VERSION = '0.12.0'
-BUILD = '2026-12-16'
+VERSION = '0.13.0'
+BUILD = '2026-12-17'
 
 BG_RGB = (246, 244, 238)
 LOG_PATH = os.environ.get('EMENDLEAF_LOG', '').strip()
