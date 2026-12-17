@@ -1,5 +1,6 @@
 _win/build/
 _win/dist/
+_win/llama/
 _win/*.spec
 _shots/
 __pycache__/
@@ -7,3 +8,4 @@ __pycache__/
 *.exe
 *.apk
 *.idsig
+*.dll
