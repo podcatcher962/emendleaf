@@ -37,8 +37,8 @@ JAVA = os.path.join(HERE, "MainActivity.java")
 
 PKG = "com.lanlan.emendleaf"
 APP_NAME = "Emendleaf"
-VER_NAME = "0.13.0"
-VER_CODE = 13
+VER_NAME = "0.14.0"
+VER_CODE = 14
 # --debug：另装一个并存包（com.lanlan.emendleaf.dbg），debuggable + WebView 远程调试，
 # 供 adb forward + CDP 在真机上跑真实触摸事件；正式包不受影响。
 DBG = "--debug" in sys.argv
@@ -246,7 +246,7 @@ def main():
     badging = sh([AAPT2, "dump", "badging", OUT_APK])
     ck("包名对", "package: name='%s'" % PKG_EFF in badging, PKG_EFF)
     ck("应用名对", "application-label:'%s'" % LABEL_EFF in badging, LABEL_EFF)
-    ck("版本名/版本号 0.13.0 / 13",
+    ck("版本名/版本号 0.14.0 / 14",
        "versionName='%s'" % VER_NAME in badging and "versionCode='%d'" % VER_CODE in badging)
     _allow = {"android.permission.INTERNET"}
     _got = {l.split("'")[1] for l in badging.splitlines() if "uses-permission:" in l}
@@ -277,7 +277,7 @@ def main():
         ck("内嵌页面与源文件逐字节一致", raw == open(HTML, "rb").read(),
            "%d B / md5 %s" % (len(raw), hashlib.md5(raw).hexdigest()[:8]))
         txt = raw.decode("utf-8", "replace")
-        ck("页里是 0.13.0", "VERSION: '0.13.0'" in txt)
+        ck("页里是 0.14.0", "VERSION: '0.14.0'" in txt)
         ck("页里有段距设置", 'data-key="ps"' in txt)
         ck("页里有左右半屏翻页与长按编辑", "readerZone" in txt and "tapTurn" in txt)
         ck("页里有返回键钩子 __elBack", "__elBack" in txt)
@@ -290,6 +290,10 @@ def main():
            all(k in txt for k in ('id="ctxMenu"', 'function onCtxMenu', 'function ctxSBarHTML',
                                   'function ctxPageHTML', 'function ctxShelfHTML', 'function explainPerson',
                                   'function aiProbeRun', 'id="aiLocalBox"', 'OLLAMA_ORIGINS')))
+        ck("页里有 0.14 离线伴读一键下载入口（半内置 · 仅 Windows 有运行组件）",
+           all(k in txt for k in ('function lxBuiltinBlockHTML', 'function lxUsePreset', 'function lxEnsure',
+                                  'id="lxBox"', 'data-act="lxUse"', 'Qwen2.5-1.5B-Instruct',
+                                  'Qwen3-0.6B', '0.99 GB', '0.40 GB', '半内置')))
 
     # ── 安全断言（只看有效代码行）────────────────────────────────────
     _java = io.open(JAVA, encoding="utf-8").read()
