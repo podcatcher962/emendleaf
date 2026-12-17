@@ -1,5 +1,5 @@
 /*!
- * Emendleaf 0.13.0 — a light reading companion (single-file HTML, bilingual zh / en)
+ * Emendleaf 0.14.0 — a light reading companion (single-file HTML, bilingual zh / en)
  * Copyright (c) 2026 永远的兰兰 (Lanlan Eternal)
  * Released under the MIT License. Keep this copyright notice and the licence
  * notice in all copies or substantial portions of the Software.
@@ -11,13 +11,15 @@
 /* ================= i18n ================= */
 var LANG = 'zh';
 var BILINGUAL = false;
-function T(zh, en, a, b, c, d){
+function T(zh, en, a, b, c, d, e, f){
   var s = (LANG === 'en' ? en : ((BILINGUAL && zh !== en) ? (zh + ' ｜ ' + en) : zh));
   if (arguments.length > 2){
     if (a !== undefined) s = s.split('{1}').join(String(a));
     if (b !== undefined) s = s.split('{2}').join(String(b));
     if (c !== undefined) s = s.split('{3}').join(String(c));
     if (d !== undefined) s = s.split('{4}').join(String(d));
+    if (e !== undefined) s = s.split('{5}').join(String(e));
+    if (f !== undefined) s = s.split('{6}').join(String(f));
   }
   return s;
 }
@@ -49,7 +51,7 @@ var STATIC_EN = {
   '减小字号':'Smaller text','增大字号':'Larger text','语言':'Language',
   '正文人名高亮，点名字看人物卡':'Highlight names in text; click a name for its card',
   '改动即时生效并记住':'Changes apply at once and are remembered','恢复默认':'Reset defaults',
-  '使用说明':'User guide','常见问题':'FAQ','免责声明':'Disclaimer','开源与许可':'Open source & licence','关于 Emendleaf':'About Emendleaf','v0.13 预览':'v0.13 preview',
+  '使用说明':'User guide','常见问题':'FAQ','免责声明':'Disclaimer','开源与许可':'Open source & licence','关于 Emendleaf':'About Emendleaf','v0.14 预览':'v0.14 preview',
   '导出故事脉络 Markdown':'Export story outline (MD)','分章脉络':'chapter threads',
   '导出本书 TXT':'Export this book as TXT','按当前文字':'current text',
   '导出 EPUB':'Export EPUB','修订版 · TXT 也能导':'revised · TXT too','双语':'Bilingual',
@@ -1445,7 +1447,7 @@ function renderWelcome(){
     + '<div class="w-tg"><span class="w-tg-lab">' + T('语言', 'Language') + '</span><div class="seg" data-home="lang"><button data-act="homeLang" data-val="zh">中文</button><button data-act="homeLang" data-val="en">English</button><button data-act="homeLang" data-val="both">' + T('双语', 'Bilingual') + '</button></div></div>'
     + '</div>'
     + '<p class="w-note">' + T('更多排版（字体、字号、行距、翻页动画、自动阅读速度、8 套配色）在打开书后的「排版」里。', 'More layout options (typeface, size, line height, page-turn animation, auto-read speed, 8 colour schemes) are under “Layout” once a book is open.') + '</p>'
-    + '<p class="w-note">' + T('v0.13 预览 · 平时离线：不注册、不收集、不上传 · 只有点「检查更新」，或你配置接口后点 AI 功能（AI 改稿 / 伴读预读 / 解释 / 问词 / 追问）时才联网，且只发该段、该章或该句', 'v0.13 preview · offline by default: no sign-up, no tracking, nothing uploaded · online only when you press “Check for updates”, or an AI feature (rewrite / companion pre-read / explain / ask a word / follow-up) after you configure an endpoint — and only that paragraph, chapter or sentence is sent') + '</p>'
+    + '<p class="w-note">' + T('v0.14 预览 · 平时离线：不注册、不收集、不上传 · 只有点「检查更新」、在 Windows 版点「下载并使用」下载离线伴读模型，或你配置接口后点 AI 功能（AI 改稿 / 伴读预读 / 解释 / 问词 / 解释人物 / 追问）时才联网，且只发该段、该章或该句', 'v0.14 preview · offline by default: no sign-up, no tracking, nothing uploaded · online only when you press “Check for updates”, press “Download & use” to fetch an offline companion model in the Windows build, or press an AI feature (rewrite / companion pre-read / explain / ask a word / explain character / follow-up) after you configure an endpoint — and only that paragraph, chapter or sentence is sent') + '</p>'
     + '<p class="w-note w-sign"><button class="lnk" data-act="doc" data-doc="open">' + T('© 2026 永远的兰兰（Lanlan Eternal）· MIT 开源许可 · 保留署名', '© 2026 Lanlan Eternal · MIT licence · attribution kept') + '</button></p>'
     + '</div>';
   syncHomeUI();
@@ -2409,7 +2411,7 @@ function openConfirm(title, msg, okLabel, cb){
 var MIT_LIC_TXT = 'MIT License\n\nCopyright (c) 2026 Lanlan Eternal\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the "Software"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.';
 var DOCS = {
   help: { title: ['使用说明', 'User guide'], html: [
-    '<p class="muted">Emendleaf 0.13 · 轻量辅助阅读器 · 单文件 HTML / Windows 桌面版 / 安卓 APK</p>'
+    '<p class="muted">Emendleaf 0.14 · 轻量辅助阅读器 · 单文件 HTML / Windows 桌面版 / 安卓 APK</p>'
     + '<h3>三步上手</h3><ol>'
     + '<li><b>导入</b>：点顶栏「导入」选 TXT、EPUB、PDF、MOBI / AZW3、DOCX、HTML 或 ZIP 书箱（ZIP 会解开逐本导入；也可以把文件直接拖进窗口）。点「书架 → 导入文件夹」或把文件夹直接拖进窗口，可以一次导入整个文件夹：每个一级子文件夹自动建成同名书架，子文件夹里的书归到对应书架，根目录的书和 ZIP 里的书进「全部」。已有的书在「书架」里：有封面缩略图，点「书名 / 作者」可改书架显示的书名与作者（不改正文），点「批量管理」可勾选多本批量归架或删除，搜索框同时搜书名、作者与所有书的划线和想法。</li>'
     + '<li><b>阅读</b>：默认翻页——<b>点屏幕左侧上一页、右侧下一页</b>（手机也可左右滑动；底栏按钮与 <span class="kbd">←</span> <span class="kbd">→</span>、<span class="kbd">PageUp</span> <span class="kbd">PageDown</span>、空格同样能翻；安卓版可用音量键翻页）；<b>点屏幕正中（或滚动模式下直接点句子）</b>会选中这一句，弹出句读卡。「排版」里可改滚动 / 翻页、翻页动画（滑动 / 淡入淡出 / 无动画）、单双栏、字号、行距、段距、字体、主题、纸张宽度、点击区域（标准 / 窄边 / 不轻点翻页）、简繁显示（只改显示，不改原文）、首行缩进两字、两端对齐、跟随系统浅色 / 深色、界面语言（中文 / English / 中英双语）和自动阅读速度；底栏 ☆ 给当前页加书签、▶ 开始 / 暂停自动阅读，「目录」面板顶部列出书签，句读卡里也能给选中的句子加书签。</li>'
@@ -2431,7 +2433,7 @@ var DOCS = {
     + '<li>打开「伴读」面板：「预读本章」「预读后 5 章」或「整本预读」。每一章只发<b>当前章原文</b>和<b>上一章小结</b>，不发全书、不带设备标识。预读包有导读、生词与典故（词条在正文里有下划点，点开看解释）、旁注、小结；目录里带 ✦ 的是已预读的章。</li>'
     + '<li>读的时候点句子，可让伴读<b>解释这句</b>（只发这一句与前后一点上下文）、<b>问词</b>、<b>解释人物</b>、<b>追问</b>；解释结果会缓存在本机。</li>'
     + '<li><b>解释人物</b>：句读卡里句中出现已识别人名时会出现「解释人物：某某」按钮，右键菜单里也能点。只发人物名、别称、关系摘要与书中提到 TA 的原句（最多几段）；只给名字时小模型容易把书外信息混进来，所以会一起附上原句。结果同样可能有错误、遗漏或误读，请以原文为准。</li>'
-    + '<li><b>想完全离线？连本机小模型</b>：在「更多 → 伴读与 AI 接口设置」可一键填入本机 <b>Ollama</b>（127.0.0.1:11434）或 <b>LM Studio</b>（127.0.0.1:1234）地址，点「探测本机模型」列出已下载的模型并点选；面板里附了 5 款可商用小模型（Spark-X2.6-1.7B / 4B、Qwen3.5-2B / 0.8B、GujinBridge 文言）的大小、内存要求与安装命令，可一键复制。不内置模型，需自己先装 Ollama / LM Studio 并下载模型。</li>'
+    + '<li><b>想完全离线？用本机小模型</b>：Windows 桌面版（EXE）在「更多 → 伴读与 AI 接口设置」里点「下载并使用」，就能把离线伴读模型直接下到本机——主力档 Qwen2.5-1.5B-Instruct Q4_K_M 约 0.99 GB（内存 3 GB 起），最小档 Qwen3-0.6B Q4_K_M 约 0.40 GB（只够短词短句）；下完自动启动并接好，不用另装 Ollama、不填 key，书里的内容不出这台电脑。安装包不含模型，运行组件（llama.cpp）随 Windows 版提供。网页版与安卓版没有运行组件：可以自己装 Ollama / LM Studio 并把模型下载好，再在同一个设置里「填入 Ollama 地址」或「填入 LM Studio 地址」，点「探测本机模型」点选；面板里附了三档推荐（Qwen2.5-1.5B-Instruct 0.99 GB、Gemma-3-1B QAT 0.72 GB、Qwen3-0.6B 0.40 GB）的大小、内存要求与命令。</li>'
     + '<li>伴读内容由 AI 生成，<b>可能有错误、遗漏或误读</b>，只是提示，请以原文与可靠资料为准；费用按你选的接口计。预读可随时暂停、清空本书伴读。</li>'
     + '<li><b>离线小词典</b>：内置约 170 条常见官职、地名、称谓与典故的解释，不联网；句读卡里会出现「词典」词条按钮。</li>'
     + '</ul>'
@@ -2449,9 +2451,9 @@ var DOCS = {
     + '<li>单键快捷键（不在输入框里时）：<span class="kbd">B</span> 本页书签、<span class="kbd">F</span> 或 <span class="kbd">Ctrl</span>+<span class="kbd">F</span> 全书查找、<span class="kbd">T</span> 排版面板、<span class="kbd">M</span> 浅色 / 夜间切换。</li>'
     + '</ul>'
     + '<h3>数据与隐私</h3>'
-    + '<p>所有文字、解析、分析、划线与修改都在本机完成。<b>平时不发起任何网络请求</b>：不注册、不登录、不统计、不收集。只在你主动做这些事时才联网：一是在「更多 → 关于 Emendleaf」里点「检查更新」，读取一次版本清单（约 100 KB，不传书、不带设备标识）；二是你自己在「AI 接口设置」里填了接口，并主动点 AI 功能——AI 改稿只发<b>正在改的那一段</b>；伴读预读只发<b>那一段/那一章原文与上一章小结</b>；解释、问词、追问只发<b>那一句与问题</b>，解释人物只发<b>人物名、关系摘要与书中相关原句</b>；连接本机 127.0.0.1 模型时内容不出这台电脑。不发全书、不发其它段落、不带设备标识。不配置、不点击就一个请求都没有；点「下载」由系统浏览器打开官方发布页。数据存本机 IndexedDB / localStorage，AI 密钥单独存在本机 localStorage 里、不进导出文件；换浏览器、换设备或清缓存前请先导出需要的书或备份。安卓版里「音量键翻页」开关只通知同一应用的本机壳（回环地址 127.0.0.1，不出设备、不连外网）。</p>'
+    + '<p>所有文字、解析、分析、划线与修改都在本机完成。<b>平时不发起任何网络请求</b>：不注册、不登录、不统计、不收集。只在你主动做这些事时才联网：一是在「更多 → 关于 Emendleaf」里点「检查更新」，读取一次版本清单（约 100 KB，不传书、不带设备标识）；二是在 Windows 版点「下载并使用」下载离线伴读模型，从 hf-mirror / Hugging Face 下载模型文件本身（不传书、不带设备标识）；三是你自己在「AI 接口设置」里填了接口，并主动点 AI 功能——AI 改稿只发<b>正在改的那一段</b>；伴读预读只发<b>那一段/那一章原文与上一章小结</b>；解释、问词、追问只发<b>那一句与问题</b>，解释人物只发<b>人物名、关系摘要与书中相关原句</b>；连接本机 127.0.0.1 模型（软件内离线伴读或 Ollama / LM Studio）时内容不出这台电脑。不发全书、不发其它段落、不带设备标识。不配置、不点击就一个请求都没有；点「下载」由系统浏览器打开官方发布页。数据存本机 IndexedDB / localStorage，AI 密钥单独存在本机 localStorage 里、不进导出文件；换浏览器、换设备或清缓存前请先导出需要的书或备份。安卓版里「音量键翻页」开关只通知同一应用的本机壳（回环地址 127.0.0.1，不出设备、不连外网）。</p>'
     + '<p class="sign">© 永远的兰兰（Lanlan Eternal）</p>',
-    '<p class="muted">Emendleaf 0.13 · a light reading companion · single-file HTML / Windows desktop build / Android APK</p>'
+    '<p class="muted">Emendleaf 0.14 · a light reading companion · single-file HTML / Windows desktop build / Android APK</p>'
     + '<h3>Three steps</h3><ol>'
     + '<li><b>Import</b>: click “Import” on the top bar and choose a TXT, EPUB, PDF, MOBI / AZW3, DOCX, HTML or ZIP book box (ZIP archives are unpacked book by book; you can also drag a file into the window). Use “Shelf → Import folder” or drag a folder into the window to bring in a whole folder at once: each top-level subfolder becomes a shelf of the same name, books in its subfolders join that shelf, and books at the root or inside ZIP archives stay in “All”. Books already here are in “Shelf”: each has a cover thumbnail, “Title / author” edits only what the shelf shows (never the text), “Select” lets you tick several books to add them to shelves or delete them together, and the search box looks through titles, authors and every book’s highlights and notes.</li>'
     + '<li><b>Read</b>: page-turning is the default — <b>tap the left side for the previous page, the right side for the next</b> (swiping left / right works on a phone; the bottom buttons and <span class="kbd">←</span> <span class="kbd">→</span>, <span class="kbd">PageUp</span> <span class="kbd">PageDown</span>, Space work too; on Android the volume keys turn pages as well); <b>tap the middle of the screen</b> (or just tap a sentence in scroll mode) to pick that sentence and open the sentence card. “Layout” holds scroll/paged, page-turn animation (slide / fade / none), columns, font size, line height, paragraph gap, typeface, theme, page width, tap zones (standard / edges / no tap-turn), script display (traditional characters shown only, the text is untouched), first-line indent, justified text, follow system light / dark, language (中文 / English / bilingual) and auto-read speed; the ☆ button on the bottom bar bookmarks the current page and ▶ starts / pauses auto-read; the “Contents” panel lists your bookmarks, and the sentence card can bookmark the chosen sentence.</li>'
@@ -2473,7 +2475,7 @@ var DOCS = {
     + '<li>Open the “Companion” panel: “Pre-read this chapter”, “Next 5 chapters” or “Whole book”. Each call sends only <b>that chapter’s text</b> and the <b>previous chapter’s summary</b> — never the whole book, no device identifiers. A pack has a guide, terms and allusions (dotted in the text; tap for a gloss), margin notes and a summary; a ✦ in the contents marks pre-read chapters.</li>'
     + '<li>While reading, tap a sentence to have the companion <b>explain</b> it (only that sentence and a little context), gloss a <b>word</b>, <b>explain a character</b> or take a <b>follow-up</b>; explanations are cached on this device.</li>'
     + '<li><b>Explaining a character</b>: when a recognised name appears in the tapped sentence the sentence card shows an “Explain: name” button, and the right-click menu offers it too. It sends the name, aliases, relation notes and sentences from the book that mention that character (a few at most) — a small model given a bare name tends to mix in outside facts, so the quotes are included. Output may still be wrong, incomplete or misleading; trust the text.</li>'
-    + '<li><b>Fully offline? Connect a local small model</b>: in “More → Companion &amp; AI settings” fill in <b>Ollama</b> (127.0.0.1:11434) or <b>LM Studio</b> (127.0.0.1:1234) with one click, then press “Detect local models” and pick one from the list. The panel lists five small models with a commercial-friendly licence (Spark-X2.6-1.7B / 4B, Qwen3.5-2B / 0.8B, GujinBridge for classical Chinese) with size, RAM and an install command you can copy. No model is bundled — install Ollama / LM Studio and download one yourself.</li>'
+    + '<li><b>Fully offline? Use a local small model</b>: in the Windows desktop build (EXE), open “More → Companion &amp; AI settings” and press “Download &amp; use” to fetch an offline companion model right inside the app — the main pick is Qwen2.5-1.5B-Instruct Q4_K_M (about 0.99 GB, 3 GB RAM+), the smallest is Qwen3-0.6B Q4_K_M (about 0.40 GB, short words and sentences only). It starts and connects itself: no Ollama, no key, and book text never leaves this computer. The installer does not include a model; the runner (llama.cpp) ships with the Windows build. The web and Android builds have no runner: install Ollama / LM Studio yourself and download a model, then use “Fill Ollama URL” / “Fill LM Studio URL” and “Detect local models” in the same dialog; the panel lists three picks (Qwen2.5-1.5B-Instruct 0.99 GB, Gemma-3-1B QAT 0.72 GB, Qwen3-0.6B 0.40 GB) with size, RAM and commands.</li>'
     + '<li>Companion output is AI-generated and <b>may be wrong, incomplete or misleading</b> — hints only; trust the text and reliable references. Billing follows the provider you chose. Pre-reading can be paused, and packs cleared per book.</li>'
     + '<li><b>Offline mini dictionary</b>: about 170 built-in glosses of common official titles, places, forms of address and allusions; no network. The sentence card shows “dict” chips when it recognises a word.</li>'
     + '</ul>'
@@ -2491,7 +2493,7 @@ var DOCS = {
     + '<li>Single-key shortcuts (outside text fields): <span class="kbd">B</span> bookmark this page, <span class="kbd">F</span> or <span class="kbd">Ctrl</span>+<span class="kbd">F</span> find in book, <span class="kbd">T</span> typography panel, <span class="kbd">M</span> light / night.</li>'
     + '</ul>'
     + '<h3>Data &amp; privacy</h3>'
-    + '<p>All text, parsing, analysis, highlights and edits are done on this device. <b>No network requests are made by default</b>: no sign-up, no login, no analytics, no collection. Only things you do yourself go online: pressing “Check for updates” in “More → About Emendleaf” fetches the version list once (about 100 KB; no book, no device identifiers); and if you enter your own endpoint in “AI settings” and press an AI feature yourself — AI rewrite sends <b>the paragraph you are editing</b>; a pre-read pack sends <b>that chapter’s text and the previous summary</b>; explain / ask a word / follow-up send <b>that sentence and your question</b>; explaining a character sends the name, relation summary and related sentences from the book. With a local 127.0.0.1 model nothing leaves this computer. Never the whole book, never other paragraphs, no device identifiers. Configure nothing, press nothing — no request at all. Download opens the official release page in your system browser. Data lives in the local IndexedDB / localStorage; the AI key is kept separately in local storage and never written to exports — export the books or backups you need before switching browsers or devices, or clearing site data. On Android the “Volume-key turn” switch only notifies the app’s own local shell (loopback 127.0.0.1 — never leaves the device, no internet).</p>'
+    + '<p>All text, parsing, analysis, highlights and edits are done on this device. <b>No network requests are made by default</b>: no sign-up, no login, no analytics, no collection. Only things you do yourself go online: pressing “Check for updates” in “More → About Emendleaf” fetches the version list once (about 100 KB; no book, no device identifiers); pressing “Download &amp; use” in the Windows build fetches the model file itself from hf-mirror / Hugging Face (no book, no device identifiers); and if you enter your own endpoint in “AI settings” and press an AI feature yourself — AI rewrite sends <b>the paragraph you are editing</b>; a pre-read pack sends <b>that chapter’s text and the previous summary</b>; explain / ask a word / follow-up send <b>that sentence and your question</b>; explaining a character sends the name, relation summary and related sentences from the book. With a local 127.0.0.1 model (the in-app offline companion, or Ollama / LM Studio) nothing leaves this computer. Never the whole book, never other paragraphs, no device identifiers. Configure nothing, press nothing — no request at all. Download opens the official release page in your system browser. Data lives in the local IndexedDB / localStorage; the AI key is kept separately in local storage and never written to exports — export the books or backups you need before switching browsers or devices, or before clearing site data.</p>'
     + '<p class="sign">© 永远的兰兰 (Lanlan Eternal)</p>'
   ] },
   faq: { title: ['常见问题', 'FAQ'], html: [
@@ -2500,7 +2502,7 @@ var DOCS = {
     + '<h3>怎么划线、写想法？</h3><p>在正文里<b>点一句话</b>：翻页模式下点屏幕正中间（两侧仍是翻页），滚动模式直接点句子；底部弹出句读卡，点四色圆点划线，点「写想法」记笔记，点「复制」复制这句。手机上点左侧 / 右侧翻页，左右滑动也可翻页。划线可以改色、取消，也能给这句加书签；写想法可加伏笔 / 人物 / 疑问 / 好句 / 背景标签，之后还能回来改想法或删除。在「伴读」面板下半部分看全部笔记，可按颜色筛选、只看有想法或按关键词搜索，点「跳转」回到原文、「改想法」直接编辑。</p>'
     + '<h3>伴读预读是什么？会错吗？</h3><p>伴读用<b>你自己填的</b> OpenAI 兼容接口，在正式读一章前先「预读」这一章：给一段导读、圈出可能不懂的词（官职、地名、称谓、典故）并解释、写几条旁注（背景、伏笔、人物关系）、给一句小结供下一章衔接。它由 AI 生成，<b>可能有错误、遗漏或误读</b>，只是提示，请以原文与可靠资料为准。每章只发当前章原文（过长会截取前一部分）和上一章小结；点「解释这句」只发那一句与前后一点上下文。</p>'
     + '<h3>伴读要花钱吗？</h3><p>软件本身免费且不内置任何密钥；预读和解释走你自己的接口账号，按对方的价目计费。面板里会按「1 字≈1 token」粗估整本剩余章节的输入量，实际以接口账单为准。可以随时「暂停」，也可以只预读当前章或后 5 章；「清空本书伴读」只删伴读包，不动划线和正文。</p>'
-    + '<h3>想完全离线，用本机小模型怎么弄？</h3><p>不内置模型：先自己装 <b>Ollama</b> 或 <b>LM Studio</b> 并下载一个中文小模型，然后在「更多 → 伴读与 AI 接口设置」点「填入 Ollama 地址」或「填入 LM Studio 地址」，再点「探测本机模型」从列表里点选。面板里列了 5 款（Spark-X2.6-1.7B / 4B、Qwen3.5-2B / 0.8B、GujinBridge 文言）的大小、内存要求与安装命令。内存 4 GB 的电脑建议 1.7B 量化版（Q4_K_M 约 1.77 GB）；Qwen3.5-2B 的 Q4_K_M 约 1.28 GB，最小量化 IQ2_XXS 也有 0.77 GB，压不到 500 MB。本机服务要允许跨域：Ollama 启动前设 OLLAMA_ORIGINS=*，LM Studio 在 Server 里打开 CORS。本地模型质量有限，解释与人物可能有错误、遗漏或误读。</p>'
+    + '<h3>想完全离线，用本机小模型怎么弄？</h3><p>Windows 桌面版（EXE）最省事：安装包不带模型，但自带运行组件（llama.cpp）；打开「更多 → 伴读与 AI 接口设置」，在「离线伴读 · 在软件里一键下载」里点「下载并使用」——主力档 Qwen2.5-1.5B-Instruct Q4_K_M 约 0.99 GB（986,048,768 字节，内存 3 GB 起），最小档 Qwen3-0.6B Q4_K_M 约 0.40 GB（396,705,472 字节，只够短词短句，调用时会自动关掉思考）。模型只下一次，保存在本机 Emendleaf 数据目录的 models 文件夹；下完会自动启动本机 127.0.0.1 服务并填好接口与模型名，不用另装 Ollama、不填 key，书里的内容不出这台电脑；不下载也照常用阅读功能，伴读仍默认关闭。网页版与安卓版没有运行组件：可以先装 Ollama 或 LM Studio 并下载模型，再在设置里「填入 Ollama 地址」或「填入 LM Studio 地址」、「探测本机模型」点选。本机服务要允许跨域：Ollama 启动前设 OLLAMA_ORIGINS=*，LM Studio 在 Server 里打开 CORS。小模型质量有限，解释与人物可能有错误、遗漏或误读。</p>'
     + '<h3>离线小词典收了什么？</h3><p>内置约 170 条常见条目：官职（太守、刺史、尚书令、中郎将…）、制度（察举、九品中正、屯田…）、地理（关中、江东、荆州、洛阳…）、民族与器物等，全部离线，不联网。句读卡会自动认出句中的词条并给出「词典」按钮。没有收录的词可以点「问伴读」让 AI 结合上下文解释。</p>'
     + '<h3>人物是怎么识别出来的？</h3><p>完全离线：常见姓氏 + 对话/动作提示词前的姓名出现次数统计，加上「名叫…」「A 是 B 的某某」这类句式；别名来自「绰号叫…」「都叫某某…」。不是大模型，不联网；可能出现漏识或误识，可在人物卡里合并被误拆的人、把不是人名的词「忽略」，或用「修改」统一人名。长书（如几百万字、上千章）会先在后台分片整理，界面不会卡住，整理完再提示识别到多少人物。</p>'
     + '<h3>关系图为什么只画了 30 个人？</h3><p>大书人物成百上千，全画出来会糊成一团。关系图默认只画前 30 位核心人物（按出现次数与关系数量挑），上方可切到「只看有关系的」或「全部人物」。每个人物卡里仍有完整的出场章节与关系依据。</p>'
@@ -2510,15 +2512,15 @@ var DOCS = {
     + '<h3>会改坏原书吗？</h3><p>不会直接写回你的文件：修改只发生在本机副本。第一次修改前会自动保留导入时的原始文本（可在「修改」或「更多」里下载原始备份，也可一键还原）。</p>'
     + '<h3>数据存在哪？</h3><p>IndexedDB（书架、正文、修改、模型缓存、划线、书签、伴读包、解释缓存）与 localStorage（设置、进度、自定义书架、AI 接口配置）。清浏览器/应用数据会一起清掉；换设备前请导出需要的书或备份。</p>'
     + '<h3>有哪些主题和语言？</h3><p>「排版」里有 8 套配色：浅色系素纸、米黄、浅绿、雾蓝、暖粉，深色系夜间、墨黑、暮蓝，并可选「跟随系统浅色 / 深色」自动在最近用过的浅色和深色之间切换；界面可在「排版 → 语言」里切换中文 / English / 中英双语（中文为主、英文并列）；「简繁」可把正文与标题临时显示为繁体（只改显示，不改原文、划线位置与导出内容）；还有首行缩进两字、两端对齐开关、点击区域（标准 / 窄边 / 不轻点翻页）。首页也能直接切换浅色 / 深色、滚动 / 翻页和语言。自动阅读在底栏 ▶ 或「排版 → 自动阅读」：1–10 档调速，翻页模式按页停、滚动模式平滑滚动，手动翻页或点句子会暂停；安卓版可用音量键翻页。</p>'
-    + '<h3>怎么升级到最新版？</h3><p>打开「更多 → 关于 Emendleaf」，点<b>「检查更新 · 升级最新版」</b>：有新版本会直接给出这台设备对应的安装包（安卓 APK / Windows EXE / 单文件 HTML），点下载后由系统浏览器下载，再覆盖安装或替换旧文件即可——书架、设置、划线笔记与进度都会保留。平时不联网，只有点检查更新才读一次版本清单；也可以点「兰兰软件集」看全部工具和最新版本。</p>'
-    + '<h3>AI 功能要联网吗？安全吗？</h3><p>AI 改稿、伴读预读、解释、问词、解释人物、追问都是<b>默认关闭</b>且<b>自备接口</b>：在「更多 → AI 接口设置」填一个 OpenAI 兼容接口和密钥，密钥只存在本机、不写进导出文件；只有你点了相应按钮才会把那一小段（那一段 / 那一章 / 那一句或人物相关原句 + 你的问题）发出去，不发全书、不带设备标识；用本机 127.0.0.1 小模型（Ollama / LM Studio）时内容不出这台电脑。不填不点就一个请求都不发。AI 给的是提示和建议，采纳或参考前由你判断。</p>'
+    + '<h3>怎么升级到最新版？</h3><p>打开「更多 → 关于 Emendleaf」，点<b>「检查更新 · 升级最新版」</b>：有新版本会直接给出这台设备对应的安装包（安卓 APK / Windows EXE / 单文件 HTML），点下载后由系统浏览器下载，再覆盖安装或替换旧文件即可——书架、设置、划线笔记与进度都会保留。平时不联网，只有点检查更新、在 Windows 版下载离线伴读模型，或你主动用 AI 功能时才联网；也可以点「兰兰软件集」看全部工具和最新版本。</p>'
+    + '<h3>AI 功能要联网吗？安全吗？</h3><p>AI 改稿、伴读预读、解释、问词、解释人物、追问都是<b>默认关闭</b>且<b>不捆密钥</b>：可以用你自备的 OpenAI 兼容接口（在「更多 → AI 接口设置」填地址、模型和密钥，密钥只存在本机、不写进导出文件），或 Windows 版软件内一键下载的离线伴读模型。只有你点了相应按钮才会把那一小段（那一段 / 那一章 / 那一句或人物相关原句 + 你的问题）发出去，不发全书、不带设备标识；用本机 127.0.0.1 小模型（软件内离线伴读，或你自己装的 Ollama / LM Studio）时内容不出这台电脑。不填不点就一个请求都不发；点「下载并使用」只会从 hf-mirror / Hugging Face 下载模型文件本身，不传书、不带设备标识。AI 给的是提示和建议，采纳或参考前由你判断。</p>'
     + '<p class="sign">还有没写到的，请直接反馈；这一版先这样，按你的意见继续改。</p>',
     '<h3>Which formats are supported?</h3><p>TXT (UTF-8 / UTF-16 / GB18030 detected automatically), EPUB (text extracted in spine order and split into chapters), PDF (text layer only), MOBI / AZW / AZW3 (unencrypted, not Huff/CDIC), DOCX, HTML and plain-text Markdown. A <b>ZIP archive</b> also works as a book box: the books inside are unpacked and imported one by one, while images and system thumbnails are skipped; password-protected, ZIP64 or nested archives need to be unpacked by hand first. RAR / 7Z archives are not supported yet — you are told to unpack them first. PDF is read from its text layer only; scanned or image-only PDFs are not OCR-ed and you are told so; KF8-only AZW3 or Huff/CDIC MOBI should be converted to EPUB with Calibre (free) first; DRM-protected files cannot be read. Images and complex layout inside EPUB are not restored yet; “Export EPUB” builds a fresh EPUB (revised) from the current text — TXT books can be exported as EPUB too — and never touches your original file.</p>'
     + '<h3>How are books shelved when I import a folder?</h3><p>“Shelf → Import folder” (or drag a folder into the window) walks that folder and all its subfolders: each <b>top-level subfolder</b> becomes a shelf of the same name (an existing shelf with that name is reused), and books in deeper subfolders join that shelf; books at the root and inside ZIP archives stay in “All”. Hidden files and system folders such as __MACOSX or node_modules are skipped; you are told how many unsupported files were skipped.</p>'
     + '<h3>How do I highlight a sentence or add a note?</h3><p><b>Tap a sentence</b> in the text: in paged mode tap the middle of the screen (the sides still turn pages); in scroll mode just tap the sentence. A sentence card rises from the bottom — tap one of the four colour dots to highlight, “Add note” to write, “Copy” to copy. On a phone, tap the left / right side to turn pages or swipe. Highlights can be recoloured or removed, and a sentence can be bookmarked; notes take quick tags (foreshadow / character / question / quote / context) and can be edited later. The lower half of the “Companion” panel lists every highlight and note — filter by colour, notes only, or search by keyword — with “Jump” back to the sentence and “Edit” to change the note.</p>'
     + '<h3>What is a companion pre-read? Can it be wrong?</h3><p>The companion uses the OpenAI-compatible endpoint <b>you</b> entered to pre-read a chapter before you read it: a short guide, hard words (official titles, places, forms of address, allusions) with glosses, margin notes (background, echoes, who is who) and a one-line summary to carry into the next chapter. It is AI-generated and <b>may be wrong, incomplete or misleading</b> — hints only; trust the text and reliable references. Each call sends only that chapter’s text (trimmed if very long) and the previous summary; “Explain this sentence” sends only that sentence with a little context.</p>'
     + '<h3>Does the companion cost money?</h3><p>The app is free and bundles no key; pre-reading and explanations run on your own endpoint account and are billed by that provider. The panel shows a rough input estimate (“1 character ≈ 1 token”) for the chapters left; the provider’s bill is the source of truth. You can pause at any time, pre-read just this chapter or the next five, and “Clear packs” removes only companion packs — highlights and the text stay.</p>'
-    + '<h3>How do I run it fully offline with a local model?</h3><p>No model is bundled: install <b>Ollama</b> or <b>LM Studio</b> yourself and download a small Chinese model, then in “More → Companion &amp; AI settings” press “Fill Ollama URL” or “Fill LM Studio URL” and “Detect local models” to pick it. The panel lists five models (Spark-X2.6-1.7B / 4B, Qwen3.5-2B / 0.8B, GujinBridge for classical Chinese) with size, RAM and a copyable install command. On a 4 GB computer start with a 1.7B model at Q4_K_M (about 1.77 GB); Qwen3.5-2B at Q4_K_M is about 1.28 GB and even its smallest quant (IQ2_XXS) is 0.77 GB, so it cannot be squeezed under 500 MB. The local server must allow CORS: set OLLAMA_ORIGINS=* before starting Ollama, or turn on CORS in LM Studio’s Server tab. A small local model is limited — explanations and characters may be wrong, incomplete or misleading.</p>'
+    + '<h3>How do I run it fully offline with a local model?</h3><p>The Windows desktop build (EXE) is the easiest: the installer carries no model but ships the runner (llama.cpp). Open “More → Companion &amp; AI settings” and press “Download &amp; use” under “Offline companion · one-click download in the app” — the main pick is Qwen2.5-1.5B-Instruct Q4_K_M (about 0.99 GB, 986,048,768 bytes, 3 GB RAM+) and the smallest is Qwen3-0.6B Q4_K_M (about 0.40 GB, 396,705,472 bytes, short words and sentences only; thinking is turned off automatically). The model downloads once into the models folder of Emendleaf’s data directory; then the app starts a local 127.0.0.1 server and fills in the endpoint and model name — no Ollama, no key, and book text never leaves this computer. Not downloading anything still leaves reading fully usable; the companion stays off by default. The web and Android builds have no runner: install Ollama or LM Studio and download a model yourself, then use “Fill Ollama URL” / “Fill LM Studio URL” and “Detect local models”. The local server must allow CORS: set OLLAMA_ORIGINS=* before starting Ollama, or turn on CORS in LM Studio’s Server tab. A small local model is limited — explanations and characters may be wrong, incomplete or misleading.</p>'
     + '<h3>What is in the offline mini dictionary?</h3><p>About 170 built-in entries: official titles (governor, inspector, 尚书令, 中郎将…), institutions (recommendation system, nine-rank system, military colonies…), regions (Guanzhong, Jiangdong, Jingzhou, Luoyang…), peoples and objects — all offline. The sentence card recognises entries in a sentence and shows “dict” chips. If a word is missing, tap “Ask companion” to have the AI explain it in context.</p>'
     + '<h3>How are characters recognised?</h3><p>Fully offline: common Chinese surnames plus a count of names appearing in front of speech / action cues, along with patterns such as “named …” and “A is B’s …”; aliases come from “nicknamed …” and “everyone calls him …”. No large language model, no network; misreads and misses happen — merge a split character in its card, “ignore” words that are not names, or unify a name with “Edit”. Large books (millions of characters, over a thousand chapters) are organised in the background in slices so the interface stays responsive, then a notice tells you how many characters were found.</p>'
     + '<h3>Why does the map show only 30 people?</h3><p>Big books have hundreds of characters and drawing them all makes a tangle. The map shows the top 30 core characters (by mentions and relations) by default; switch above to “with relations” or “all”. Each character card still has the full chapter strip and relation evidence.</p>'
@@ -2528,8 +2530,8 @@ var DOCS = {
     + '<h3>Will it damage my book?</h3><p>No: edits go to the copy on this device, never back to your file. The text as imported is kept automatically before your first change (download it from “Edit” or “More”, or restore it in one click).</p>'
     + '<h3>Where is my data stored?</h3><p>IndexedDB (shelf, text, edits, model cache, highlights, bookmarks, companion packs, explanation cache) and localStorage (settings, progress, custom shelves, AI endpoint settings). Clearing browser or app data removes them too — export what you need before switching devices.</p>'
     + '<h3>Themes and languages?</h3><p>“Layout” offers 8 colour schemes: light — Paper, Sepia, Green, Mist, Rose; dark — Night, Ink, Dusk — plus “Follow system light / dark”, which switches between the light and dark theme you used last. Switch the interface between 中文, English and bilingual (Chinese with English alongside) in “Layout → Language”; “Script” can show the text and titles in traditional characters temporarily (display only — the text, highlight positions and exports stay untouched). There are also first-line indent, justified text and tap zones (standard / edges / no tap-turn). The home screen also switches light / dark, scroll / paged and language directly. Auto-read lives on the bottom-bar ▶ button or “Layout → Auto-read”: 10 speeds, timed page turns in paged mode and smooth scrolling in scroll mode; turning a page or tapping a sentence pauses it. On Android the volume keys can turn pages.</p>'
-    + '<h3>How do I upgrade to the latest version?</h3><p>Open “More → About Emendleaf” and press <b>“Check for updates”</b>. When a newer version exists it offers the package for this device (Android APK / Windows EXE / single-file HTML); pressing download opens your system browser, then install over the old copy or replace the old file — your shelf, settings, highlights, notes and progress stay. The app is offline by default: only a manual check fetches the version list once. “Lanlan’s software collection” opens the full catalogue with the latest versions.</p>'
-    + '<h3>Do the AI features need the internet? Are they safe?</h3><p>AI rewrite, companion pre-read, explain, ask a word, explain character and follow-up are all <b>off by default</b> and <b>bring-your-own-key</b>: enter an OpenAI-compatible endpoint and key in “More → AI settings”; the key stays on this device and is never written into exports. Only when you press the button is that small piece (the paragraph / the chapter / the sentence or the character-related quotes plus your question) sent out — never the whole book, no device identifiers; with a local 127.0.0.1 model (Ollama / LM Studio) nothing leaves this computer. Configure nothing, press nothing — no request at all. AI output is a hint; you decide how to use it.</p>'
+    + '<h3>How do I upgrade to the latest version?</h3><p>Open “More → About Emendleaf” and press <b>“Check for updates”</b>. When a newer version exists it offers the package for this device (Android APK / Windows EXE / single-file HTML); pressing download opens your system browser, then install over the old copy or replace the old file — your shelf, settings, highlights, notes and progress stay. The app is offline by default: it goes online only for a manual update check, a local companion model download in the Windows build, or an AI action you press. “Lanlan’s software collection” opens the full catalogue with the latest versions.</p>'
+    + '<h3>Do the AI features need the internet? Are they safe?</h3><p>AI rewrite, companion pre-read, explain, ask a word, explain character and follow-up are all <b>off by default</b> and <b>carry no key</b>: use your own OpenAI-compatible endpoint (enter URL, model and key in “More → Companion &amp; AI settings”; the key stays on this device and is never written into exports), or the offline companion model downloaded inside the Windows build. Only when you press the button is that small piece (the paragraph / the chapter / the sentence or character-related quotes plus your question) sent out — never the whole book, no device identifiers; with a local 127.0.0.1 model (the in-app offline companion, or Ollama / LM Studio that you installed) nothing leaves this computer. Configure nothing, press nothing — no request at all; “Download &amp; use” only fetches the model file itself from hf-mirror / Hugging Face, never your books, and sends no device identifiers. AI output is a hint; you decide how to use it.</p>'
     + '<p class="sign">Anything not covered here? Just ask — this is a preview and keeps changing with your feedback.</p>'
   ] },
   disclaimer: { title: ['免责声明', 'Disclaimer'], html: [
@@ -2563,7 +2565,7 @@ var DOCS = {
     + '<li><code>PyInstaller</code>（GPL-2.0 附 bootloader 例外条款）—— 只用于把打包脚本打成单文件 exe，不影响本项目的 MIT 授权。</li>'
     + '<li>简繁字对照表参考 OpenCC 的 STCharacters 字表整理（Apache-2.0），只取「简→繁」单字首选对应，内嵌为纯数据。</li>'
     + '<li>页面、样式、人物与关系分析规则、ZIP / EPUB / PDF / MOBI / DOCX 解析、故事脉络摘录、自定义书架、划线批注、内置离线小词典（约 170 条，原创编写）、伴读提示词与打包自检脚本均为原创实现，同样以 MIT 授权。</li>'
-    + '<li>AI 功能不内置任何模型、不捆绑任何密钥：由使用者自备 OpenAI 兼容接口，按该接口的条款使用。</li>'
+    + '<li>AI 功能不捆绑任何密钥：可以用使用者自备的 OpenAI 兼容接口，或 Windows 版软件内下载的本地小模型；安装包不含模型文件。离线伴读运行组件 <code>llama.cpp</code>（MIT 许可）随 Windows 版提供，其许可与署名见项目 NOTICE。</li>'
     + '</ul>'
     + '<p class="sign">© 2026 永远的兰兰（Lanlan Eternal）</p>',
     '<h3>Licence</h3>'
@@ -2580,24 +2582,24 @@ var DOCS = {
     + '<li><code>PyInstaller</code> (GPL-2.0 with bootloader exception) — build tool only; it does not affect the MIT licence of this project.</li>'
     + '<li>The simplified/traditional character table is derived from OpenCC’s STCharacters list (Apache-2.0), taking only the first traditional counterpart per character, embedded as plain data.</li>'
     + '<li>The page, styles, character and relation rules, ZIP / EPUB / PDF / MOBI / DOCX parsing, story-outline extraction, custom shelves, highlights and notes, the built-in offline mini dictionary (about 170 original entries), companion prompts, build and self-check scripts are original work, also MIT-licensed.</li>'
-    + '<li>AI features bundle no model and no key: you bring your own OpenAI-compatible endpoint and use it under that provider’s terms.</li>'
+    + '<li>AI features bundle no key: use your own OpenAI-compatible endpoint, or a local model downloaded inside the Windows build; the installer contains no model file. The offline companion runner <code>llama.cpp</code> (MIT licence) ships with the Windows build; see NOTICE for its licence and credit.</li>'
     + '</ul>'
     + '<p class="sign">© 2026 永远的兰兰 (Lanlan Eternal)</p>'
   ] },
   about: { title: ['关于 Emendleaf', 'About Emendleaf'], html: [
     '<p><b>Emendleaf</b>（emend 校订 + leaf 书页）是一个轻量辅助阅读器：排版够舒服，书架能一次导入整个文件夹、有封面、能改书名、能批量管理、能跨书搜划线和想法；点一句话就能划线、写想法，或让伴读解释、追问、查词；伴读还能按章预读，先告诉你这一章讲什么、有哪些生词典故；人物卡、关系图与脉络帮你随时看清“谁是谁”；也能就地把错字改掉。</p>'
-    + '<h3>版本</h3><p>v0.13.0 预览 · 单文件 HTML（约 560 KB）· Windows 桌面版 / 安卓 APK · 平时离线 · 中文 / English / 中英双语</p>'
-    + '<h3>体积目标</h3><p>单文件 HTML、Windows 桌面版、Android APK 都要比同类商业阅读器小：不内置浏览器内核，不打包本地模型，不捆绑任何密钥；只做阅读与辅助整理。</p>'
-    + '<h3>这一版新增</h3><p>右键菜单（正文句子：解释这句 / 解释人物 / 问词 / 四色划线 / 想法 / 书签 / 复制 / 书内查找；正文空白：本页书签 / 目录 / 翻页 / 浅色与夜间切换 / 翻页与滚动模式 / 排版 / 全书查找；书架里的书：打开 / 改书名作者 / 归架 / 移出 / 批量 / 删除）、单键快捷键（B / F / T / M 与 Ctrl+F）；伴读与 AI 接口设置扩展为本机模型入口：一键填入 Ollama / LM Studio 地址、探测本机已装模型并点选、附 5 款小模型的大小 / 内存 / 许可与安装命令（不内置模型）；句读卡与右键菜单新增「解释人物」，提示词自动附上书中提到该人物的原句与关系摘要（仍可能有错误、遗漏或误读）。此前版本已有：0.12 的文件夹导入、PDF / MOBI / AZW3 / DOCX / HTML、书架封面 / 改名 / 批量 / 跨书搜索、简繁显示、跟随系统、缩进对齐、点击区域、安卓音量键翻页；以及书签、导出 EPUB、翻页动画、自动阅读、划线备注标签与搜索、中英双语、首页快捷开关、免费 key 引导、自定义书架、人物与关系、脉络热力条、离线小词典。</p>'
-    + '<h3>隐私口径</h3><p><b>平时不发起任何网络请求</b>：不注册、不登录、不统计、不收集、不传内容。只在你主动做这些事时才联网：点「检查更新」时读取一次版本清单（约 100 KB，只说「我要最新版号」，不传书、不带设备标识）；以及你自己在「AI 接口设置」里填了接口、又主动点了 AI 功能时——AI 改稿只发正在改的那一段；伴读预读只发那一章原文与上一章小结；解释、问词、追问只发那一句与问题；解释人物只发人物名、关系摘要与书中相关原句；用本机 127.0.0.1 模型时内容不出这台电脑。不发全书、不带设备标识。不配置、不点击就一个请求都没有；点下载由系统浏览器打开官方发布页。所有解析、人物分析、划线与修改都在本机完成。人物与关系来自离线规则，伴读与解释来自你自备的接口，可能有错误、遗漏或误读。</p>'
+    + '<h3>版本</h3><p>v0.14.0 预览 · 单文件 HTML（约 580 KB）· Windows 桌面版（约 43 MB）· 安卓 APK · 平时离线 · 中文 / English / 中英双语</p>'
+    + '<h3>体积目标</h3><p>单文件 HTML、Windows 桌面版与安卓 APK 都尽量比同类商业阅读器小：不内置浏览器内核，不捆绑任何密钥；安装包<b>不含模型</b>，运行组件（llama.cpp）随 Windows 版一起提供，模型在软件里一键下载（仅 Windows 版，约 0.99 GB / 0.40 GB 两档）；只做阅读与辅助整理。</p>'
+    + '<h3>这一版新增</h3><p>Windows 桌面版「半内置」离线伴读：安装包自带 llama.cpp 运行组件（不用另装 Ollama / LM Studio），在「伴读与 AI 接口设置」里点「下载并使用」就能在软件内下载模型——主力档 Qwen2.5-1.5B-Instruct Q4_K_M（约 0.99 GB，内存 3 GB 起）、最小档 Qwen3-0.6B Q4_K_M（约 0.40 GB，只够短词短句，调用时自动关掉思考）；下完自动启动本机 127.0.0.1 服务并填好接口与模型名，不填 key，书里的内容不出这台电脑；不下载也照常用，伴读仍默认关闭。本机模型推荐表更新为三档：主力档 Qwen2.5-1.5B-Instruct（0.99 GB）、全能档 Gemma-3-1B QAT（0.72 GB）、最小档 Qwen3-0.6B（0.40 GB）。此前 0.13 已有：右键菜单、单键快捷键（B / F / T / M 与 Ctrl+F）、解释人物、本机模型入口；以及 0.12 的文件夹导入、PDF / MOBI / AZW3 / DOCX / HTML、书架封面 / 改名 / 批量 / 跨书搜索、简繁显示、跟随系统、缩进对齐、点击区域、安卓音量键翻页；更早已有书签、导出 EPUB、翻页动画、自动阅读、划线备注标签与搜索、中英双语、首页快捷开关、免费 key 引导、自定义书架、人物与关系、脉络热力条、离线小词典。</p>'
+    + '<h3>隐私口径</h3><p><b>平时不发起任何网络请求</b>：不注册、不登录、不统计、不收集、不传内容。只在你主动做这些事时才联网：点「检查更新」时读取一次版本清单（约 100 KB，只说「我要最新版号」，不传书、不带设备标识）；在 Windows 版点「下载并使用」时从 hf-mirror / Hugging Face 下载模型文件本身（不传书、不带设备标识）；以及你自己在「AI 接口设置」里填了接口、又主动点了 AI 功能时——AI 改稿只发正在改的那一段；伴读预读只发那一章原文与上一章小结；解释、问词、追问只发那一句与问题；解释人物只发人物名、关系摘要与书中相关原句；用本机 127.0.0.1 模型（软件内离线伴读或 Ollama / LM Studio）时内容不出这台电脑。不发全书、不带设备标识。不配置、不点击就一个请求都没有；点下载由系统浏览器打开官方发布页。所有解析、人物分析、划线与修改都在本机完成。人物与关系来自离线规则，伴读与解释来自你自备的接口或本机模型，可能有错误、遗漏或误读。</p>'
     + '<h3>许可与署名</h3><p><b>MIT License</b> · © 2026 永远的兰兰（Lanlan Eternal）· 永久免费</p>'
     + '<p class="muted">MIT 许可允许任何人免费使用、复制、修改、合并、发布、分发、再授权及销售本软件，<b>唯一的强制义务是保留版权声明与许可声明</b>：「© 2026 永远的兰兰（Lanlan Eternal）」署名与界面里的作者署名请勿移除或替换；软件按「现状」提供，不附带任何担保。完整 MIT 全文见「开源与许可」。</p>'
     + '<p class="sign">名字取“会校订的书页”。这一版先这样，功能和措辞都会继续改。</p>',
     '<p><b>Emendleaf</b> (emend + leaf) is a light reading companion: comfortable typesetting; a shelf that can import a whole folder at once, shows cover thumbnails, lets you edit titles, manage books in batches and search highlights and notes across books; tap a sentence to highlight it, add a note, or have the companion explain it, take a follow-up or gloss a word; the companion can also pre-read chapter by chapter (what happens, hard words and allusions); character cards, a relations map and chapter threads keep “who’s who” at hand; and you can fix typos right where you read.</p>'
-    + '<h3>Version</h3><p>v0.13.0 preview · single-file HTML (about 560 KB) · Windows desktop build / Android APK · offline by default · 中文 / English / bilingual</p>'
-    + '<h3>Size goal</h3><p>The single-file HTML, the Windows desktop build and the Android APK all aim to stay smaller than comparable commercial readers: no bundled browser engine, no local model, no bundled key — just reading and study aids.</p>'
-    + '<h3>New in this version</h3><p>A right-click menu (on a sentence: explain, explain a character, ask a word, four highlight colours, note, bookmark, copy, find in book; on blank text: bookmark this page, contents, page turn, light / night, paged / scroll, typography, find in book; on a book in the shelf: open, title / author, shelves, remove from this shelf, batch select, delete); single-key shortcuts (B / F / T / M and Ctrl+F); “Companion &amp; AI settings” now has a local-model entry — fill Ollama / LM Studio with one click, detect installed models and pick one, with five small models listed with size, RAM, licence and a copyable install command (no model is bundled); the sentence card and right-click menu gain “Explain character”, sending the character’s name plus sentences from the book that mention them and relation notes (still may be wrong, incomplete or misleading). Earlier versions brought 0.12’s folder import, PDF / MOBI / AZW3 / DOCX / HTML, shelf covers / renaming / batch actions / cross-book search, simplified-traditional display, follow system, indent &amp; justify, tap zones and Android volume-key turns; plus bookmarks, EPUB export, page-turn animation, auto-read, note tags and search, a bilingual interface, home-screen switches, free-key guidance, custom shelves, people &amp; relations, the story heat strip and the offline mini dictionary.</p>'
-    + '<h3>Privacy</h3><p><b>No network requests are made by default</b>: no sign-up, no login, no analytics, no collection, nothing uploaded. Only things you do yourself go online: pressing “Check for updates” fetches the version list once (about 100 KB; it just asks for the latest version number — no book, no device identifier); and if you enter your own endpoint in “AI settings” and press an AI feature yourself — AI rewrite sends the paragraph you are editing; a pre-read pack sends that chapter and the previous summary; explain / ask a word / follow-up send that sentence and your question; explaining a character sends the name, relation summary and related sentences from the book. With a local 127.0.0.1 model nothing leaves this computer. Never the whole book, no device identifiers. Configure nothing, press nothing — no request at all. Download opens the official release page in your system browser. Parsing, character analysis, highlights and edits all happen on this device. Characters and relations come from offline rules; companion and explanations come from your own endpoint and may be wrong, incomplete or misleading.</p>'
+    + '<h3>Version</h3><p>v0.14.0 preview · single-file HTML (about 580 KB) · Windows desktop build (about 43 MB) · Android APK · offline by default · 中文 / English / bilingual</p>'
+    + '<h3>Size goal</h3><p>The single-file HTML, the Windows desktop build and the Android APK all aim to stay smaller than comparable commercial readers: no bundled browser engine, no bundled key; the installer <b>does not include a model</b> — the Windows build ships the runner (llama.cpp) and downloads models on demand (Windows only; 0.99 GB or 0.40 GB). Just reading and study aids.</p>'
+    + '<h3>New in this version</h3><p>Half-built-in offline companion in the Windows desktop build: the installer ships the llama.cpp runner (no Ollama / LM Studio needed); in “Companion &amp; AI settings” press “Download &amp; use” to fetch a model inside the app — main pick Qwen2.5-1.5B-Instruct Q4_K_M (about 0.99 GB, 3 GB RAM+), smallest Qwen3-0.6B Q4_K_M (about 0.40 GB, short words and sentences only, thinking turned off automatically). It starts a local 127.0.0.1 server and fills in the endpoint and model name, needs no key, and book text never leaves this computer. Not downloading anything still leaves reading fully usable; the companion stays off by default. The local-model table now lists three picks: Qwen2.5-1.5B-Instruct (0.99 GB), Gemma-3-1B QAT (0.72 GB) and Qwen3-0.6B (0.40 GB). Earlier, 0.13 brought the right-click menu, single-key shortcuts (B / F / T / M and Ctrl+F), explain character and the local-model entry; 0.12 brought folder import, PDF / MOBI / AZW3 / DOCX / HTML, shelf covers / renaming / batch actions / cross-book search, simplified-traditional display, follow system, indent &amp; justify, tap zones and Android volume-key turns; and still earlier: bookmarks, EPUB export, page-turn animation, auto-read, note tags and search, a bilingual interface, home-screen switches, free-key guidance, custom shelves, people &amp; relations, the story heat strip and the offline mini dictionary.</p>'
+    + '<h3>Privacy</h3><p><b>No network requests are made by default</b>: no sign-up, no login, no analytics, no collection, nothing uploaded. Only things you do yourself go online: pressing “Check for updates” fetches the version list once (about 100 KB; it just asks for the latest version number — no book, no device identifier); pressing “Download &amp; use” in the Windows build fetches the model file itself from hf-mirror / Hugging Face (no book, no device identifiers); and if you enter your own endpoint in “AI settings” and press an AI feature yourself — AI rewrite sends the paragraph you are editing; a pre-read pack sends that chapter and the previous summary; explain / ask a word / follow-up send that sentence and your question; explaining a character sends the name, relation summary and related sentences from the book. With a local 127.0.0.1 model (the in-app offline companion, or Ollama / LM Studio) nothing leaves this computer. Never the whole book, no device identifiers. Configure nothing, press nothing — no request at all. Download opens the official release page in your system browser. Parsing, character analysis, highlights and edits all happen on this device. Characters and relations come from offline rules; companion and explanations come from your own endpoint or local model and may be wrong, incomplete or misleading.</p>'
     + '<h3>Licence &amp; attribution</h3><p><b>MIT License</b> · © 2026 永远的兰兰 (Lanlan Eternal) · free of charge</p>'
     + '<p class="muted">The MIT licence lets anyone use, copy, modify, merge, publish, distribute, sublicense and sell the software free of charge; <b>the only mandatory condition is keeping the copyright and licence notices</b>: do not remove or replace the credit “© 2026 永远的兰兰 (Lanlan Eternal)” or the author credit shown in the interface. The software is provided “as is”, without warranty of any kind. Full MIT text: see “Open source &amp; licence”.</p>'
     + '<p class="sign">Named for “a leaf that emends”. This version is a waypoint — features and wording will keep changing.</p>'
@@ -3075,6 +3077,9 @@ function handleAct(act, el){
     case 'ctxOpenFind': openFindPane(); break;
     case 'aiLocal': aiFillLocal(parseInt(el.getAttribute('data-i'), 10)); break;
     case 'aiProbe': aiProbeRun(); break;
+    case 'lxUse': lxUsePreset(el.getAttribute('data-k') || 'main'); break;
+    case 'lxStop': lxStop(); break;
+    case 'lxCancel': lxCancel(); break;
     case 'aiPickModel': {
       var am = $('#aiModel'); if (am) am.value = el.getAttribute('data-m') || '';
       $$('.ai-probe-chip').forEach(function(b){ b.classList.toggle('on', b === el); });
@@ -4166,7 +4171,7 @@ var shQTimer = 0;
    只读版本号、包名、大小、sha256 与下载地址，不带任何本机信息。
    下载交给系统浏览器：安卓壳里 location.href 由 WebViewClient 交给浏览器，
    Windows 壳里 window.open 由宿主改为系统默认浏览器；页面自己不下载、不覆盖安装。 */
-var VER = '0.13.0';
+var VER = '0.14.0';
 var UPD = { busy: false, last: null };
 var UPD_SRC = [
   'https://podcatcher962.github.io/versions.json',
@@ -4412,13 +4417,20 @@ function aiClean(s){
 }
 function aiRequest(text){
   return new Promise(function(res, rej){
+    lxEnsure(function(ok, lerr){
+      if (!ok){ var e0 = new Error('local'); e0.aiMsg = T('本机离线伴读没有就绪：{1}。打开「更多 → 伴读与 AI 接口设置」重新点「使用这一档」，或换回在线接口。', 'The local offline companion is not ready: {1}. Open “More → Companion & AI settings” and press “Use this” again, or switch back to an online endpoint.', lerr || ''); rej(e0); return; }
+      aiRequestGo(text, res, rej);
+    });
+  });
+}
+function aiRequestGo(text, res, rej){
     var url = aiUrl(AI.url);
-    var opt = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+    var opt = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(lxPatchPayload({
       model: AI.model,
       messages: [{ role: 'system', content: aiSysPrompt() }, { role: 'user', content: text }],
       temperature: 0.2,
       stream: false
-    }) };
+    })) };
     if (AI.key) opt.headers['Authorization'] = 'Bearer ' + AI.key;
     var ctl = null, to = null, done = false;
     function fin(err, val){
@@ -4468,8 +4480,8 @@ function aiRequest(text){
       e.aiMsg = T('连不上这个接口：地址写错、网络不通，或对方不允许网页直接调用（跨域 CORS）。DeepSeek / 通义千问 / Kimi / 硅基流动 可直接用；本地模型需要允许跨域。', 'Could not reach the endpoint: wrong URL, no network, or the server does not allow browser calls (CORS). DeepSeek / Qwen / Kimi / SiliconFlow work directly; a local model must allow cross-origin calls.');
       fin(e);
     });
-  });
 }
+
 function aiFillPreset(i){
   var p = AI_PRESETS[i]; if (!p) return;
   var u = $('#aiUrl'), m = $('#aiModel');
@@ -4493,7 +4505,8 @@ function aiConfigModal(thenRewrite){
       + '</div>';
   }).join('');
   openModal(T('伴读与 AI · 接口设置（可选）', 'Companion & AI · endpoint settings (optional)'),
-    '<p>' + T('这是<b>可选</b>功能，默认关闭：不填接口、也不点任何 AI 按钮（「AI 改稿」、伴读预读、解释这句、问词、解释人物、追问），软件就不会发出任何 AI 请求。', 'This is <b>optional</b> and off by default: unless you fill in an endpoint and press an AI button (AI rewrite, pre-read, explain, ask a word, explain character, follow-up), the app sends no AI requests at all.') + '</p>'
+    '<p>' + T('这是<b>可选</b>功能，默认关闭：不填接口、也不点任何 AI 按钮（「AI 改稿」、伴读预读、解释这句、问词、解释人物、追问），软件就不会发出任何 AI 请求；Windows 版下面还可以点一下把离线伴读模型下到本机（只有你点了才会下载）。', 'This is <b>optional</b> and off by default: unless you fill in an endpoint and press an AI button (AI rewrite, pre-read, explain, ask a word, explain character, follow-up), the app sends no AI requests at all; in the Windows build you can also download an offline companion model below (only when you press it).') + '</p>'
+    + lxBuiltinBlockHTML()
     + '<div class="ai-free"><div class="ai-free-h">' + T('没有 key？先用免费的', 'No key yet? Start with a free one') + '</div>'
     + '<p class="ai-free-lead">' + T('下面两家<b>注册就能免费拿 key</b>，不用充值、不用绑卡（免费额度以平台当时规则为准；如果平台要你充值，就别充，换另一家）。<b>智谱 GLM-4-Flash</b> 中文好、长期免费，推荐先试它。', 'Both offer a <b>free key on sign-up</b> — no top-up, no card (limits follow each provider\'s current terms; if it asks you to pay, don\'t — try the other). <b>Zhipu GLM-4-Flash</b> is free for good and good at Chinese: try it first.') + '</p>'
     + cards
@@ -4510,6 +4523,7 @@ function aiConfigModal(thenRewrite){
     + '<input type="password" id="aiKey" class="ai-in" placeholder="sk-…" value="' + escAttr(AI.key) + '" autocomplete="off" spellcheck="false">'
     + '<p class="muted ai-note">' + T('密钥只保存在这台设备的本地存储里：不进导出文件、不上传到别处，只在请求你填的接口时放在请求头里。公用电脑请不要保存。上面列出的云端接口都允许网页直接调用（跨域 CORS）；用本机 127.0.0.1 / localhost 模型时内容不出这台电脑，但本机服务也要允许跨域（Ollama 启动前设 OLLAMA_ORIGINS=*，LM Studio 在 Server 里打开 CORS）。', 'The key stays in this device’s local storage only: not in exports, not sent anywhere else — it only goes in the request header to the endpoint you entered. Do not save it on a shared computer. The cloud endpoints above allow browser calls (CORS); with a local 127.0.0.1 / localhost model nothing leaves this computer, but the local server must allow CORS too (set OLLAMA_ORIGINS=* before starting Ollama; turn on CORS in LM Studio’s Server tab).') + '</p>'
     + '<div class="modal-foot"><button class="btn" data-act="aiClear">' + T('清除设置', 'Clear') + '</button><button class="btn" data-act="closeModal">' + T('取消', 'Cancel') + '</button><button class="btn primary" data-act="aiSave">' + T('保存', 'Save') + '</button></div>');
+  if (lxBridge()){ lxSend('status'); }
 }
 function aiSaveFromModal(){
   var u = $('#aiUrl') ? $('#aiUrl').value.trim() : '';
@@ -4518,6 +4532,7 @@ function aiSaveFromModal(){
   if (!u || !m){ toast(T('接口地址和模型名都要填。', 'Endpoint and model are both required.'), 2600); return; }
   if (!aiValidUrl(u)){ toast(T('接口地址要以 https:// 开头（本机 127.0.0.1 / localhost 可用 http://）。', 'The endpoint must start with https:// (http:// is allowed only for 127.0.0.1 / localhost).'), 3200); return; }
   aiSave({ url: u, model: m, key: k });
+  if (LX.managed && !(LX.ready && u === LX.url && m === LX.model && !k)) lxManagedSet(false);
   var then = AI_CFG_THEN; AI_CFG_THEN = false;
   closeModal();
   if (then){ aiRewriteFlow(); return; }
@@ -4525,6 +4540,7 @@ function aiSaveFromModal(){
 }
 function aiClearAll(){
   aiSave({});
+  if (lxBridge()){ if (LX.managed) lxManagedSet(false); lxSend('stop'); }
   AI_CFG_THEN = false;
   aiConfigModal(false);
   toast(T('已清除 AI 设置', 'AI settings cleared.'));
@@ -5677,7 +5693,7 @@ function buildNotesMd(book, marks, packs, bms){
   marks = marks || [];
   if (en){
     L.push('# Reading notes &amp; companion — ' + book.title, '');
-    L.push('> Exported by Emendleaf 0.13. Highlights and notes are yours. Companion packs are AI-generated and may be wrong, incomplete or misleading; trust the text itself.', '');
+    L.push('> Exported by Emendleaf 0.14. Highlights and notes are yours. Companion packs are AI-generated and may be wrong, incomplete or misleading; trust the text itself.', '');
     L.push('## Highlights &amp; notes', '');
     if (!marks.length) L.push('(none)');
     Object.keys(S2);
@@ -5711,7 +5727,7 @@ function buildNotesMd(book, marks, packs, bms){
     return L.join('\n');
   }
   L.push('# 《' + book.title + '》划线笔记与伴读', '');
-  L.push('> 由 Emendleaf 0.13 导出。划线与想法是你自己的记录；伴读部分由 AI 预读生成，可能有错误、遗漏或误读，请以原文为准。', '');
+  L.push('> 由 Emendleaf 0.14 导出。划线与想法是你自己的记录；伴读部分由 AI 预读生成，可能有错误、遗漏或误读，请以原文为准。', '');
   L.push('## 划线笔记', '');
   if (!marks.length) L.push('（还没有划线）');
   var g = {}; marks.forEach(function(m){ (g[m.ch] || (g[m.ch] = [])).push(m); });
@@ -5786,8 +5802,15 @@ function aiErrText(err){
 function aiChat(messages, opts){
   opts = opts || {};
   return new Promise(function(res, rej){
+    lxEnsure(function(ok, lerr){
+      if (!ok){ var e0 = new Error('local'); e0.aiMsg = T('本机离线伴读没有就绪：{1}。打开「更多 → 伴读与 AI 接口设置」重新点「使用这一档」，或换回在线接口。', 'The local offline companion is not ready: {1}. Open “More → Companion & AI settings” and press “Use this” again, or switch back to an online endpoint.', lerr || ''); rej(e0); return; }
+      aiChatGo(messages, opts, res, rej);
+    });
+  });
+}
+function aiChatGo(messages, opts, res, rej){
     var url = aiUrl(AI.url);
-    var payload = { model: AI.model, messages: messages, temperature: (typeof opts.temperature === 'number' ? opts.temperature : 0.35), stream: false };
+    var payload = lxPatchPayload({ model: AI.model, messages: messages, temperature: (typeof opts.temperature === 'number' ? opts.temperature : 0.35), stream: false });
     var opt = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) };
     if (AI.key) opt.headers['Authorization'] = 'Bearer ' + AI.key;
     var ctl = null, to = null, done = false;
@@ -5845,8 +5868,8 @@ function aiChat(messages, opts){
       fin(e);
     });
     if (opts.bindStop) opts.bindStop(stopReq);
-  });
 }
+
 
 /* ---------- 提示词 ---------- */
 function bdSysPrompt(kind){
@@ -6629,22 +6652,229 @@ function onCtxMenu(e){
   ctxOpen(ctxPageHTML(), e.clientX, e.clientY);
 }
 
+/* ---------- 0.14 离线伴读（Windows 版半内置：运行组件随软件，模型在软件里一键下载） ---------- */
+var LX_MODELS = {
+  main: { name: 'Qwen2.5-1.5B-Instruct', quant: 'Q4_K_M', size: '0.99 GB', bytes: 986048768,
+          note: ['主力档：问词、解释句子、人物卡、轻度预读；内存 3 GB 起', 'Main pick: words, explain, character cards, light pre-read; 3 GB RAM+'] },
+  small: { name: 'Qwen3-0.6B', quant: 'Q4_K_M', size: '0.40 GB', bytes: 396705472,
+           note: ['最小档：只够问词、短句解释（已自动关掉思考）', 'Smallest: short words and sentences only (thinking turned off)'] }
+};
+var LX = { inited: false, managed: false, info: null, ready: false, running: '', url: '', model: '', active: 'main',
+           dl: null, dlKey: '', startingKey: '', waiters: [], lastErr: '' };
+function lxBridge(){
+  try{ return !!(window.chrome && window.chrome.webview && window.chrome.webview.postMessage && window.chrome.webview.addEventListener); }catch(e){ return false; }
+}
+function lxSend(act, extra){
+  if (!lxBridge()) return false;
+  var o = { el: 'llama', act: act };
+  if (extra) for (var k in extra) o[k] = extra[k];
+  try{ window.chrome.webview.postMessage(JSON.stringify(o)); return true; }catch(e){ return false; }
+}
+function lxInit(){
+  if (LX.inited) return;
+  LX.inited = true;
+  try{ LX.managed = (localStorage.getItem('EL_LLAMA_MANAGED') === '1'); }catch(e){ LX.managed = false; }
+  if (!lxBridge()) return;
+  try{
+    window.chrome.webview.addEventListener('message', function(ev){
+      var d = ev && ev.data;
+      if (typeof d === 'string'){ try{ d = JSON.parse(d); }catch(e){ return; } }
+      if (d && d.el === 'llama') lxOnMsg(d);
+    });
+  }catch(e){}
+}
+function lxManagedSet(on){
+  LX.managed = !!on;
+  try{ if (on) localStorage.setItem('EL_LLAMA_MANAGED', '1'); else localStorage.removeItem('EL_LLAMA_MANAGED'); }catch(e){}
+}
+function lxFlushWaiters(ok, err){
+  var ws = LX.waiters; LX.waiters = [];
+  for (var i = 0; i < ws.length; i++){ try{ ws[i](ok, err || ''); }catch(e){} }
+}
+function lxOnMsg(d){
+  var act = String(d.act || '');
+  if (act === 'status'){
+    LX.info = d;
+    LX.active = d.active || LX.active || 'main';
+    LX.dlKey = d.dl || '';
+    if (d.dl_info){ LX.dl = d.dl_info; } else if (!d.dl){ LX.dl = null; }
+    if (d.running && d.key && LX.info && LX.info.presets && LX.info.presets[d.key]) LX.info.presets[d.key].downloaded = true;
+    if (d.running && d.url){ LX.ready = true; LX.running = d.key || ''; LX.url = d.url; LX.model = d.model || ''; if (LX.managed) lxApplyAI(); }
+    else { LX.ready = false; LX.running = ''; }
+    lxRefreshUI();
+  } else if (act === 'starting'){
+    LX.startingKey = d.key || ''; LX.dl = null; LX.dlKey = '';
+    lxRefreshUI();
+  } else if (act === 'downloaded'){
+    LX.dl = null; LX.dlKey = ''; lxRefreshUI();
+  } else if (act === 'progress'){
+    if (d.done){
+      LX.dl = null;
+    } else {
+      LX.dl = { key: d.key, phase: d.phase || 'download', got: d.got || 0, total: d.total || 0, pct: d.pct || 0, speed: d.speed || 0 };
+      LX.dlKey = d.key || '';
+    }
+    lxRefreshUI();
+  } else if (act === 'cancelled'){
+    LX.dl = null; LX.dlKey = ''; lxRefreshUI();
+    toast(T('已取消下载，已经下好的部分会保留，下次接着下。', 'Download cancelled; the part already fetched is kept for next time.'), 2800);
+    lxFlushWaiters(false, 'cancelled');
+  } else if (act === 'ready'){
+    LX.ready = true; LX.startingKey = ''; LX.dl = null; LX.dlKey = '';
+    LX.running = d.key || ''; if (d.key) LX.active = d.key;
+    LX.url = d.url || ''; LX.model = d.model || '';
+    if (LX.info && LX.info.presets && d.key && LX.info.presets[d.key]) LX.info.presets[d.key].downloaded = true;
+    lxManagedSet(true);
+    lxApplyAI();
+    lxRefreshUI();
+    lxFlushWaiters(true, '');
+  } else if (act === 'stopped'){
+    LX.ready = false; LX.running = ''; LX.startingKey = ''; lxRefreshUI();
+  } else if (act === 'error'){
+    LX.startingKey = ''; LX.dl = null; LX.dlKey = '';
+    lxRefreshUI();
+    var msg = String(d.msg || T('出错了', 'Something went wrong'));
+    LX.lastErr = msg;
+    toast(T('离线伴读：{1}', 'Offline companion: {1}', msg), 4200);
+    lxFlushWaiters(false, msg);
+  }
+}
+function lxApplyAI(){
+  if (!LX.managed || !LX.url || !LX.model) return;
+  if (AI.url === LX.url && AI.model === LX.model && !AI.key) return;
+  aiSave({ url: LX.url, model: LX.model, key: '' });
+  var u = $('#aiUrl'), m = $('#aiModel'), k = $('#aiKey');
+  if (u) u.value = LX.url;
+  if (m) m.value = LX.model;
+  if (k) k.value = '';
+}
+function lxEnsure(cb){
+  if (!(lxBridge() && LX.managed)){ cb(true, ''); return; }
+  if (LX.ready && LX.url && LX.model){ lxApplyAI(); cb(true, ''); return; }
+  var done = false;
+  var my = function(ok, err){ if (done) return; done = true; cb(ok, err || ''); };
+  LX.waiters.push(my);
+  if (LX.waiters.length === 1){
+    lxSend('use', {});
+    setTimeout(function(){ lxFlushWaiters(false, T('本机模型启动超时', 'local model start timed out')); }, 160000);
+  }
+}
+function lxIsSmallModel(){
+  var m = String((AI && AI.model) || '');
+  return m === 'emendleaf-small' || /Qwen3-0\.6B/i.test(m);
+}
+function lxPatchPayload(payload){
+  try{
+    if (payload && lxIsSmallModel()){
+      var ms = payload.messages || [];
+      for (var i = ms.length - 1; i >= 0; i--){
+        if (ms[i] && ms[i].role === 'user'){ ms[i].content = String(ms[i].content || '') + '\n/no_think'; break; }
+      }
+    }
+  }catch(e){}
+  return payload;
+}
+function lxFmtBytes(b){
+  b = Number(b) || 0;
+  if (b >= 1e9) return (b / 1e9).toFixed(2) + ' GB';
+  if (b >= 1e6) return (b / 1e6).toFixed(1) + ' MB';
+  return Math.round(b / 1e3) + ' KB';
+}
+function lxInnerHTML(){
+  if (!lxBridge()) return '';
+  var info = LX.info || {};
+  var h = '';
+  ['main', 'small'].forEach(function(k){
+    var m = LX_MODELS[k], st = (info.presets && info.presets[k]) || {};
+    var busy = LX.dl && LX.dl.key === k && (!LX.dl.phase || LX.dl.phase === 'download');
+    var starting = !LX.dl && LX.startingKey === k;
+    var running = LX.ready && LX.running === k;
+    var done = !!st.downloaded;
+    var badge = running ? '<span class="lx-badge on">' + T('使用中', 'In use') + '</span>'
+      : (busy || starting) ? '<span class="lx-badge">' + T('处理中…', 'Working…') + '</span>'
+      : done ? '<span class="lx-badge">' + T('已下载', 'Downloaded') + '</span>'
+      : (st.part > 0 ? '<span class="lx-badge">' + T('已下 {1}%', 'part {1}%', Math.floor(100 * st.part / m.bytes)) + '</span>' : '');
+    var btn = '';
+    if (busy){
+      btn = '<button type="button" class="btn small" data-act="lxCancel">' + T('取消', 'Cancel') + '</button>';
+    } else if (running){
+      btn = '<button type="button" class="btn small" data-act="lxStop">' + T('停用', 'Stop') + '</button>';
+    } else if (done){
+      btn = '<button type="button" class="btn small primary" data-act="lxUse" data-k="' + k + '"' + (starting ? ' disabled' : '') + '>' + T('使用这一档', 'Use this') + '</button>';
+    } else {
+      btn = '<button type="button" class="btn small primary" data-act="lxUse" data-k="' + k + '"' + (starting ? ' disabled' : '') + '>' + T('下载并使用（{1}）', 'Download &amp; use ({1})', m.size) + '</button>';
+    }
+    h += '<div class="lx-row"><div class="lx-main"><div class="lx-head"><b>' + escHtml(m.name) + '</b><span class="ai-msize">' + escHtml(m.quant + ' · ' + m.size) + '</span>' + badge + '</div>'
+      + '<div class="ai-mnote">' + escHtml(LANG === 'en' ? m.note[1] : m.note[0]) + '</div></div><div class="lx-btns">' + btn + '</div></div>';
+  });
+  if (LX.dl && LX.dl.phase === 'download'){
+    var d = LX.dl, pct = Math.max(0, Math.min(100, Number(d.pct) || 0));
+    var nm = (LX_MODELS[d.key] || {}).name || d.key;
+    var spd = d.speed > 0 ? (' · ' + (d.speed / 1048576).toFixed(2) + ' MB/s') : '';
+    h += '<div class="lx-prog"><div class="lx-bar"><i style="width:' + pct.toFixed(1) + '%"></i></div><div class="lx-pinfo">'
+      + T('正在下载 {1} · {2} / {3}（{4}%）{5}', 'Downloading {1} · {2} / {3} ({4}%){5}', escHtml(nm), lxFmtBytes(d.got), lxFmtBytes(d.total), pct.toFixed(0), spd)
+      + '</div></div>';
+  } else if (LX.dl && LX.dl.phase === 'verify'){
+    h += '<div class="lx-prog"><div class="lx-pinfo">' + T('正在校验下载的文件…', 'Verifying the downloaded file…') + '</div></div>';
+  } else if (LX.startingKey){
+    h += '<div class="lx-prog"><div class="lx-pinfo">' + T('正在启动本机模型（第一次加载可能要十几秒）…', 'Starting the local model (first load may take a few seconds)…') + '</div></div>';
+  }
+  if (LX.ready && LX.url){
+    h += '<div class="lx-ok">' + T('已就绪：接口 <code>{1}</code> · 模型 <code>{2}</code> · 不填 key，内容不出这台电脑。', 'Ready: endpoint <code>{1}</code> · model <code>{2}</code> · no key, nothing leaves this computer.', escHtml(LX.url), escHtml(LX.model)) + '</div>';
+  }
+  return h;
+}
+function lxRefreshUI(){
+  var box = document.getElementById('lxInner');
+  if (box) box.innerHTML = lxInnerHTML();
+}
+function lxUsePreset(k){
+  if (!lxBridge()) return;
+  if (k !== 'main' && k !== 'small') k = 'main';
+  var info = LX.info || {};
+  var st = (info.presets && info.presets[k]) || {};
+  LX.active = k;
+  LX.lastErr = '';
+  if (st.downloaded){
+    LX.startingKey = k;
+    lxRefreshUI();
+    lxSend('use', { key: k });
+  } else {
+    var part = Number(st.part) || 0, tot = LX_MODELS[k].bytes;
+    LX.startingKey = '';
+    LX.dl = { key: k, phase: 'download', got: part, total: tot, pct: tot ? (100 * part / tot) : 0, speed: 0 };
+    LX.dlKey = k;
+    lxRefreshUI();
+    lxSend('download', { key: k });
+  }
+}
+function lxStop(){ lxSend('stop'); }
+function lxCancel(){ lxSend('cancel'); }
+function lxBuiltinBlockHTML(){
+  lxInit();
+  if (!lxBridge()){
+    return '<p class="muted" style="margin:6px 0 8px">' + T('想更省事？Windows 桌面版（EXE）可以在软件里一键下载离线伴读模型，不用另装 Ollama；网页版与安卓版请用下面的方式。', 'Want it easier? The Windows desktop build (EXE) can download an offline companion model inside the app — no Ollama needed; on the web and Android builds use the way below.') + '</p>';
+  }
+  return '<div class="ai-local lx-box" id="lxBox">'
+    + '<div class="ai-free-h">' + T('离线伴读 · 在软件里一键下载（Windows 版）', 'Offline companion · one-click download in the app (Windows build)') + '</div>'
+    + '<p class="ai-free-lead">' + T('安装包<b>不含模型</b>；Windows 版自带运行组件（llama.cpp）。点「下载并使用」把模型下到这台电脑（从 hf-mirror 下载，约 0.99 GB 或 0.40 GB），不用另装 Ollama、不填 key；下完会自动启动并接好，书里的内容只在本机 127.0.0.1 处理，不出这台电脑。', 'The installer <b>does not include the model</b>; the Windows build ships the runner (llama.cpp). Press “Download &amp; use” to fetch a model to this computer (from hf-mirror, about 0.99 GB or 0.40 GB) — no Ollama, no key. It starts and connects itself, and book text is processed on 127.0.0.1 only, never leaving this computer.') + '</p>'
+    + '<div id="lxInner">' + lxInnerHTML() + '</div>'
+    + '<p class="muted ai-free-foot">' + T('模型只下一次，保存在本机 Emendleaf 数据目录的 models 文件夹；不需要时可直接删掉该文件。小模型输出可能有错误、遗漏或误读，请以原文为准；许可以各自模型仓库为准。', 'The model downloads once and stays in the models folder of Emendleaf’s data directory; delete that file to reclaim the space. Small-model output may be wrong, incomplete or misleading — trust the text itself. Licences follow each model repo.') + '</p>'
+    + '</div>';
+}
+
 /* ---------- 本机模型（Ollama / LM Studio）设置 ---------- */
 var AI_LOCAL = [
   { name: 'Ollama', url: 'http://127.0.0.1:11434/v1' },
   { name: 'LM Studio', url: 'http://127.0.0.1:1234/v1' }
 ];
 var AI_MODELS = [
-  { name: 'Spark-X2.6-1.7B（讯飞）', quant: 'Q4_K_M', size: '1.77 GB', need: ['内存 4 GB 起', '4 GB RAM+'],
-    note: ['低配 / 纯 CPU 首选；思考档可关', 'low-spec / CPU first pick'], cmd: 'ollama run hf.co/XHToken/Spark-X2.6-1.7B-GGUF:Q4_K_M' },
-  { name: 'Spark-X2.6-4B（讯飞）', quant: 'Q4_K_M', size: '3.54 GB', need: ['内存 8 GB 起', '8 GB RAM+'],
-    note: ['解释更稳，章节预读用它', 'steadier; best for chapter guides'], cmd: 'ollama run hf.co/XHToken/Spark-X2.6-4B-GGUF:Q4_K_M' },
-  { name: 'Qwen3.5-2B', quant: 'Q4_K_M', size: '1.28 GB', need: ['内存 3–4 GB', '3–4 GB RAM'],
-    note: ['均衡；思考模式需关', 'balanced; turn thinking off'], cmd: 'ollama run hf.co/unsloth/Qwen3.5-2B-GGUF:Q4_K_M' },
-  { name: 'Qwen3.5-0.8B', quant: 'Q4_K_S', size: '0.51 GB', need: ['内存 2 GB', '2 GB RAM'],
-    note: ['最轻，只够短词短句', 'lightest; short words only'], cmd: 'ollama run hf.co/unsloth/Qwen3.5-0.8B-GGUF:Q4_K_S' },
-  { name: 'GujinBridge-Qwen3-1.7B', quant: 'Q4_K_M', size: '1.11 GB', need: ['内存 3 GB', '3 GB RAM'],
-    note: ['文言文专精（辅助）', 'classical Chinese (assist)'], cmd: '' }
+  { name: 'Qwen2.5-1.5B-Instruct（主力档）', quant: 'Q4_K_M', size: '0.99 GB', need: ['内存 3 GB 起', '3 GB RAM+'],
+    note: ['伴读主力：问词、解释、人物卡、轻度预读（bartowski 仓库）', 'main pick: words, explain, character cards, light pre-read (bartowski repo)'], cmd: 'ollama run hf.co/bartowski/Qwen2.5-1.5B-Instruct-GGUF:Q4_K_M' },
+  { name: 'Gemma-3-1B QAT（全能档）', quant: 'Q4_0', size: '0.72 GB', need: ['内存 2–3 GB', '2–3 GB RAM'],
+    note: ['无思考模式，格式较稳；中文一般（lmstudio-community 仓库）', 'no thinking, steadier format; average Chinese (lmstudio-community repo)'], cmd: '' },
+  { name: 'Qwen3-0.6B（最小档）', quant: 'Q4_K_M', size: '0.40 GB', need: ['内存 2 GB', '2 GB RAM'],
+    note: ['最轻，只够短词短句；调用时关思考（unsloth 仓库）', 'lightest; short words only; thinking off (unsloth repo)'], cmd: 'ollama run hf.co/unsloth/Qwen3-0.6B-GGUF:Q4_K_M' }
 ];
 function aiLocalBlockHTML(){
   var rows = AI_MODELS.map(function(m){
@@ -6653,19 +6883,19 @@ function aiLocalBlockHTML(){
       + '<div class="ai-mnote">' + escHtml(sub) + '</div>'
       + (m.cmd
         ? '<div class="ai-mcmd"><code>' + escHtml(m.cmd) + '</code><button type="button" class="btn small" data-act="aiCopyCmd" data-cmd="' + escAttr(m.cmd) + '">' + T('复制', 'Copy') + '</button></div>'
-        : '<div class="ai-mcmd"><span class="muted">' + T('在 LM Studio 里搜同名模型下载（文言辅助）', 'Search this name in LM Studio (classical Chinese aid)') + '</span></div>')
+        : '<div class="ai-mcmd"><span class="muted">' + T('在 LM Studio 里搜同名模型下载（选 Q4_0）', 'Search this name in LM Studio (pick Q4_0)') + '</span></div>')
       + '</div>';
   }).join('');
   return '<div class="ai-local" id="aiLocalBox">'
-    + '<div class="ai-free-h">' + T('想完全离线？连接本机小模型（不内置模型）', 'Fully offline? Connect a local small model (none bundled)') + '</div>'
-    + '<p class="ai-free-lead">' + T('先自己装 <b>Ollama</b> 或 <b>LM Studio</b>，下载下面任一模型；这里只负责连上它。本机地址不需要密钥，书里的内容不出这台电脑。', 'Install <b>Ollama</b> or <b>LM Studio</b> yourself and download one of the models below; this page only connects to it. A local address needs no key, and your book text never leaves this computer.') + '</p>'
+    + '<div class="ai-free-h">' + T('或者手动连接本机模型（Ollama / LM Studio）', 'Or connect a local model yourself (Ollama / LM Studio)') + '</div>'
+    + '<p class="ai-free-lead">' + T('也可以自己装 <b>Ollama</b> 或 <b>LM Studio</b> 并下载下面任一模型；这里只负责连上它。本机地址不需要密钥，书里的内容不出这台电脑。', 'You can also install <b>Ollama</b> or <b>LM Studio</b> yourself and download one of the models below; this page only connects to it. A local address needs no key, and your book text never leaves this computer.') + '</p>'
     + '<div class="ai-local-row">'
     + AI_LOCAL.map(function(l, i){ return '<button type="button" class="btn small" data-act="aiLocal" data-i="' + i + '">' + T('填入 {1} 地址', 'Fill {1} URL', l.name) + '</button>'; }).join('')
     + '<button type="button" class="btn small primary" data-act="aiProbe">' + T('探测本机模型', 'Detect local models') + '</button>'
     + '</div>'
     + '<div id="aiProbeOut" class="ai-probe"></div>'
     + '<div class="ai-models">' + rows + '</div>'
-    + '<p class="muted ai-free-foot">' + T('以上模型许可均为 Apache 2.0（以各自仓库为准）；命令要先装好 Ollama。连不上多半是服务没开，或没允许跨域：Ollama 启动前设 <code>OLLAMA_ORIGINS=*</code>，LM Studio 在 Server 里打开 CORS。', 'All listed models are Apache 2.0 (see each repo); the commands need Ollama installed first. If it cannot connect, the server is probably off or CORS is blocked: set <code>OLLAMA_ORIGINS=*</code> before starting Ollama, or turn on CORS in LM Studio’s Server tab.') + '</p>'
+    + '<p class="muted ai-free-foot">' + T('许可以各自仓库为准（Qwen 系列为 Apache-2.0，Gemma 遵循 Google Gemma Terms）；用 Ollama 命令要先装好 Ollama。连不上多半是服务没开，或没允许跨域：Ollama 启动前设 <code>OLLAMA_ORIGINS=*</code>，LM Studio 在 Server 里打开 CORS。', 'Licences follow each model repo (Qwen series: Apache-2.0; Gemma: Google Gemma Terms); the Ollama commands need Ollama installed first. If it cannot connect, the server is probably off or CORS is blocked: set <code>OLLAMA_ORIGINS=*</code> before starting Ollama, or turn on CORS in LM Studio’s Server tab.') + '</p>'
     + '</div>';
 }
 function aiFillLocal(i){
@@ -6736,7 +6966,7 @@ function ctxInit(){
 }
 
 window.EL = {
-  VERSION: '0.13.0',
+  VERSION: '0.14.0',
   analyzeBook: analyzeBook,
   splitChapters: splitChapters,
   decodeText: decodeText,
