@@ -647,3 +647,17 @@ html[data-justify="0"] .page p.para{text-align:left}
   .ctx-it{padding:9px 10px}
   .ctx-row .ctx-it.ctx-inline{padding:5px 10px}
 }
+
+/* ===== 0.14 离线伴读：软件内一键下载模型 ===== */
+.lx-row{display:flex;align-items:flex-start;gap:8px;border:1px solid var(--line);border-radius:9px;background:var(--panel);padding:8px 10px;margin:6px 0}
+.lx-main{flex:1 1 auto;min-width:0}
+.lx-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;font-size:12.5px}
+.lx-badge{font-size:11px;padding:1px 7px;border-radius:99px;border:1px solid var(--line);color:var(--tx2);white-space:nowrap}
+.lx-badge.on{color:var(--acc);border-color:var(--acc);font-weight:600}
+.lx-btns{flex:0 0 auto;display:flex;gap:6px;align-items:center}
+.lx-prog{margin:6px 0 2px}
+.lx-bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.lx-bar i{display:block;height:100%;background:var(--acc);border-radius:99px;transition:width .3s}
+.lx-pinfo{font-size:11.5px;color:var(--tx2);margin-top:4px;line-height:1.5}
+.lx-ok{font-size:12px;color:var(--acc);margin-top:6px;line-height:1.6;word-break:break-all}
+@media (max-width:520px){.lx-row{flex-wrap:wrap}.lx-btns{width:100%;justify-content:flex-end}}
