@@ -26,12 +26,17 @@ import ctypes
 import hashlib
 import json
 import os
+import socket
+import subprocess
 import sys
+import threading
 import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 APP_NAME = 'Emendleaf'
-VERSION = '0.13.0'
+VERSION = '0.14.0'
 BUILD = '2026-12-17'
 
 BG_RGB = (246, 244, 238)
@@ -158,6 +163,519 @@ def open_external(url):
             return bool(webbrowser.open(str(url)))
         except Exception:
             return False
+
+
+# ---------------- 0.14 built-in offline companion ----------------
+# Half-built-in: the EXE ships the llama.cpp runner (llama-server.exe + DLLs, a
+# few tens of MB); the model itself is NOT in the installer. The user presses
+# one button in the settings dialog and the host downloads the GGUF into
+# %LOCALAPPDATA%\Emendleaf\models, starts llama-server on 127.0.0.1 and fills
+# the endpoint in the page. Nothing is downloaded or started unless the user
+# presses that button (or presses an AI button after having chosen a model).
+LLAMA_PRESETS = {
+    'main': {
+        'key': 'main',
+        'name': 'Qwen2.5-1.5B-Instruct',
+        'quant': 'Q4_K_M',
+        'size_label': '0.99 GB',
+        'bytes': 986048768,
+        'file': 'Qwen2.5-1.5B-Instruct-Q4_K_M.gguf',
+        'urls': (
+            'https://hf-mirror.com/bartowski/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf',
+            'https://huggingface.co/bartowski/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf',
+        ),
+        'sha256': '1adf0b11065d8ad2e8123ea110d1ec956dab4ab038eab665614adba04b6c3370',
+    },
+    'small': {
+        'key': 'small',
+        'name': 'Qwen3-0.6B',
+        'quant': 'Q4_K_M',
+        'size_label': '0.40 GB',
+        'bytes': 396705472,
+        'file': 'Qwen3-0.6B-Q4_K_M.gguf',
+        'urls': (
+            'https://hf-mirror.com/unsloth/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_K_M.gguf',
+            'https://huggingface.co/unsloth/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_K_M.gguf',
+        ),
+        'sha256': 'ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a',
+    },
+}
+
+LL = {
+    'proc': None,
+    'port': 0,
+    'key': '',
+    'model_id': '',
+    'url': '',
+    'ready': False,
+    'active': '',
+    'dl': None,
+    'post': None,
+    'dl_lock': threading.Lock(),
+    'start_lock': threading.Lock(),
+}
+
+LLAMA_CONTEXT = '8192'
+LLAMA_START_TIMEOUT = 150.0
+
+
+def llama_emit(obj):
+    cb = LL.get('post')
+    if not cb:
+        return
+    try:
+        cb(obj)
+    except Exception:
+        pass
+
+
+def models_dir():
+    d = data_root() / 'models'
+    try:
+        d.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        pass
+    return d
+
+
+def llama_runner():
+    """Path of the bundled llama-server.exe (in _MEIPASS/llama when frozen,
+    _win/llama when run from source)."""
+    here = resource_dir()
+    for cand in (here / 'llama' / 'llama-server.exe', here.parent / 'llama' / 'llama-server.exe'):
+        try:
+            if cand.is_file():
+                return cand
+        except OSError:
+            pass
+    return None
+
+
+def llama_active_key():
+    try:
+        k = (models_dir() / 'active.txt').read_text(encoding='utf-8').strip()
+        if k in LLAMA_PRESETS:
+            return k
+    except Exception:
+        pass
+    return 'main'
+
+
+def llama_set_active(key):
+    try:
+        (models_dir() / 'active.txt').write_text(str(key), encoding='utf-8')
+    except Exception:
+        pass
+
+
+def llama_model_path(key):
+    return models_dir() / LLAMA_PRESETS[key]['file']
+
+
+def llama_model_ok(key):
+    p = LLAMA_PRESETS.get(key)
+    if not p:
+        return False
+    try:
+        f = llama_model_path(key)
+        return f.is_file() and f.stat().st_size == p['bytes']
+    except OSError:
+        return False
+
+
+def _llama_progress(key, phase, got, total, speed=0.0, extra=None):
+    o = {
+        'el': 'llama', 'act': 'progress', 'key': key, 'phase': phase,
+        'got': int(got), 'total': int(total),
+        'pct': (100.0 * got / total) if total else 0.0,
+        'speed': float(speed),
+    }
+    if extra:
+        o.update(extra)
+    try:
+        d = LL.get('dl')
+        if d and d.get('key') == key:
+            d['last'] = {k: o.get(k) for k in ('key', 'phase', 'got', 'total', 'pct', 'speed')}
+    except Exception:
+        pass
+    llama_emit(o)
+
+
+def llama_download(key, cancel=None):
+    """Download one preset's GGUF with resume + retries. Returns {ok, path} or
+    {ok: False, msg}. Keeps the .part file when cancelled so the next press
+    continues where it stopped."""
+    p = LLAMA_PRESETS[key]
+    dst = llama_model_path(key)
+    part = models_dir() / (p['file'] + '.part')
+    total = int(p['bytes'])
+    if llama_model_ok(key):
+        return {'ok': True, 'path': str(dst), 'already': True}
+    if dst.is_file():
+        try:
+            dst.unlink()
+        except OSError:
+            pass
+    last_err = ''
+    for url in p['urls']:
+        for attempt in range(3):
+            if cancel is not None and cancel.is_set():
+                return {'ok': False, 'cancelled': True, 'msg': 'cancelled'}
+            got = part.stat().st_size if part.is_file() else 0
+            if got > total:
+                try:
+                    part.unlink()
+                except OSError:
+                    pass
+                got = 0
+            if got >= total:
+                break
+            hdr = {'User-Agent': 'Emendleaf/' + VERSION, 'Accept': '*/*'}
+            if got:
+                hdr['Range'] = 'bytes=%d-' % got
+            req = urllib.request.Request(url, headers=hdr)
+            try:
+                resp = urllib.request.urlopen(req, timeout=40)
+            except urllib.error.HTTPError as ex:
+                code = getattr(ex, 'code', 0)
+                last_err = 'HTTP %s' % code
+                try:
+                    ex.close()
+                except Exception:
+                    pass
+                if code == 416 and got:
+                    break
+                if attempt < 2 and code in (403, 408, 425, 429, 500, 502, 503, 504):
+                    time.sleep(1.2 * (attempt + 1))
+                    continue
+                break
+            except Exception as ex:
+                last_err = type(ex).__name__ + ': ' + str(ex)[:90]
+                if attempt < 2:
+                    time.sleep(1.2 * (attempt + 1))
+                    continue
+                break
+            try:
+                code = getattr(resp, 'status', None) or resp.getcode() or 200
+                if got and code != 206:
+                    got = 0
+                cl = resp.headers.get('Content-Length')
+                try:
+                    cl = int(cl or 0)
+                except Exception:
+                    cl = 0
+                expect = total or (got + cl)
+                base = got
+                t0 = time.time()
+                last = 0.0
+                with open(part, 'ab' if got else 'wb') as f:
+                    while True:
+                        if cancel is not None and cancel.is_set():
+                            try:
+                                resp.close()
+                            except Exception:
+                                pass
+                            return {'ok': False, 'cancelled': True, 'msg': 'cancelled'}
+                        chunk = resp.read(65536)
+                        if not chunk:
+                            break
+                        f.write(chunk)
+                        got += len(chunk)
+                        now = time.time()
+                        if got >= expect or now - last >= 0.7:
+                            last = now
+                            spd = (got - base) / max(0.001, now - t0)
+                            _llama_progress(key, 'download', got, expect, spd)
+            except Exception as ex:
+                last_err = type(ex).__name__ + ': ' + str(ex)[:90]
+                time.sleep(1.0)
+                continue
+            finally:
+                try:
+                    resp.close()
+                except Exception:
+                    pass
+            got = part.stat().st_size if part.is_file() else 0
+            if got >= total:
+                break
+        if part.is_file() and part.stat().st_size == total:
+            break
+    got = part.stat().st_size if part.is_file() else 0
+    if got != total:
+        return {'ok': False, 'msg': '下载未完成（%d / %d 字节）%s' % (got, total, (' · ' + last_err) if last_err else '')}
+    sha = (p.get('sha256') or '').lower()
+    if sha:
+        _llama_progress(key, 'verify', total, total, 0.0)
+        h = hashlib.sha256()
+        try:
+            with open(part, 'rb') as f:
+                while True:
+                    b = f.read(1048576)
+                    if not b:
+                        break
+                    h.update(b)
+        except Exception as ex:
+            return {'ok': False, 'msg': '校验失败：%r' % (ex,)}
+        if h.hexdigest() != sha:
+            try:
+                part.unlink()
+            except OSError:
+                pass
+            return {'ok': False, 'msg': '文件校验不通过（下载可能损坏），已删除，请重试'}
+    try:
+        os.replace(part, dst)
+    except Exception as ex:
+        return {'ok': False, 'msg': '保存模型失败：%s' % (ex,)}
+    _llama_progress(key, 'download', total, total, 0.0, {'done': True})
+    return {'ok': True, 'path': str(dst)}
+
+
+def _llama_local_json(url, timeout=1.5):
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    with opener.open(url, timeout=timeout) as r:
+        raw = r.read(65536)
+    return json.loads(raw.decode('utf-8', 'replace'))
+
+
+def _llama_tail(path, n=280):
+    try:
+        raw = Path(path).read_bytes()
+        txt = raw[-n:].decode('utf-8', 'replace')
+        txt = ' '.join(x.strip() for x in txt.splitlines() if x.strip())
+        return txt[-n:]
+    except Exception:
+        return ''
+
+
+def _llama_kill():
+    proc = LL.get('proc')
+    LL.update({'proc': None, 'port': 0, 'key': '', 'model_id': '', 'url': '', 'ready': False})
+    if proc is not None:
+        try:
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=4)
+                except Exception:
+                    proc.kill()
+        except Exception:
+            pass
+
+
+def llama_stop():
+    _llama_kill()
+    llama_emit({'el': 'llama', 'act': 'stopped'})
+
+
+def llama_find_port():
+    for port in range(18434, 18484):
+        s = socket.socket()
+        try:
+            s.bind(('127.0.0.1', port))
+            return port
+        except OSError:
+            continue
+        finally:
+            try:
+                s.close()
+            except Exception:
+                pass
+    s = socket.socket()
+    s.bind(('127.0.0.1', 0))
+    port = s.getsockname()[1]
+    s.close()
+    return port
+
+
+def llama_start(key=None):
+    """Start llama-server for the given preset (default: last used) and wait
+    until /v1/models answers. Emits 'starting' then 'ready' or 'error'."""
+    key = key or llama_active_key()
+    if key not in LLAMA_PRESETS:
+        key = 'main'
+    if not LL['start_lock'].acquire(timeout=140):
+        llama_emit({'el': 'llama', 'act': 'error', 'key': key, 'stage': 'start', 'msg': '本机模型还在启动，请稍候再试。'})
+        return False
+    logf = None
+    try:
+        proc = LL.get('proc')
+        if proc is not None and proc.poll() is None and LL.get('ready') and LL.get('key') == key:
+            llama_emit({'el': 'llama', 'act': 'ready', 'key': key, 'url': LL['url'], 'model': LL['model_id'], 'port': LL['port']})
+            return True
+        _llama_kill()
+        exe = llama_runner()
+        if exe is None:
+            llama_emit({'el': 'llama', 'act': 'error', 'key': key, 'stage': 'start', 'msg': '安装包里没有找到离线伴读运行组件（llama-server.exe）。'})
+            return False
+        if not llama_model_ok(key):
+            llama_emit({'el': 'llama', 'act': 'error', 'key': key, 'stage': 'start', 'msg': '这个模型还没有下载完成。'})
+            return False
+        model = llama_model_path(key)
+        port = llama_find_port()
+        alias = 'emendleaf-' + key
+        logp = models_dir() / 'llama-server.log'
+        try:
+            logf = open(logp, 'wb')
+        except Exception:
+            logf = None
+        env = dict(os.environ)
+        np = env.get('NO_PROXY') or env.get('no_proxy') or ''
+        env['NO_PROXY'] = (np + ',127.0.0.1,localhost').strip(',')
+        env['no_proxy'] = env['NO_PROXY']
+        cmd = [str(exe), '-m', str(model), '--host', '127.0.0.1', '--port', str(port),
+               '-c', LLAMA_CONTEXT, '-a', alias, '--no-webui']
+        if key == 'small':
+            cmd += ['-rea', 'off']
+        flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
+        try:
+            proc = subprocess.Popen(cmd, cwd=str(exe.parent), env=env, stdin=subprocess.DEVNULL,
+                                    stdout=logf if logf is not None else subprocess.DEVNULL,
+                                    stderr=subprocess.STDOUT, creationflags=flags)
+        except Exception as ex:
+            llama_emit({'el': 'llama', 'act': 'error', 'key': key, 'stage': 'start', 'msg': '启动失败：%s' % (ex,)})
+            return False
+        LL['proc'] = proc
+        LL['port'] = port
+        LL['key'] = key
+        LL['url'] = 'http://127.0.0.1:%d/v1' % port
+        LL['model_id'] = ''
+        LL['ready'] = False
+        llama_emit({'el': 'llama', 'act': 'starting', 'key': key, 'pct': 0})
+        deadline = time.time() + LLAMA_START_TIMEOUT
+        model_id = ''
+        while time.time() < deadline:
+            if proc.poll() is not None:
+                tail = _llama_tail(logp, 280)
+                llama_emit({'el': 'llama', 'act': 'error', 'key': key, 'stage': 'start',
+                            'msg': '运行组件退出（代码 %s）%s' % (proc.returncode, ('：' + tail) if tail else '')})
+                _llama_kill()
+                return False
+            try:
+                j = _llama_local_json('http://127.0.0.1:%d/v1/models' % port, 1.2)
+                arr = (j or {}).get('data') or []
+                if arr:
+                    model_id = str(arr[0].get('id') or alias)
+                    break
+            except Exception:
+                time.sleep(0.35)
+        if not model_id:
+            _llama_kill()
+            llama_emit({'el': 'llama', 'act': 'error', 'key': key, 'stage': 'start', 'msg': '等待本机模型启动超时（%d 秒）。' % int(LLAMA_START_TIMEOUT)})
+            return False
+        LL['model_id'] = model_id
+        LL['ready'] = True
+        LL['active'] = key
+        llama_set_active(key)
+        llama_emit({'el': 'llama', 'act': 'ready', 'key': key, 'url': LL['url'], 'model': model_id, 'port': port})
+        return True
+    except Exception as ex:
+        _llama_kill()
+        llama_emit({'el': 'llama', 'act': 'error', 'key': key, 'stage': 'start', 'msg': '启动出错：%r' % (ex,)})
+        return False
+    finally:
+        try:
+            LL['start_lock'].release()
+        except Exception:
+            pass
+        try:
+            if logf is not None:
+                logf.close()
+        except Exception:
+            pass
+
+
+def llama_begin_download(key):
+    key = key or 'main'
+    if key not in LLAMA_PRESETS:
+        key = 'main'
+    with LL['dl_lock']:
+        cur = LL.get('dl')
+        if cur and cur.get('key'):
+            llama_emit({'el': 'llama', 'act': 'error', 'key': cur['key'], 'stage': 'download', 'msg': '已经在下载了，请稍候。'})
+            return False
+        cancel = threading.Event()
+        LL['dl'] = {'key': key, 'cancel': cancel}
+
+    def run():
+        try:
+            res = llama_download(key, cancel)
+            if res.get('cancelled'):
+                llama_emit({'el': 'llama', 'act': 'cancelled', 'key': key})
+                return
+            if not res.get('ok'):
+                llama_emit({'el': 'llama', 'act': 'error', 'key': key, 'stage': 'download', 'msg': res.get('msg') or '下载失败'})
+                return
+            llama_emit({'el': 'llama', 'act': 'downloaded', 'key': key})
+            llama_start(key)
+        except Exception as ex:
+            llama_emit({'el': 'llama', 'act': 'error', 'key': key, 'stage': 'download', 'msg': repr(ex)})
+        finally:
+            LL['dl'] = None
+
+    threading.Thread(target=run, name='llama-download', daemon=True).start()
+    return True
+
+
+def llama_status():
+    presets = {}
+    for k, p in LLAMA_PRESETS.items():
+        f = llama_model_path(k)
+        part = models_dir() / (p['file'] + '.part')
+        try:
+            sz = f.stat().st_size if f.is_file() else 0
+        except OSError:
+            sz = 0
+        try:
+            psz = part.stat().st_size if part.is_file() else 0
+        except OSError:
+            psz = 0
+        presets[k] = {
+            'downloaded': sz == p['bytes'], 'bytes': p['bytes'], 'part': psz,
+            'name': p['name'], 'quant': p['quant'], 'size': p['size_label'],
+        }
+    proc = LL.get('proc')
+    running = bool(LL.get('ready') and proc is not None and proc.poll() is None)
+    dl = LL.get('dl')
+    return {
+        'el': 'llama', 'act': 'status', 'presets': presets,
+        'runner': llama_runner() is not None,
+        'running': running,
+        'key': LL.get('key') if running else '',
+        'url': LL.get('url') if running else '',
+        'model': LL.get('model_id') if running else '',
+        'active': llama_active_key(),
+        'dl': dl.get('key') if dl else '',
+        'dl_info': (dl.get('last') if (dl and dl.get('last')) else None),
+    }
+
+
+def parse_llama_message(raw):
+    try:
+        obj = json.loads(str(raw))
+    except Exception:
+        return None
+    if isinstance(obj, dict) and obj.get('el') == 'llama' and obj.get('act'):
+        return obj
+    return None
+
+
+def llama_handle(msg):
+    act = str(msg.get('act') or '')
+    key = str(msg.get('key') or '')
+    if act == 'status':
+        llama_emit(llama_status())
+    elif act == 'download':
+        llama_begin_download(key or 'main')
+    elif act in ('use', 'start'):
+        if key and key not in LLAMA_PRESETS:
+            key = 'main'
+        threading.Thread(target=llama_start, args=(key or None,), name='llama-start', daemon=True).start()
+    elif act == 'stop':
+        llama_stop()
+    elif act == 'cancel':
+        d = LL.get('dl')
+        if d and d.get('cancel'):
+            d['cancel'].set()
 
 
 def filter_for(ext):
@@ -368,6 +886,11 @@ def run_gui():
                     if parsed:
                         flog('save message name=%s b64len=%d' % (parsed[0], len(parsed[1])))
                         do_save(parsed[0], parsed[1])
+                        return
+                    lmsg = parse_llama_message(raw_msg)
+                    if lmsg:
+                        flog('llama message act=%s key=%s' % (lmsg.get('act'), lmsg.get('key')))
+                        llama_handle(lmsg)
                 except Exception as ex:
                     flog('msg error %r' % (ex,))
 
@@ -435,6 +958,26 @@ def run_gui():
                         flog(state['failed'])
                         arm_watchdog(600)
                         return
+                    state['core'] = core
+
+                    def _post_llama(obj):
+                        try:
+                            js = json.dumps(obj, ensure_ascii=False)
+                        except Exception:
+                            return
+
+                        def _do():
+                            try:
+                                core.PostWebMessageAsJson(js)
+                            except Exception as ex2:
+                                flog('post error %r' % (ex2,))
+                        try:
+                            form.BeginInvoke(Action(_do))
+                        except Exception:
+                            _do()
+
+                    LL['post'] = _post_llama
+
                     try:
                         st = core.Settings
                         st.AreDefaultContextMenusEnabled = True
@@ -529,6 +1072,10 @@ def run_gui():
                 except Exception:
                     pass
                 try:
+                    _llama_kill()
+                except Exception:
+                    pass
+                try:
                     WinForms.Application.Exit()
                 except Exception:
                     pass
@@ -587,8 +1134,14 @@ def selfcheck(outfile):
         except Exception as ex:
             dll_info = {'error': repr(ex)}
             dlls = False
+        try:
+            exe = llama_runner()
+            llama_info = {'runner': bool(exe), 'path': str(exe) if exe else ''}
+        except Exception as ex2:
+            llama_info = {'runner': False, 'error': repr(ex2)}
+        frozen = bool(getattr(sys, 'frozen', False))
         info.update({
-            'ok': bool(vm and dlls),
+            'ok': bool(vm and dlls and (llama_info.get('runner') or not frozen)),
             'html_path': str(html_path),
             'html_bytes': len(raw),
             'html_sha256': hashlib.sha256(raw).hexdigest(),
@@ -598,6 +1151,7 @@ def selfcheck(outfile):
                                        and 'WebSocket' not in text and '<script src' not in text),
             'webview2': webview2_runtime(),
             'dlls': dll_info,
+            'llama': llama_info,
             'data_dir': str(data_root()),
         })
     except Exception as ex:
