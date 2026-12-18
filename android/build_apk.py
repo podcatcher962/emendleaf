@@ -37,8 +37,8 @@ JAVA = os.path.join(HERE, "MainActivity.java")
 
 PKG = "com.lanlan.emendleaf"
 APP_NAME = "Emendleaf"
-VER_NAME = "0.15.0"
-VER_CODE = 15
+VER_NAME = "0.16.0"
+VER_CODE = 16
 # --debug：另装一个并存包（com.lanlan.emendleaf.dbg），debuggable + WebView 远程调试，
 # 供 adb forward + CDP 在真机上跑真实触摸事件；正式包不受影响。
 DBG = "--debug" in sys.argv
@@ -246,7 +246,7 @@ def main():
     badging = sh([AAPT2, "dump", "badging", OUT_APK])
     ck("包名对", "package: name='%s'" % PKG_EFF in badging, PKG_EFF)
     ck("应用名对", "application-label:'%s'" % LABEL_EFF in badging, LABEL_EFF)
-    ck("版本名/版本号 0.15.0 / 15",
+    ck("版本名/版本号 0.16.0 / 16",
        "versionName='%s'" % VER_NAME in badging and "versionCode='%d'" % VER_CODE in badging)
     _allow = {"android.permission.INTERNET"}
     _got = {l.split("'")[1] for l in badging.splitlines() if "uses-permission:" in l}
@@ -277,7 +277,7 @@ def main():
         ck("内嵌页面与源文件逐字节一致", raw == open(HTML, "rb").read(),
            "%d B / md5 %s" % (len(raw), hashlib.md5(raw).hexdigest()[:8]))
         txt = raw.decode("utf-8", "replace")
-        ck("页里是 0.15.0", "VERSION: '0.15.0'" in txt)
+        ck("页里是 0.16.0", "VERSION: '0.16.0'" in txt)
         ck("页里有段距设置", 'data-key="ps"' in txt)
         ck("页里有左右半屏翻页与长按编辑", "readerZone" in txt and "tapTurn" in txt)
         ck("页里有返回键钩子 __elBack", "__elBack" in txt)
@@ -293,13 +293,16 @@ def main():
         ck("页里有 0.14 离线伴读一键下载入口（半内置 · 仅 Windows 有运行组件）",
            all(k in txt for k in ('function lxBuiltinBlockHTML', 'function lxUsePreset', 'function lxEnsure',
                                   'id="lxBox"', 'data-act="lxUse"', 'Qwen2.5-1.5B-Instruct',
-                                  'Qwen3-0.6B', '0.99 GB', '0.40 GB', '半内置')))
+                                  'Qwen3-0.6B', 'Qwen3.5-2B', '0.99 GB', '0.40 GB', '1.28 GB', '半内置')))
         ck("页里有 0.15 顶栏主题 / 语言 / 沉浸与朗读",
            all(k in txt for k in ('data-act="toggleThemePop"', 'data-act="toggleLang"', 'aria-hidden="true">EN</span>', 'data-act="toggleImmersive"', 'data-act="openBandu"',
                                   'data-act="ttsToggle"', 'id="ttsVoiceSel"', 'data-key="ttsRate"',
                                   'function ttsStart', 'function setImmersive', 'function ttsSents',
                                   'data-act="selColor"', 'data-act="sbSelPara"', 'function ctxTtsRun', 'function selInfo', 'function applySelMark'))
            and 'EN中文' not in txt)
+        ck("页里有 0.16 更强档 Qwen3.5-2B（三档 + 版本 0.16）",
+           all(k in txt for k in ('v0.16 预览', "strong: { name: 'Qwen3.5-2B'", '1280835840',
+                                  "['strong', 'main', 'small']", 'Qwen3.5-2B Q4_K_M 约 1.28 GB')))
 
     # ── 安全断言（只看有效代码行）────────────────────────────────────
     _java = io.open(JAVA, encoding="utf-8").read()
