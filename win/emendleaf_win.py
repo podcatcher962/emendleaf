@@ -36,8 +36,8 @@ import urllib.request
 from pathlib import Path
 
 APP_NAME = 'Emendleaf'
-VERSION = '0.14.0'
-BUILD = '2026-12-17'
+VERSION = '0.15.0'
+BUILD = '2026-12-18'
 
 BG_RGB = (246, 244, 238)
 LOG_PATH = os.environ.get('EMENDLEAF_LOG', '').strip()
@@ -301,14 +301,207 @@ def _llama_progress(key, phase, got, total, speed=0.0, extra=None):
     llama_emit(o)
 
 
+LLAMA_CONNS = 8
+LLAMA_CHUNK = 32 * 1024 * 1024
+
+
+def _llama_seg_plan(total):
+    """Byte ranges [(start, end_inclusive), ...] for the parallel Range download.
+    Big models use ~32 MB segments; small files are split into up to 4 segments."""
+    total = int(total or 0)
+    if total <= 0:
+        return []
+    seg = LLAMA_CHUNK
+    if total < seg * 2:
+        seg = max(262144, (total + 3) // 4)
+    n = (total + seg - 1) // seg
+    return [(i * seg, min(total, (i + 1) * seg) - 1) for i in range(n)]
+
+
+def _llama_parts_dir(key):
+    return models_dir() / (LLAMA_PRESETS[key]['file'] + '.parts')
+
+
+def _llama_seg_path(pdir, i):
+    return pdir / ('%05d.part' % i)
+
+
+def _llama_part_bytes(key):
+    """Bytes already fetched for a preset (segment files + any legacy .part)."""
+    p = LLAMA_PRESETS.get(key)
+    if not p:
+        return 0
+    tot = 0
+    m = models_dir()
+    pdir = m / (p['file'] + '.parts')
+    try:
+        if pdir.is_dir():
+            for sp in pdir.iterdir():
+                if sp.name.endswith('.part'):
+                    tot += sp.stat().st_size
+    except OSError:
+        pass
+    try:
+        old = m / (p['file'] + '.part')
+        if old.is_file():
+            tot += old.stat().st_size
+    except OSError:
+        pass
+    return min(int(p['bytes']), tot)
+
+
+def _llama_rm_parts(pdir):
+    try:
+        if pdir.is_dir():
+            for sp in list(pdir.iterdir()):
+                try:
+                    sp.unlink()
+                except OSError:
+                    pass
+            pdir.rmdir()
+    except OSError:
+        pass
+
+
+def _llama_absorb_old_part(part, pdir, plan):
+    """Migrate a legacy single-stream <file>.part (a prefix from byte 0) into
+    the segment files, so an interrupted old download is not wasted."""
+    try:
+        if not part.is_file():
+            return
+        old = part.stat().st_size
+        if old <= 0:
+            try:
+                part.unlink()
+            except OSError:
+                pass
+            return
+        with open(part, 'rb') as f:
+            for i, (a, b) in enumerate(plan):
+                if a >= old:
+                    break
+                take = min(b + 1, old) - a
+                if take <= 0:
+                    continue
+                sp = _llama_seg_path(pdir, i)
+                try:
+                    have = sp.stat().st_size if sp.is_file() else 0
+                except OSError:
+                    have = 0
+                if have >= take:
+                    continue
+                f.seek(a + have)
+                data = f.read(take - have)
+                with open(sp, 'ab' if have else 'wb') as g:
+                    g.write(data)
+        try:
+            part.unlink()
+        except OSError:
+            pass
+    except Exception:
+        pass
+
+
+def _llama_fetch_seg(urls, start, end, sp, state, idx, stop, box, cancel):
+    """Fetch byte range [start, end] into sp, resuming from its current size.
+    Each URL gets up to 3 tries before the next URL is used."""
+    want = end - start + 1
+    for url in urls:
+        tries = 0
+        while not stop.is_set():
+            if cancel is not None and cancel.is_set():
+                stop.set()
+                return False
+            try:
+                have = sp.stat().st_size if sp.is_file() else 0
+            except OSError:
+                have = 0
+            if have >= want:
+                state['bytes'][idx] = want
+                return True
+            hdr = {'User-Agent': 'Emendleaf/' + VERSION, 'Accept': '*/*',
+                   'Range': 'bytes=%d-%d' % (start + have, end)}
+            resp = None
+            try:
+                resp = urllib.request.urlopen(urllib.request.Request(url, headers=hdr), timeout=40)
+                code = getattr(resp, 'status', None) or resp.getcode() or 200
+                if code != 206:
+                    box['fatal'] = '下载源不支持分段续传（HTTP %s），请稍后重试' % code
+                    stop.set()
+                    return False
+                with open(sp, 'ab' if have else 'wb') as f:
+                    while not stop.is_set():
+                        if cancel is not None and cancel.is_set():
+                            stop.set()
+                            return False
+                        chunk = resp.read(131072)
+                        if not chunk:
+                            break
+                        if have + len(chunk) > want:
+                            chunk = chunk[:want - have]
+                        f.write(chunk)
+                        have += len(chunk)
+                        state['bytes'][idx] = want if have >= want else have
+                        if have >= want:
+                            return True
+                # connection closed before the range completed: retry from `have`
+                tries += 1
+                if tries >= 6:
+                    break
+                time.sleep(0.6)
+            except urllib.error.HTTPError as ex:
+                box['err'] = 'HTTP %s' % getattr(ex, 'code', 0)
+                try:
+                    ex.close()
+                except Exception:
+                    pass
+                tries += 1
+                if tries >= 3:
+                    break
+                time.sleep(1.2 * tries)
+            except Exception as ex:
+                box['err'] = type(ex).__name__ + ': ' + str(ex)[:80]
+                tries += 1
+                if tries >= 3:
+                    break
+                time.sleep(1.2 * tries)
+            finally:
+                if resp is not None:
+                    try:
+                        resp.close()
+                    except Exception:
+                        pass
+    return False
+
+
+def _llama_dl_worker(plan, pdir, state, stop, box, cancel, urls, next_idx, lock):
+    while not stop.is_set():
+        with lock:
+            idx = next_idx[0]
+            if idx >= len(plan):
+                return
+            next_idx[0] = idx + 1
+        start, end = plan[idx]
+        ok = _llama_fetch_seg(urls, start, end, _llama_seg_path(pdir, idx), state, idx, stop, box, cancel)
+        if not ok:
+            if not stop.is_set():
+                with lock:
+                    if not box.get('failed'):
+                        box['failed'] = idx + 1
+                stop.set()
+            return
+
+
 def llama_download(key, cancel=None):
-    """Download one preset's GGUF with resume + retries. Returns {ok, path} or
-    {ok: False, msg}. Keeps the .part file when cancelled so the next press
-    continues where it stopped."""
+    """Download one preset's GGUF with up to 8 parallel Range streams, resume
+    and sha256 check. Progress lives in <file>.parts/ until the model is
+    complete; cancelling or a dropped connection keeps it so the next press
+    continues where it stopped. Returns {ok, path} or {ok: False, msg}."""
     p = LLAMA_PRESETS[key]
     dst = llama_model_path(key)
-    part = models_dir() / (p['file'] + '.part')
     total = int(p['bytes'])
+    part = models_dir() / (p['file'] + '.part')
+    pdir = _llama_parts_dir(key)
     if llama_model_ok(key):
         return {'ok': True, 'path': str(dst), 'already': True}
     if dst.is_file():
@@ -316,116 +509,114 @@ def llama_download(key, cancel=None):
             dst.unlink()
         except OSError:
             pass
-    last_err = ''
-    for url in p['urls']:
-        for attempt in range(3):
-            if cancel is not None and cancel.is_set():
-                return {'ok': False, 'cancelled': True, 'msg': 'cancelled'}
-            got = part.stat().st_size if part.is_file() else 0
-            if got > total:
-                try:
-                    part.unlink()
-                except OSError:
-                    pass
-                got = 0
-            if got >= total:
-                break
-            hdr = {'User-Agent': 'Emendleaf/' + VERSION, 'Accept': '*/*'}
-            if got:
-                hdr['Range'] = 'bytes=%d-' % got
-            req = urllib.request.Request(url, headers=hdr)
+    plan = _llama_seg_plan(total)
+    if not plan:
+        return {'ok': False, 'msg': '模型信息不完整'}
+    n = len(plan)
+    try:
+        pdir.mkdir(parents=True, exist_ok=True)
+    except OSError as ex:
+        return {'ok': False, 'msg': '无法创建下载目录：%s' % (ex,)}
+    _llama_absorb_old_part(part, pdir, plan)
+    state = {'bytes': [0] * n}
+    for i, (a, b) in enumerate(plan):
+        sp = _llama_seg_path(pdir, i)
+        want = b - a + 1
+        try:
+            have = sp.stat().st_size if sp.is_file() else 0
+        except OSError:
+            have = 0
+        if have > want:
             try:
-                resp = urllib.request.urlopen(req, timeout=40)
-            except urllib.error.HTTPError as ex:
-                code = getattr(ex, 'code', 0)
-                last_err = 'HTTP %s' % code
-                try:
-                    ex.close()
-                except Exception:
-                    pass
-                if code == 416 and got:
-                    break
-                if attempt < 2 and code in (403, 408, 425, 429, 500, 502, 503, 504):
-                    time.sleep(1.2 * (attempt + 1))
-                    continue
-                break
-            except Exception as ex:
-                last_err = type(ex).__name__ + ': ' + str(ex)[:90]
-                if attempt < 2:
-                    time.sleep(1.2 * (attempt + 1))
-                    continue
-                break
-            try:
-                code = getattr(resp, 'status', None) or resp.getcode() or 200
-                if got and code != 206:
-                    got = 0
-                cl = resp.headers.get('Content-Length')
-                try:
-                    cl = int(cl or 0)
-                except Exception:
-                    cl = 0
-                expect = total or (got + cl)
-                base = got
-                t0 = time.time()
-                last = 0.0
-                with open(part, 'ab' if got else 'wb') as f:
-                    while True:
-                        if cancel is not None and cancel.is_set():
-                            try:
-                                resp.close()
-                            except Exception:
-                                pass
-                            return {'ok': False, 'cancelled': True, 'msg': 'cancelled'}
-                        chunk = resp.read(65536)
-                        if not chunk:
-                            break
-                        f.write(chunk)
-                        got += len(chunk)
-                        now = time.time()
-                        if got >= expect or now - last >= 0.7:
-                            last = now
-                            spd = (got - base) / max(0.001, now - t0)
-                            _llama_progress(key, 'download', got, expect, spd)
-            except Exception as ex:
-                last_err = type(ex).__name__ + ': ' + str(ex)[:90]
-                time.sleep(1.0)
-                continue
-            finally:
-                try:
-                    resp.close()
-                except Exception:
-                    pass
-            got = part.stat().st_size if part.is_file() else 0
-            if got >= total:
-                break
-        if part.is_file() and part.stat().st_size == total:
+                sp.unlink()
+            except OSError:
+                pass
+            have = 0
+        state['bytes'][i] = min(have, want)
+    got0 = sum(state['bytes'])
+    _llama_progress(key, 'download', got0, total, 0.0)
+    stop = threading.Event()
+    box = {'err': '', 'fatal': '', 'failed': 0}
+    urls = tuple(p.get('urls') or ())
+    lock = threading.Lock()
+    next_idx = [0]
+    workers = []
+    for _ in range(min(LLAMA_CONNS, n)):
+        t = threading.Thread(target=_llama_dl_worker,
+                             args=(plan, pdir, state, stop, box, cancel, urls, next_idx, lock),
+                             name='llama-part', daemon=True)
+        t.start()
+        workers.append(t)
+    got_prev = got0
+    t_prev = time.time()
+    last_emit = 0.0
+    while True:
+        if cancel is not None and cancel.is_set():
+            stop.set()
+        if all(not t.is_alive() for t in workers):
             break
-    got = part.stat().st_size if part.is_file() else 0
-    if got != total:
-        return {'ok': False, 'msg': '下载未完成（%d / %d 字节）%s' % (got, total, (' · ' + last_err) if last_err else '')}
+        now = time.time()
+        got = sum(state['bytes'])
+        if now - last_emit >= 0.6:
+            dt = now - t_prev
+            spd = (got - got_prev) / dt if dt > 0.001 else 0.0
+            if spd < 0:
+                spd = 0.0
+            got_prev = got
+            t_prev = now
+            last_emit = now
+            _llama_progress(key, 'download', got, total, spd)
+        time.sleep(0.1)
+    for t in workers:
+        try:
+            t.join(timeout=1.5)
+        except Exception:
+            pass
+    if cancel is not None and cancel.is_set():
+        return {'ok': False, 'cancelled': True, 'msg': 'cancelled'}
+    got = sum(state['bytes'])
+    if box.get('fatal'):
+        return {'ok': False, 'msg': box['fatal']}
+    if got != total or box.get('failed'):
+        pct = int(100.0 * got / total) if total else 0
+        tail = (' · ' + box['err']) if box.get('err') else ''
+        return {'ok': False, 'msg': '下载中断（已下 %d%%），再点一次接着下%s' % (pct, tail)}
     sha = (p.get('sha256') or '').lower()
     if sha:
         _llama_progress(key, 'verify', total, total, 0.0)
         h = hashlib.sha256()
         try:
-            with open(part, 'rb') as f:
-                while True:
-                    b = f.read(1048576)
-                    if not b:
-                        break
-                    h.update(b)
+            for i in range(n):
+                with open(_llama_seg_path(pdir, i), 'rb') as f:
+                    while True:
+                        b = f.read(1048576)
+                        if not b:
+                            break
+                        h.update(b)
         except Exception as ex:
             return {'ok': False, 'msg': '校验失败：%r' % (ex,)}
         if h.hexdigest() != sha:
-            try:
-                part.unlink()
-            except OSError:
-                pass
+            _llama_rm_parts(pdir)
             return {'ok': False, 'msg': '文件校验不通过（下载可能损坏），已删除，请重试'}
+    tmp = models_dir() / (p['file'] + '.join')
+    _llama_progress(key, 'verify', total, total, 0.0)
     try:
-        os.replace(part, dst)
+        with open(tmp, 'wb') as out:
+            for i in range(n):
+                with open(_llama_seg_path(pdir, i), 'rb') as f:
+                    while True:
+                        b = f.read(1048576)
+                        if not b:
+                            break
+                        out.write(b)
+        os.replace(tmp, dst)
     except Exception as ex:
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
         return {'ok': False, 'msg': '保存模型失败：%s' % (ex,)}
+    _llama_rm_parts(pdir)
     _llama_progress(key, 'download', total, total, 0.0, {'done': True})
     return {'ok': True, 'path': str(dst)}
 
@@ -487,12 +678,30 @@ def llama_find_port():
     return port
 
 
+def llama_pick_key(key=None):
+    """Explicit key if downloaded; otherwise last used, else any downloaded."""
+    if key and key in LLAMA_PRESETS:
+        return key if llama_model_ok(key) else ''
+    k = llama_active_key()
+    if llama_model_ok(k):
+        return k
+    for k in ('main', 'small'):
+        if llama_model_ok(k):
+            return k
+    return ''
+
+
 def llama_start(key=None):
     """Start llama-server for the given preset (default: last used) and wait
     until /v1/models answers. Emits 'starting' then 'ready' or 'error'."""
-    key = key or llama_active_key()
-    if key not in LLAMA_PRESETS:
-        key = 'main'
+    if key:
+        if key not in LLAMA_PRESETS:
+            key = 'main'
+    else:
+        key = llama_pick_key(None)
+        if not key:
+            llama_emit({'el': 'llama', 'act': 'stopped'})
+            return False
     if not LL['start_lock'].acquire(timeout=140):
         llama_emit({'el': 'llama', 'act': 'error', 'key': key, 'stage': 'start', 'msg': '本机模型还在启动，请稍候再试。'})
         return False
@@ -625,10 +834,7 @@ def llama_status():
             sz = f.stat().st_size if f.is_file() else 0
         except OSError:
             sz = 0
-        try:
-            psz = part.stat().st_size if part.is_file() else 0
-        except OSError:
-            psz = 0
+        psz = _llama_part_bytes(k)
         presets[k] = {
             'downloaded': sz == p['bytes'], 'bytes': p['bytes'], 'part': psz,
             'name': p['name'], 'quant': p['quant'], 'size': p['size_label'],
