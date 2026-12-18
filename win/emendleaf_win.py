@@ -36,7 +36,7 @@ import urllib.request
 from pathlib import Path
 
 APP_NAME = 'Emendleaf'
-VERSION = '0.15.0'
+VERSION = '0.16.0'
 BUILD = '2026-12-18'
 
 BG_RGB = (246, 244, 238)
@@ -173,6 +173,19 @@ def open_external(url):
 # the endpoint in the page. Nothing is downloaded or started unless the user
 # presses that button (or presses an AI button after having chosen a model).
 LLAMA_PRESETS = {
+    'strong': {
+        'key': 'strong',
+        'name': 'Qwen3.5-2B',
+        'quant': 'Q4_K_M',
+        'size_label': '1.28 GB',
+        'bytes': 1280835840,
+        'file': 'Qwen3.5-2B-Q4_K_M.gguf',
+        'urls': (
+            'https://hf-mirror.com/unsloth/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-Q4_K_M.gguf',
+            'https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-Q4_K_M.gguf',
+        ),
+        'sha256': 'aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223',
+    },
     'main': {
         'key': 'main',
         'name': 'Qwen2.5-1.5B-Instruct',
@@ -685,7 +698,7 @@ def llama_pick_key(key=None):
     k = llama_active_key()
     if llama_model_ok(k):
         return k
-    for k in ('main', 'small'):
+    for k in ('main', 'strong', 'small'):
         if llama_model_ok(k):
             return k
     return ''
@@ -733,7 +746,7 @@ def llama_start(key=None):
         env['no_proxy'] = env['NO_PROXY']
         cmd = [str(exe), '-m', str(model), '--host', '127.0.0.1', '--port', str(port),
                '-c', LLAMA_CONTEXT, '-a', alias, '--no-webui']
-        if key == 'small':
+        if key in ('small', 'strong'):
             cmd += ['-rea', 'off']
         flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
         try:
