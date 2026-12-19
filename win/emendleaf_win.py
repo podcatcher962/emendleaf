@@ -42,7 +42,7 @@ import zipfile
 from pathlib import Path
 
 APP_NAME = 'Emendleaf'
-VERSION = '0.17.0'
+VERSION = '1.0.0'
 BUILD = '2026-12-19'
 
 BG_RGB = (246, 244, 238)
@@ -902,7 +902,7 @@ def llama_handle(msg):
             d['cancel'].set()
 
 
-# ---------------- 0.17 角色声线（半内置声线包：多角色朗读） ----------------
+# ---------------- 0.17 角色声线（半内置声线包：多角色朗读；0.20 起三包：清朗 24 kHz 已撤下） ----------------
 # Half-built-in: the EXE carries the small sherpa-onnx runtime (a few DLLs,
 # under _MEIPASS/voice); the voice models themselves are NOT in the installer.
 # In the read-aloud settings the page lists several voice packs; pressing
@@ -911,32 +911,8 @@ def llama_handle(msg):
 # unzips it. Speech is synthesised on this machine on demand and posted back to
 # the page as base64 WAV. Nothing is requested or loaded unless the user asks
 # for a pack or reads aloud in voice mode. Only one pack is loaded at a time.
-VOICE_DEFAULT = 'kokoro24'
-VOICE_PACKS = {'kokoro24': {'file': 'Emendleaf-VoicePack-kokoro24.zip',
-              'bytes': 96551928,
-              'sha256': '7f6256d6f65f5f94f271a97bcb89e28f3b837b01ca32591ace6157a6e85a979e',
-              'prefix': 'kokoro24/',
-              'main': 'model.int8.onnx',
-              'size': {'LICENSE': 11358,
-                       'date-zh.fst': 59154,
-                       'lexicon-us-en.txt': 5956885,
-                       'lexicon-zh.txt': 2120131,
-                       'model.int8.onnx': 114203914,
-                       'number-zh.fst': 64482,
-                       'tokens.txt': 1111,
-                       'voices.bin': 53790720},
-              'multi': True,
-              'voices': 12,
-              'cfg': {'engine': 'kokoro',
-                      'model': 'model.int8.onnx',
-                      'voices': 'voices.bin',
-                      'tokens': 'tokens.txt',
-                      'lexicons': ['lexicon-us-en.txt', 'lexicon-zh.txt'],
-                      'rules': ['date-zh.fst', 'number-zh.fst']},
-              'urls': ('https://github.com/podcatcher962/emendleaf/releases/download/v0.17.0/Emendleaf-VoicePack-kokoro24.zip',
-                       'https://gh-proxy.com/https://github.com/podcatcher962/emendleaf/releases/download/v0.17.0/Emendleaf-VoicePack-kokoro24.zip',
-                       'https://gh-proxy.org/https://github.com/podcatcher962/emendleaf/releases/download/v0.17.0/Emendleaf-VoicePack-kokoro24.zip')},
- 'kokoro24hq': {'file': 'Emendleaf-VoicePack-kokoro24hq.zip',
+VOICE_DEFAULT = 'kokoro24hq'
+VOICE_PACKS = {'kokoro24hq': {'file': 'Emendleaf-VoicePack-kokoro24hq.zip',
                 'bytes': 309035656,
                 'sha256': 'ba4e7f869eeff3ca97b6d1cecc34e2874340a04f7bc8bbc950fdd633400dbb53',
                 'prefix': 'kokoro24hq/',
@@ -958,9 +934,9 @@ VOICE_PACKS = {'kokoro24': {'file': 'Emendleaf-VoicePack-kokoro24.zip',
                         'tokens': 'tokens.txt',
                         'lexicons': ['lexicon-us-en.txt', 'lexicon-zh.txt'],
                         'rules': ['date-zh.fst', 'number-zh.fst']},
-                'urls': ('https://github.com/podcatcher962/emendleaf/releases/download/v0.17.0/Emendleaf-VoicePack-kokoro24hq.zip',
-                         'https://gh-proxy.com/https://github.com/podcatcher962/emendleaf/releases/download/v0.17.0/Emendleaf-VoicePack-kokoro24hq.zip',
-                         'https://gh-proxy.org/https://github.com/podcatcher962/emendleaf/releases/download/v0.17.0/Emendleaf-VoicePack-kokoro24hq.zip')},
+                'urls': ('https://github.com/podcatcher962/emendleaf/releases/download/v1.0.0/Emendleaf-VoicePack-kokoro24hq.zip',
+                         'https://gh-proxy.com/https://github.com/podcatcher962/emendleaf/releases/download/v1.0.0/Emendleaf-VoicePack-kokoro24hq.zip',
+                         'https://gh-proxy.org/https://github.com/podcatcher962/emendleaf/releases/download/v1.0.0/Emendleaf-VoicePack-kokoro24hq.zip')},
  'melo44': {'file': 'Emendleaf-VoicePack-melo44.zip',
             'bytes': 164483519,
             'sha256': 'f258765fc7fd2e776f3a1169ffd8d117fedc1f929cad18e12d1c9f2a22722942',
@@ -993,9 +969,9 @@ VOICE_PACKS = {'kokoro24': {'file': 'Emendleaf-VoicePack-kokoro24.zip',
                     'tokens': 'tokens.txt',
                     'dict_dir': 'dict',
                     'rules': ['date.fst', 'phone.fst', 'number.fst', 'new_heteronym.fst']},
-            'urls': ('https://github.com/podcatcher962/emendleaf/releases/download/v0.17.0/Emendleaf-VoicePack-melo44.zip',
-                     'https://gh-proxy.com/https://github.com/podcatcher962/emendleaf/releases/download/v0.17.0/Emendleaf-VoicePack-melo44.zip',
-                     'https://gh-proxy.org/https://github.com/podcatcher962/emendleaf/releases/download/v0.17.0/Emendleaf-VoicePack-melo44.zip')},
+            'urls': ('https://github.com/podcatcher962/emendleaf/releases/download/v1.0.0/Emendleaf-VoicePack-melo44.zip',
+                     'https://gh-proxy.com/https://github.com/podcatcher962/emendleaf/releases/download/v1.0.0/Emendleaf-VoicePack-melo44.zip',
+                     'https://gh-proxy.org/https://github.com/podcatcher962/emendleaf/releases/download/v1.0.0/Emendleaf-VoicePack-melo44.zip')},
  'matcha16': {'file': 'Emendleaf-VoicePack-matcha16.zip',
             'bytes': 122025908,
             'sha256': '3730bebbee5e776d7003860a89c41db697ee7f1d186b50d17fc86bc26331e7a6',
@@ -1022,9 +998,9 @@ VOICE_PACKS = {'kokoro24': {'file': 'Emendleaf-VoicePack-kokoro24.zip',
                     'lexicons': ['lexicon.txt', 'lexicon-en-us.txt'],
                     'tokens': 'tokens.txt',
                     'rules': ['english_tn.fst', 'phone-zh.fst', 'date-zh.fst', 'number-zh.fst']},
-            'urls': ('https://github.com/podcatcher962/emendleaf/releases/download/v0.17.0/Emendleaf-VoicePack-matcha16.zip',
-                     'https://gh-proxy.com/https://github.com/podcatcher962/emendleaf/releases/download/v0.17.0/Emendleaf-VoicePack-matcha16.zip',
-                     'https://gh-proxy.org/https://github.com/podcatcher962/emendleaf/releases/download/v0.17.0/Emendleaf-VoicePack-matcha16.zip')}}
+            'urls': ('https://github.com/podcatcher962/emendleaf/releases/download/v1.0.0/Emendleaf-VoicePack-matcha16.zip',
+                     'https://gh-proxy.com/https://github.com/podcatcher962/emendleaf/releases/download/v1.0.0/Emendleaf-VoicePack-matcha16.zip',
+                     'https://gh-proxy.org/https://github.com/podcatcher962/emendleaf/releases/download/v1.0.0/Emendleaf-VoicePack-matcha16.zip')}}
 VC = {
     'post': None, 'dl': None, 'dl_lock': threading.Lock(), 'q': None,
     'worker': None, 'tts': None, 'mod': None, 'ready': False, 'loading': False,
