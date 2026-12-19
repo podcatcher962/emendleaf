@@ -33,6 +33,11 @@ def main():
     llama_dir = HERE / 'llama'
     if not (llama_dir / 'llama-server.exe').is_file():
         raise SystemExit('missing llama runner: unzip llama.cpp win-cpu-x64 into ' + str(llama_dir))
+    # 0.17: the sherpa-onnx voice runtime (pyd + DLLs) ships inside the EXE;
+    # the voice model itself (the pack) is downloaded on demand.
+    voice_dir = HERE / 'voice'
+    if not voice_dir.is_dir() or not any(p.name.startswith('_sherpa_onnx') for p in voice_dir.iterdir()):
+        raise SystemExit('missing voice runtime (sherpa-onnx pyd + DLLs) in ' + str(voice_dir))
 
     cmd = [
         sys.executable, '-m', 'PyInstaller',
@@ -45,6 +50,7 @@ def main():
         '--add-data', '%s%s%s' % (wf, os.pathsep, 'wv2lib'),
         '--add-data', '%s%s%s' % (loader, os.pathsep, 'wv2lib'),
         '--add-data', '%s%s%s' % (llama_dir, os.pathsep, 'llama'),
+        '--add-data', '%s%s%s' % (voice_dir, os.pathsep, 'voice'),
         'emendleaf_win.py',
     ]
     subprocess.run(cmd, cwd=str(HERE), check=True)
