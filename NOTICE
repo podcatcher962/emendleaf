@@ -92,16 +92,15 @@ Windows 版安装包内置了一份未修改的语音合成运行时（sherpa-on
 这两个组件为上游未修改的构建，其许可与 Emendleaf 自身代码的 MIT 许可相互独立。
 
 声线包不随安装包附带，由用户在软件内「朗读设置」里点「下载」时按需下载，
-共四个（单包 96.6–309.0 MB，合计约 692 MB；四个包都能读中文和英文），各包内均附有对应的许可原文：
+共三个（单包 122.0–309.0 MB，合计约 596 MB；三个包都能读中文和英文；清朗 · 24 kHz 因 int8 量化底噪偏重已撤下，不再提供），各包内均附有对应的许可原文：
 
-1) 清朗 · 24 kHz（Emendleaf-VoicePack-kokoro24.zip，96.6 MB）
-   高保真 · 24 kHz（Emendleaf-VoicePack-kokoro24hq.zip，309.0 MB）
+1) 高保真 · 24 kHz（Emendleaf-VoicePack-kokoro24hq.zip，309.0 MB）
    模型：Kokoro v1.1-zh（82M 参数的 StyleTTS2 架构多说话人 TTS）
      hexgrad/Kokoro-82M-v1.1-zh — https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh
      许可：Apache License 2.0
-     说明：中文训练数据（约 100 小时）经 LongMaoData 授权。两个包使用同一组
-     13 个说话人权重（旁白 1 + 角色 12）；其余说话人权重置零，模型文件本体
-     未作修改；格式为 sherpa-onnx 可读的 ONNX（int8 / fp32 两档）。
+     说明：中文训练数据（约 100 小时）经 LongMaoData 授权。共 13 个说话人
+     权重（旁白 1 + 角色 12）；其余说话人权重置零，模型文件本体未作修改；
+     格式为 sherpa-onnx 可读的 ONNX（fp32 未压缩原版）。
 
 2) 温润 · 44 kHz（Emendleaf-VoicePack-melo44.zip，164.5 MB）
    模型：MeloTTS 中英混合模型（sherpa-onnx 转换版）
@@ -146,18 +145,17 @@ Both are unmodified upstream builds; their licences are separate from, and do no
 change, the MIT licence of Emendleaf's own code.
 
 Voice packs are not bundled in the installer; the user downloads them on demand
-with "Download" under Read-aloud settings. There are four packs (96.6–309.0 MB
-each, about 692 MB in all; all four read both Chinese and English), and each pack carries its own licence text:
+with "Download" under Read-aloud settings. There are three packs (122.0–309.0 MB
+each, about 596 MB in all; all three read both Chinese and English; Clear · 24 kHz was withdrawn over int8 quantization noise and is no longer offered), and each pack carries its own licence text:
 
-1) Clear · 24 kHz (Emendleaf-VoicePack-kokoro24.zip, 96.6 MB)
-   Hi-fi · 24 kHz (Emendleaf-VoicePack-kokoro24hq.zip, 309.0 MB)
+1) Hi-fi · 24 kHz (Emendleaf-VoicePack-kokoro24hq.zip, 309.0 MB)
    Model: Kokoro v1.1-zh (82M-parameter StyleTTS2 multi-speaker TTS)
      hexgrad/Kokoro-82M-v1.1-zh — https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh
      Licence: Apache License 2.0
      Notes: the Chinese training data (about 100 hours) is licensed from
-     LongMaoData. Both packs keep the same 13 speaker rows (1 narrator + 12
-     character voices); the other speaker rows are zeroed, the model weights
-     themselves are unchanged, converted to sherpa-onnx ONNX (int8 / fp32).
+     LongMaoData. The pack keeps 13 speaker rows (1 narrator + 12 character
+     voices); the other speaker rows are zeroed, the model weights themselves
+     are unchanged, converted to sherpa-onnx ONNX (uncompressed fp32).
 
 2) Warm · 44 kHz (Emendleaf-VoicePack-melo44.zip, 164.5 MB)
    Model: MeloTTS Chinese-English model (sherpa-onnx conversion)
