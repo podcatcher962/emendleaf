@@ -70,3 +70,114 @@ Windows 版随附 llama.cpp 的运行二进制（llama-server.exe 及其 DLL）�
   许可：MIT License（全文与贡献者名单见其仓库 LICENSE 文件）。
 
 随附的运行组件为上游未修改的构建，其许可与 Emendleaf 自身代码的 MIT 许可相互独立。
+
+────────────────────────────────────────────────────────
+声线包：语音引擎与声线包（仅 Windows 桌面版）
+────────────────────────────────────────────────────────
+
+Windows 版安装包内置了一份未修改的语音合成运行时（sherpa-onnx 的 Python 扩展
+与动态库：_sherpa_onnx*.pyd、sherpa-onnx-c-api.dll、sherpa-onnx-cxx-api.dll，
+以及其推理后端 onnxruntime.dll），用于在本机把文字合成为语音：
+
+  sherpa-onnx — https://github.com/k2-fsa/sherpa-onnx
+  Copyright (c) k2-fsa / sherpa-onnx contributors
+  Released under the Apache License, Version 2.0.
+  See the repository's LICENSE file for the full licence text.
+
+  ONNX Runtime (onnxruntime) — https://github.com/microsoft/onnxruntime
+  Copyright (c) Microsoft Corporation
+  Released under the MIT License.
+  See the repository's LICENSE file for the full licence text.
+
+这两个组件为上游未修改的构建，其许可与 Emendleaf 自身代码的 MIT 许可相互独立。
+
+声线包不随安装包附带，由用户在软件内「朗读设置」里点「下载」时按需下载，
+共四个（单包 96.6–309.0 MB，合计约 692 MB；四个包都能读中文和英文），各包内均附有对应的许可原文：
+
+1) 清朗 · 24 kHz（Emendleaf-VoicePack-kokoro24.zip，96.6 MB）
+   高保真 · 24 kHz（Emendleaf-VoicePack-kokoro24hq.zip，309.0 MB）
+   模型：Kokoro v1.1-zh（82M 参数的 StyleTTS2 架构多说话人 TTS）
+     hexgrad/Kokoro-82M-v1.1-zh — https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh
+     许可：Apache License 2.0
+     说明：中文训练数据（约 100 小时）经 LongMaoData 授权。两个包使用同一组
+     13 个说话人权重（旁白 1 + 角色 12）；其余说话人权重置零，模型文件本体
+     未作修改；格式为 sherpa-onnx 可读的 ONNX（int8 / fp32 两档）。
+
+2) 温润 · 44 kHz（Emendleaf-VoicePack-melo44.zip，164.5 MB）
+   模型：MeloTTS 中英混合模型（sherpa-onnx 转换版）
+     myshell-ai/MeloTTS — https://github.com/myshell-ai/MeloTTS
+     许可：MIT License（Copyright (c) 2024 MyShell.ai）
+
+3) 自然 · 16 kHz（Emendleaf-VoicePack-matcha16.zip，122.0 MB）
+   模型：Matcha-TTS 中英混合模型 matcha-icefall-zh-en（sherpa-onnx / icefall 转换版）
+     原始模型：ModelScope matcha_tts_zh_en_20251010（作者 dengcunqin）
+       https://modelscope.cn/models/dengcunqin/matcha_tts_zh_en_20251010
+     icefall / sherpa-onnx — https://github.com/k2-fsa/sherpa-onnx
+     声码器：vocos-16khz-univ.onnx（sherpa-onnx 的 vocoder-models 发布）
+     英文词典 lexicon-en-us.txt 与英文文本正则 english_tn.fst：sherpa-onnx
+     的 tts-models 发布
+     许可：Apache License 2.0（icefall / sherpa-onnx 及英文词典、TN 规则）
+     说明：中文词典 lexicon.txt 与 phone-zh / date-zh / number-zh.fst 随
+     matcha-icefall-zh-en 发布；16 kHz 单人女声，中英混读。
+
+以上模型在本软件中只作为可选的声线数据，在本机合成朗读语音，不用于训练，也
+不代表原作者认可本软件；如权利人提出异议，会撤下或更换相应声线包。
+
+────────────────────────────────────────────────────────
+Voice packs: engine and packs (Windows desktop build)
+────────────────────────────────────────────────────────
+
+The Windows build bundles an unmodified speech synthesis runtime (the sherpa-onnx
+Python extension and native DLLs: _sherpa_onnx*.pyd, sherpa-onnx-c-api.dll,
+sherpa-onnx-cxx-api.dll, plus its inference backend onnxruntime.dll) to turn text
+into speech on this device:
+
+  sherpa-onnx — https://github.com/k2-fsa/sherpa-onnx
+  Copyright (c) k2-fsa / sherpa-onnx contributors
+  Released under the Apache License, Version 2.0.
+  See the repository's LICENSE file for the full licence text.
+
+  ONNX Runtime (onnxruntime) — https://github.com/microsoft/onnxruntime
+  Copyright (c) Microsoft Corporation
+  Released under the MIT License.
+  See the repository's LICENSE file for the full licence text.
+
+Both are unmodified upstream builds; their licences are separate from, and do not
+change, the MIT licence of Emendleaf's own code.
+
+Voice packs are not bundled in the installer; the user downloads them on demand
+with "Download" under Read-aloud settings. There are four packs (96.6–309.0 MB
+each, about 692 MB in all; all four read both Chinese and English), and each pack carries its own licence text:
+
+1) Clear · 24 kHz (Emendleaf-VoicePack-kokoro24.zip, 96.6 MB)
+   Hi-fi · 24 kHz (Emendleaf-VoicePack-kokoro24hq.zip, 309.0 MB)
+   Model: Kokoro v1.1-zh (82M-parameter StyleTTS2 multi-speaker TTS)
+     hexgrad/Kokoro-82M-v1.1-zh — https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh
+     Licence: Apache License 2.0
+     Notes: the Chinese training data (about 100 hours) is licensed from
+     LongMaoData. Both packs keep the same 13 speaker rows (1 narrator + 12
+     character voices); the other speaker rows are zeroed, the model weights
+     themselves are unchanged, converted to sherpa-onnx ONNX (int8 / fp32).
+
+2) Warm · 44 kHz (Emendleaf-VoicePack-melo44.zip, 164.5 MB)
+   Model: MeloTTS Chinese-English model (sherpa-onnx conversion)
+     myshell-ai/MeloTTS — https://github.com/myshell-ai/MeloTTS
+     Licence: MIT License (Copyright (c) 2024 MyShell.ai)
+
+3) Natural · 16 kHz (Emendleaf-VoicePack-matcha16.zip, 122.0 MB)
+   Model: Matcha-TTS Chinese-English model matcha-icefall-zh-en (sherpa-onnx / icefall conversion)
+     Original model: matcha_tts_zh_en_20251010 on ModelScope (author dengcunqin)
+       https://modelscope.cn/models/dengcunqin/matcha_tts_zh_en_20251010
+     icefall / sherpa-onnx — https://github.com/k2-fsa/sherpa-onnx
+     Vocoder: vocos-16khz-univ.onnx (sherpa-onnx "vocoder-models" release)
+     English lexicon lexicon-en-us.txt and English TN rule english_tn.fst:
+     sherpa-onnx "tts-models" release
+     Licence: Apache License 2.0 (icefall / sherpa-onnx and the English
+     lexicon and TN rules)
+     Notes: the Chinese lexicon (lexicon.txt) and phone-zh / date-zh /
+     number-zh.fst ship with matcha-icefall-zh-en; a 16 kHz single female
+     voice for mixed Chinese and English.
+
+These models are used here only as optional voice data for on-device speech
+synthesis, not for training, and inclusion does not imply endorsement; if a
+rights holder objects, the pack will be withdrawn or replaced.
