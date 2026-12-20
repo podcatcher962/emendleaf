@@ -42,7 +42,7 @@ import zipfile
 from pathlib import Path
 
 APP_NAME = 'Emendleaf'
-VERSION = '1.0.0'
+VERSION = '1.1.0'
 BUILD = '2026-12-19'
 
 BG_RGB = (246, 244, 238)

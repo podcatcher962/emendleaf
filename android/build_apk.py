@@ -34,11 +34,23 @@ KS_PASS = os.environ.get("EMENDLEAF_KS_PASS", "lanlan2026")
 HTML = os.path.join(ROOT, "Emendleaf.html")
 ICO = os.path.join(ROOT, "_win", "emendleaf.ico")
 JAVA = os.path.join(HERE, "MainActivity.java")
+# 安卓 APK 内置 OCR 组件（assets/ocr/）：扫描版 PDF 导入即可识别，首次不用联网下载（约 28.8 MB）
+# 元组：(ocrlibs 源文件名, assets/ocr/ 下的文件名 = app.js OCR_FILES 的 k, 大小, sha256)
+OCRLIBS = os.path.join(HERE, "ocrlibs")
+OCR_FILES = [
+    ("pdf.min.js", "pdf.min.js", 377116, "978fd1b2d134a98e98966186a97777bebf87d8e770dadab1ece3687e21a5aa6c"),
+    ("pdf.worker.min.js", "pdf.worker.min.js", 1133660, "38cde5311957b86bc3669f93e7d2566de333a90055ed6635bef60d9bf00e96f2"),
+    ("tesseract.min.js", "tesseract.min.js", 66695, "a8e29918d098b2b06e1012bdaeffb4aec0445c5d5654709023e0bd1f442a80e8"),
+    ("worker.min.js", "worker.min.js", 123724, "aca1229639fc9907d86f96e825955a2b7c5716d17f3bc3acd71f9c7ab66181fc"),
+    ("tesseract-core-simd-lstm.wasm.js", "core.js", 3938657, "ce20eda9533cbed1e6c2b4276fbae1e0adc61b6754b5513084be601787b457cf"),
+    ("chi_sim_std.traineddata.gz", "chi_sim.traineddata.gz", 20159757, "59388039851e4d1293d729c183fd8c1fa9bbbb959eed996e945024671e68c1d6"),
+    ("eng.traineddata.gz", "eng.traineddata.gz", 2952873, "45b4cb346724ac1774f1c36f42f182b887bcdb28ebe63e6fff90ac41f3fcff91"),
+]
 
 PKG = "com.lanlan.emendleaf"
 APP_NAME = "Emendleaf"
-VER_NAME = "1.0.0"
-VER_CODE = 100
+VER_NAME = "1.1.0"
+VER_CODE = 110
 # --debug：另装一个并存包（com.lanlan.emendleaf.dbg），debuggable + WebView 远程调试，
 # 供 adb forward + CDP 在真机上跑真实触摸事件；正式包不受影响。
 DBG = "--debug" in sys.argv
@@ -133,6 +145,15 @@ def main():
         if not os.path.isfile(p):
             print("!! 缺少", p)
             sys.exit(1)
+    for src, key, size, sha in OCR_FILES:
+        fp = os.path.join(OCRLIBS, src)
+        if not os.path.isfile(fp):
+            print("!! 缺少 OCR 组件", fp)
+            sys.exit(1)
+        _b = open(fp, "rb").read()
+        if len(_b) != size or hashlib.sha256(_b).hexdigest() != sha:
+            print("!! OCR 组件不符合预期（大小或 sha256）：", src, len(_b))
+            sys.exit(1)
 
     if os.path.exists(WD):
         shutil.rmtree(WD, ignore_errors=True)
@@ -184,6 +205,13 @@ def main():
     os.makedirs(assets, exist_ok=True)
     shutil.copy2(HTML, os.path.join(assets, "index.html"))
     print("内嵌页面 index.html  %d B  md5 %s" % (os.path.getsize(HTML), md5(HTML)[:8]))
+    ocr_dir = os.path.join(assets, "ocr")
+    os.makedirs(ocr_dir, exist_ok=True)
+    ocr_bytes = 0
+    for src, key, size, sha in OCR_FILES:
+        shutil.copy2(os.path.join(OCRLIBS, src), os.path.join(ocr_dir, key))
+        ocr_bytes += size
+    print("内嵌 OCR 组件 assets/ocr/  %d 个文件 %d B（约 %.1f MB）" % (len(OCR_FILES), ocr_bytes, ocr_bytes / 1048576.0))
 
     # 5. javac -> d8
     src_pkg = os.path.join(WD, "src", "com", "lanlan", "emendleaf")
@@ -246,7 +274,7 @@ def main():
     badging = sh([AAPT2, "dump", "badging", OUT_APK])
     ck("包名对", "package: name='%s'" % PKG_EFF in badging, PKG_EFF)
     ck("应用名对", "application-label:'%s'" % LABEL_EFF in badging, LABEL_EFF)
-    ck("版本名/版本号 1.0.0 / 100",
+    ck("版本名/版本号 %s / %d" % (VER_NAME, VER_CODE),
        "versionName='%s'" % VER_NAME in badging and "versionCode='%d'" % VER_CODE in badging)
     _allow = {"android.permission.INTERNET"}
     _got = {l.split("'")[1] for l in badging.splitlines() if "uses-permission:" in l}
@@ -266,6 +294,9 @@ def main():
     with zipfile.ZipFile(OUT_APK) as z:
         names = z.namelist()
         ck("assets 里有 index.html", "assets/index.html" in names)
+        _omiss = [k for _s, k, sz, _h in OCR_FILES
+                  if ("assets/ocr/" + k) not in names or z.getinfo("assets/ocr/" + k).file_size != sz]
+        ck("assets/ocr/ 内置 OCR 组件齐全（7 个文件、大小一致）", not _omiss, _omiss if _omiss else "%d B" % sum(x[2] for x in OCR_FILES))
         ck("dex 在里面", any(n.startswith("classes") and n.endswith(".dex") for n in names))
         _defined = set(dex_classes(z.read("classes.dex")))
         _want = {"L" + os.path.relpath(f, cls).replace(os.sep, "/")[:-6] + ";"
@@ -277,7 +308,7 @@ def main():
         ck("内嵌页面与源文件逐字节一致", raw == open(HTML, "rb").read(),
            "%d B / md5 %s" % (len(raw), hashlib.md5(raw).hexdigest()[:8]))
         txt = raw.decode("utf-8", "replace")
-        ck("页里是 1.0.0", "VERSION: '1.0.0'" in txt)
+        ck("页里是 1.1.0", "VERSION: '1.1.0'" in txt)
         ck("页里有段距设置", 'data-key="ps"' in txt)
         ck("页里有左右半屏翻页与长按编辑", "readerZone" in txt and "tapTurn" in txt)
         ck("页里有返回键钩子 __elBack", "__elBack" in txt)
@@ -300,8 +331,8 @@ def main():
                                   'function ttsStart', 'function setImmersive', 'function ttsSents',
                                   'data-act="selColor"', 'data-act="sbSelPara"', 'function ctxTtsRun', 'function selInfo', 'function applySelMark'))
            and 'EN中文' not in txt)
-        ck("页里有 0.16 更强档 Qwen3.5-2B（三档）、0.17 角色声线 / 人物对话与 0.18–0.20 导师团与 1.0 人物/关系强化（三包，清朗已撤下）",
-           all(k in txt for k in ('v1.0 正式版', "strong: { name: 'Qwen3.5-2B'", '1280835840',
+        ck("页里有 0.16 更强档 Qwen3.5-2B（三档）、0.17 角色声线 / 人物对话、0.18–0.20 导师团、1.0 人物/关系强化（三包，清朗已撤下）与 1.1 扫描版 PDF 本机 OCR",
+           all(k in txt for k in ('v1.1.0 · 单文件 HTML', '扫描版 PDF 本机 OCR', 'pdfjs-dist', 'tesseract.js', "strong: { name: 'Qwen3.5-2B'", '1280835840',
                                   "['strong', 'main', 'small']", 'Qwen3.5-2B Q4_K_M 约 1.28 GB',
                                   'function vpOnMsg', 'function vttsSidFor', 'function roleSend',
                                   'data-act="vpDownload"', '和 TA 对话',
@@ -335,6 +366,10 @@ def main():
     ck("返回键交给页面 __elBack", "__elBack" in _code and "onBackPressed" in _code)
     ck("音量键交给页面：/__vol 开关 + onKeyDown 调 __elVol",
        "/__vol" in _code and "volKeys" in _code and "onKeyDown" in _code and "__elVol" in _code)
+    ck("文件选择器白名单含 PDF / DOCX / HTML / MOBI（缺 PDF 时系统选择器里是灰色不可选）",
+       "EXTRA_MIME_TYPES" in _code and '"application/pdf"' in _code
+       and "officedocument.wordprocessingml.document" in _code and '"text/html"' in _code
+       and "x-mobipocket-ebook" in _code)
 
     print("-" * 74)
     print("通过 %d / %d" % (len(ok), len(ok) + len(bad)))

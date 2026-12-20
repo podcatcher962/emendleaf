@@ -966,3 +966,9 @@ html[data-theme="night"] .rc-msg.err,html[data-theme="ink"] .rc-msg.err,html[dat
 
 /* 1.0.0 追加：领读员归纳导出按钮 / 阅读笔记 */
 .mt-lead-acts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;margin:2px 0 4px}
+
+/* 1.1.0 追加：扫描版 PDF 本机 OCR 弹窗 */
+.ocr-box{margin:4px 0 2px}
+.ocr-stage{font-size:13px;margin:2px 0 8px;line-height:1.6;word-break:break-all}
+.ocr-ul{margin:6px 0 10px;padding-left:1.2em;font-size:12.5px;line-height:1.7;color:var(--tx2)}
+.ocr-ul li{margin:2px 0}

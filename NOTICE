@@ -179,3 +179,34 @@ each, about 596 MB in all; all three read both Chinese and English; Clear · 24 
 These models are used here only as optional voice data for on-device speech
 synthesis, not for training, and inclusion does not imply endorsement; if a
 rights holder objects, the pack will be withdrawn or replaced.
+
+
+Scanned-PDF on-device OCR (1.1)
+-------------------------------
+The OCR pack is downloaded on demand in the single-file HTML and Windows
+builds and is bundled, unmodified, inside the Android APK (assets/ocr/, about
+28.8 MB in all: pdf.js legacy build 3.11.174, tesseract.js 5.1.1 and its
+core 5.1.1, Simplified Chinese standard-accuracy and English language data
+from tessdata_fast / tessdata 4.0). The PDF itself is never uploaded; OCR
+runs on the device. Licence and credit:
+
+  pdf.js (pdfjs-dist 3.11.174) — https://github.com/mozilla/pdf.js
+    Copyright 2012 Mozilla Foundation
+    Licence: Apache License 2.0
+    Notes: legacy build files pdf.min.js and pdf.worker.min.js, unmodified.
+
+  tesseract.js 5.1.1 — https://github.com/naptha/tesseract.js
+    Copyright 2013-2024 Tesseract.js contributors
+    Licence: Apache License 2.0
+    Notes: dist/tesseract.min.js and dist/worker.min.js, unmodified (the
+    worker's handling of in-memory language data is adjusted at run time so
+    the same files work offline from a single HTML file).
+
+  tesseract.js-core 5.1.1 — https://github.com/naptha/tesseract.js-core
+    Licence: Apache License 2.0
+    Notes: tesseract-core-simd-lstm.wasm.js, unmodified.
+
+  Tesseract language data (tessdata) — https://github.com/tesseract-ocr/tessdata_fast
+    Licence: Apache License 2.0
+    Notes: chi_sim (4.0.0, standard accuracy) and eng (4.0.0 best_int)
+    traineddata, gzip-compressed, unmodified.

@@ -144,11 +144,15 @@ public class MainActivity extends Activity {
                     Intent i = new Intent(Intent.ACTION_GET_CONTENT);
                     i.addCategory(Intent.CATEGORY_OPENABLE);
                     i.setType("*/*");
-                    // epub / zip 在国产系统里常被判成 octet-stream / zip，一并列上；
-                    // rar / 7z 也列上：能选中，页面会明确提示「暂不支持，请先解压」；PDF/图片不列
+                    // 1.1：PDF（扫描版可本机 OCR）、DOCX、HTML、MOBI/AZW3 也列上——此前白名单太窄，
+                    // 系统文件选择器把 PDF 显示成灰色不可选；epub / zip 在国产系统里常被判成
+                    // octet-stream / zip，一并列上；rar / 7z 也列上：能选中，页面会明确提示「暂不支持」；图片不列
                     i.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {
-                            "text/plain", "text/markdown",
-                            "application/epub+zip", "application/octet-stream",
+                            "text/plain", "text/markdown", "text/html", "application/xhtml+xml",
+                            "application/epub+zip", "application/pdf", "application/x-pdf",
+                            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                            "application/x-mobipocket-ebook", "application/vnd.amazon.ebook",
+                            "application/x-mobi8-ebook", "application/octet-stream",
                             "application/zip", "application/x-zip-compressed",
                             "application/x-rar-compressed", "application/vnd.rar",
                             "application/x-7z-compressed"

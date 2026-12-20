@@ -10,3 +10,5 @@ __pycache__/
 *.apk
 *.idsig
 *.dll
+android/ocrlibs/*
+!android/ocrlibs/README.md

@@ -982,6 +982,12 @@ html[data-theme="night"] .rc-msg.err,html[data-theme="ink"] .rc-msg.err,html[dat
 /* 1.0.0 追加：领读员归纳导出按钮 / 阅读笔记 */
 .mt-lead-acts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;margin:2px 0 4px}
 
+/* 1.1.0 追加：扫描版 PDF 本机 OCR 弹窗 */
+.ocr-box{margin:4px 0 2px}
+.ocr-stage{font-size:13px;margin:2px 0 8px;line-height:1.6;word-break:break-all}
+.ocr-ul{margin:6px 0 10px;padding-left:1.2em;font-size:12.5px;line-height:1.7;color:var(--tx2)}
+.ocr-ul li{margin:2px 0}
+
 </style>
 </head>
 <body>
@@ -1170,7 +1176,7 @@ html[data-theme="night"] .rc-msg.err,html[data-theme="ink"] .rc-msg.err,html[dat
   <button class="menu-item" data-act="doc" data-doc="faq"><span class="m-ico">…</span><span data-i18n="常见问题">常见问题</span></button>
   <button class="menu-item" data-act="doc" data-doc="disclaimer"><span class="m-ico">§</span><span data-i18n="免责声明">免责声明</span></button>
   <button class="menu-item" data-act="doc" data-doc="open"><span class="m-ico">©</span><span data-i18n="开源与许可">开源与许可</span></button>
-  <button class="menu-item" data-act="doc" data-doc="about"><span class="m-ico">i</span><span data-i18n="关于 Emendleaf">关于 Emendleaf</span><small data-i18n="v1.0 正式版">v1.0 正式版</small></button>
+  <button class="menu-item" data-act="doc" data-doc="about"><span class="m-ico">i</span><span data-i18n="关于 Emendleaf">关于 Emendleaf</span><small data-i18n="v1.1">v1.1</small></button>
   <button class="menu-item" data-act="aiCfg"><span class="m-ico">✦</span><span data-i18n="AI 接口设置">AI 接口设置</span><small data-i18n="可选 · 自备接口">可选 · 自备接口</small></button>
   <button class="menu-item" data-act="openTtsSet"><span class="m-ico">⚙</span><span data-i18n="朗读设置">朗读设置</span><small data-i18n="声线包 · 语速">声线包 · 语速</small></button>
   <div class="drop-sep"></div>
@@ -1215,7 +1221,7 @@ window.__DEMO_BOOK__ = {"title": "雾川夜航", "author": "雾川客（示例�
 </script>
 <script>
 /*!
- * Emendleaf 1.0.0 — a local reading companion with AI-assisted reading (single-file HTML, bilingual zh / en)
+ * Emendleaf 1.1.0 — a local reading companion with AI-assisted reading (single-file HTML, bilingual zh / en)
  * Copyright (c) 2026 永远的兰兰 (Lanlan Eternal)
  * Released under the MIT License. Keep this copyright notice and the licence
  * notice in all copies or substantial portions of the Software.
@@ -1268,7 +1274,7 @@ var STATIC_EN = {
   '减小字号':'Smaller text','增大字号':'Larger text','语言':'Language',
   '正文人名高亮，点名字看人物卡':'Highlight names in text; click a name for its card',
   '改动即时生效并记住':'Changes apply at once and are remembered','恢复默认':'Reset defaults',
-  '使用说明':'User guide','常见问题':'FAQ','免责声明':'Disclaimer','开源与许可':'Open source & licence','关于 Emendleaf':'About Emendleaf','v1.0 正式版':'v1.0',
+  '使用说明':'User guide','常见问题':'FAQ','免责声明':'Disclaimer','开源与许可':'Open source & licence','关于 Emendleaf':'About Emendleaf','v1.1':'v1.1',
   '导出故事脉络 Markdown':'Export story outline (MD)','分章脉络':'chapter threads',
   '导出本书 TXT':'Export this book as TXT','按当前文字':'current text',
   '导出 EPUB':'Export EPUB','修订版 · TXT 也能导':'revised · TXT too','双语':'Bilingual',
@@ -3525,7 +3531,7 @@ function renderWelcome(){
     + '<div class="w-tg"><span class="w-tg-lab">' + T('语言', 'Language') + '</span><div class="seg" data-home="lang"><button data-act="homeLang" data-val="zh">中文</button><button data-act="homeLang" data-val="en">English</button><button data-act="homeLang" data-val="both">' + T('双语', 'Bilingual') + '</button></div></div>'
     + '</div>'
     + '<p class="w-note">' + T('更多排版（字体、字号、行距、翻页动画、自动阅读速度、8 套配色）在打开书后的「排版」里。', 'More layout options (typeface, size, line height, page-turn animation, auto-read speed, 8 colour schemes) are under “Layout” once a book is open.') + '</p>'
-    + '<p class="w-note">' + T('v1.0 正式版 · 平时离线：不注册、不收集、不上传 · 只有点「检查更新」、在 Windows 版点「下载并使用」下载离线伴读模型或点声线包的「下载」下载声线包，或你配置接口后点 AI 功能（AI 改稿 / 伴读预读 / 解释 / 问词 / 解释人物 / 追问 / 和人物对话 / 导师团 / 人物小传 / 关系解读 / 人物追问 / 人物动向）时才联网，且只发该段、该章、该句或那段对话', 'v1.0 release · offline by default: no sign-up, no tracking, nothing uploaded · online only when you press “Check for updates”, press “Download &amp; use” to fetch an offline companion model or “Download” on a voice pack in Read-aloud settings, or press an AI feature (rewrite / companion pre-read / explain / ask a word / explain character / follow-up / chat with a character / mentor circle / character portrait / relation reading / questions about a character / chapter movements) after you configure an endpoint — and only that paragraph, chapter, sentence or dialogue is sent') + '</p>'
+    + '<p class="w-note">' + T('v1.1 · 平时离线：不注册、不收集、不上传 · 只有点「检查更新」、在 Windows 版点「下载并使用」下载离线伴读模型、点声线包的「下载」下载声线包、在网页版 / Windows 版导入扫描版 PDF 时点「下载并识别」下载 OCR 组件（约 29 MB，只下载组件、不上传 PDF；安卓版已内置），或你配置接口后点 AI 功能（AI 改稿 / 伴读预读 / 解释 / 问词 / 解释人物 / 追问 / 和人物对话 / 导师团 / 人物小传 / 关系解读 / 人物追问 / 人物动向）时才联网，且只发该段、该章、该句或那段对话', 'v1.1 · offline by default: no sign-up, no tracking, nothing uploaded · online only when you press “Check for updates”, press “Download &amp; use” to fetch an offline companion model, press “Download” on a voice pack in Read-aloud settings, press “Download &amp; OCR” when importing a scanned PDF on the web or Windows build to fetch the OCR pack (about 29 MB — only the components are downloaded, the PDF is not uploaded; the Android APK bundles it), or press an AI feature (rewrite / companion pre-read / explain / ask a word / explain character / follow-up / chat with a character / mentor circle / character portrait / relation reading / questions about a character / chapter movements) after you configure an endpoint — and only that paragraph, chapter, sentence or dialogue is sent') + '</p>'
     + '<p class="w-note w-sign"><button class="lnk" data-act="doc" data-doc="open">' + T('© 2026 永远的兰兰（Lanlan Eternal）· MIT 开源许可 · 保留署名', '© 2026 Lanlan Eternal · MIT licence · attribution kept') + '</button></p>'
     + '</div>';
   syncHomeUI();
@@ -4501,7 +4507,7 @@ function openModal(title, bodyHTML, opts){
   mask.classList.remove('hidden');
   hidePop(); closeDrops(); if (typeof ctxHide === 'function') ctxHide();
 }
-function closeModal(){ var mask = $('#modalMask'); if (!mask) return; mask.classList.add('hidden'); mask.innerHTML = ''; MODAL_CB = null; aiAbortIfBusy(); try{ if (typeof mtOnClose === 'function') mtOnClose(); }catch(e){} }
+function closeModal(){ var mask = $('#modalMask'); if (!mask) return; mask.classList.add('hidden'); mask.innerHTML = ''; MODAL_CB = null; if (OCR && OCR.wait){ var ocrCW = OCR.wait; OCR.wait = null; try{ ocrCW(false); }catch(ocrE){} } else if (OCR && OCR.phase){ OCR.stop = true; } aiAbortIfBusy(); try{ if (typeof mtOnClose === 'function') mtOnClose(); }catch(e){} }
 function openConfirm(title, msg, okLabel, cb){
   MODAL_CB = cb;
   openModal(title, '<p>' + msg + '</p><div class="modal-foot"><button class="btn" data-act="closeModal">' + T('取消', 'Cancel') + '</button><button class="btn primary" data-act="confirmOK">' + escHtml(okLabel || T('确认', 'Confirm')) + '</button></div>', {small: true});
@@ -4519,7 +4525,7 @@ var DOCS = {
     + '<li><b>封面与书名</b>：书架里每本书显示封面缩略图——EPUB 自带封面会自动读取并缩小保存，其它书用首字加格式的纯色书脊；点「书名 / 作者」只改书架里显示的书名与作者，不改正文。</li>'
     + '<li><b>批量管理</b>：点「批量管理」勾选多本，可全选 / 清空选择、批量归入一个或多个书架、从当前书架移出、批量删除（只删本机副本，含修改、划线与书签，不动原始文件）。</li>'
     + '<li><b>跨书搜索</b>：书架搜索框同时搜书名、作者，以及所有书的划线、想法和标签；点结果直接打开那本书并跳到那一句。</li>'
-    + '<li><b>支持的格式</b>：TXT、MD、EPUB、PDF（只读文字层）、MOBI / AZW / AZW3（未加密、非 Huff/CDIC 压缩）、DOCX、HTML 和 ZIP 书箱；RAR / 7Z 请先解压。PDF 不做 OCR，扫描版读不了；纯 KF8 的 AZW3 或 Huff/CDIC 压缩的 MOBI 可先用 Calibre 免费转成 EPUB 再导入；带 DRM 的读不了。</li>'
+    + '<li><b>支持的格式</b>：TXT、MD、EPUB、PDF（文字层；扫描版 / 纯图片型可本机 OCR 识别）、MOBI / AZW / AZW3（未加密、非 Huff/CDIC 压缩）、DOCX、HTML 和 ZIP 书箱；RAR / 7Z 请先解压。<b>扫描版 PDF</b>：安卓 APK 已内置 OCR 组件（约 29 MB），导入后直接逐页识别、不用下载；网页版与 Windows 版导入后提示「下载并识别」，确认后下载一次 OCR 组件（约 29 MB，PDF 页面渲染 + 中英文识别引擎 + 标准精度语言数据），之后离线可用；识别逐页在本机完成，约每页 1–3 秒，进度条显示当前页与预计剩余、可随时停止；结果可能错字、漏字或串行，可随时就地改字；识别只在这台设备上做，不上传 PDF。纯 KF8 的 AZW3 或 Huff/CDIC 压缩的 MOBI 可先用 Calibre 免费转成 EPUB 再导入；带 DRM 的读不了。</li>'
     + '</ul>'
     + '<h3>划线 · 想法 · 句读卡</h3><ul>'
     + '<li><b>自由划线</b>：在正文里直接拖选任意字词、句子或整段（可跨段），会浮出一条小工具条：点四色圆点即划黄 / 绿 / 蓝 / 粉线；「✎ 想法」给选中的文字写想法；「▶ 朗读」从选中的地方读起；也能复制、问伴读。触屏：滚动模式长按选字；翻页模式点句子后，句读卡里点「选整段」，或直接在句读卡给整句划线。选中文字后右键同样有四色划线、写想法与朗读。</li>'
@@ -4579,7 +4585,7 @@ var DOCS = {
     + '<li><b>沉浸阅读</b>：顶栏的四角按钮或按 <span class="kbd">I</span> 收起顶栏和底栏，只留正文（右上角留「退出沉浸」按钮，按 <span class="kbd">Esc</span> 也能退出）；翻页模式会自动重排。</li>'
     + '</ul>'
     + '<h3>数据与隐私</h3>'
-    + '<p>所有文字、解析、分析、划线与修改都在本机完成；系统语音朗读在本机发声、不联网；声线包下到本机后也在本机合成、不联网。<b>平时不发起任何网络请求</b>：不注册、不登录、不统计、不收集。只在你主动做这些事时才联网：一是在「更多 → 关于 Emendleaf」里点「检查更新」，读取一次版本清单（约 100 KB，不传书、不带设备标识）；二是在 Windows 版点「下载并使用」下载离线伴读模型（从 hf-mirror / Hugging Face 下载模型文件本身），或在「朗读设置」里点某个声线包的「下载」（从 GitHub 发布页或其镜像下载压缩包本身，122–309 MB 不等），都不传书、不带设备标识；三是你在「AI 接口设置」里填了接口并主动点 AI 功能——AI 改稿只发<b>正在改的那一段</b>；伴读预读只发<b>那一章原文与上一章小结</b>；解释、问词、追问只发<b>那一句与问题</b>；解释人物只发<b>人物名、关系摘要与书中相关原句</b>；和人物对话只发<b>该人物名、别名、关系摘要、书中相关原句与最近 14 条对话</b>；连接本机 127.0.0.1 模型（软件内离线伴读或 Ollama / LM Studio）时内容不出这台电脑。不发全书、不发其它段落、不带设备标识。人物小传只发人物名、别名、出现章节、离线关系摘要、相关原句与少量已有预读；关系解读只发两人关系句、同场句与各自资料；问 TA 的事再带你的问题；每章人物动向只发本章关键句、出场与关系线索、已有预读；今日回顾完全离线。不配置、不点击就一个请求都没有；点「下载」由系统浏览器打开官方发布页。数据存本机 IndexedDB / localStorage，AI 密钥单独存在本机 localStorage 里、不进导出文件；声线包在 Emendleaf 数据目录的 voices 文件夹；换浏览器、换设备或清缓存前请先导出需要的书或备份。安卓版里「音量键翻页」开关只通知同一应用的本机壳（回环地址 127.0.0.1，不出设备、不连外网）。</p>'
+    + '<p>所有文字、解析、分析、划线与修改都在本机完成；系统语音朗读在本机发声、不联网；声线包下到本机后也在本机合成、不联网。<b>平时不发起任何网络请求</b>：不注册、不登录、不统计、不收集。只在你主动做这些事时才联网：一是在「更多 → 关于 Emendleaf」里点「检查更新」，读取一次版本清单（约 100 KB，不传书、不带设备标识）；二是在 Windows 版点「下载并使用」下载离线伴读模型（从 hf-mirror / Hugging Face 下载模型文件本身），或在「朗读设置」里点某个声线包的「下载」（从 GitHub 发布页或其镜像下载压缩包本身，122–309 MB 不等），都不传书、不带设备标识；在网页版 / Windows 版导入没有文字层的 PDF 时点「下载并识别」，从 npm 公共 CDN 镜像下载 OCR 组件本身（约 28.8 MB，校验大小与 sha256；安卓 APK 已内置，不下载），只下组件、不上传 PDF；三是你在「AI 接口设置」里填了接口并主动点 AI 功能——AI 改稿只发<b>正在改的那一段</b>；伴读预读只发<b>那一章原文与上一章小结</b>；解释、问词、追问只发<b>那一句与问题</b>；解释人物只发<b>人物名、关系摘要与书中相关原句</b>；和人物对话只发<b>该人物名、别名、关系摘要、书中相关原句与最近 14 条对话</b>；连接本机 127.0.0.1 模型（软件内离线伴读或 Ollama / LM Studio）时内容不出这台电脑。不发全书、不发其它段落、不带设备标识。人物小传只发人物名、别名、出现章节、离线关系摘要、相关原句与少量已有预读；关系解读只发两人关系句、同场句与各自资料；问 TA 的事再带你的问题；每章人物动向只发本章关键句、出场与关系线索、已有预读；今日回顾完全离线。不配置、不点击就一个请求都没有；点「下载」由系统浏览器打开官方发布页。数据存本机 IndexedDB / localStorage，AI 密钥单独存在本机 localStorage 里、不进导出文件；声线包在 Emendleaf 数据目录的 voices 文件夹；换浏览器、换设备或清缓存前请先导出需要的书或备份。安卓版里「音量键翻页」开关只通知同一应用的本机壳（回环地址 127.0.0.1，不出设备、不连外网）。</p>'
     + '<p class="sign">© 永远的兰兰（Lanlan Eternal）</p>',
     '<p class="muted">Emendleaf 1.0 · a local reader with AI-assisted reading · single-file HTML / Windows desktop build / Android APK</p>'
     + '<h3>Three steps</h3><ol>'
@@ -4591,7 +4597,7 @@ var DOCS = {
     + '<li><b>Covers and titles</b>: every book on the shelf shows a cover thumbnail — an EPUB cover image is read and shrunk automatically, other books get a coloured spine with the first character and format; “Title / author” only changes what the shelf shows, never the text.</li>'
     + '<li><b>Batch actions</b>: press “Select”, tick several books, then select all / clear, add them to one or more shelves, remove them from the current shelf, or delete them together (local copies only, with edits, highlights and bookmarks; original files untouched).</li>'
     + '<li><b>Cross-book search</b>: the shelf search box looks through titles, authors and every book’s highlights, notes and tags; a hit opens that book and jumps to the sentence.</li>'
-    + '<li><b>Supported formats</b>: TXT, MD, EPUB, PDF (text layer only), MOBI / AZW / AZW3 (unencrypted, not Huff/CDIC), DOCX, HTML and ZIP book boxes; RAR / 7Z archives should be unpacked first. PDF is not OCR-ed, so scanned PDFs cannot be read; KF8-only AZW3 or Huff/CDIC MOBI can be converted to EPUB with Calibre (free) first; DRM-protected files cannot be read.</li>'
+    + '<li><b>Supported formats</b>: TXT, MD, EPUB, PDF (text layer; scanned / image-only PDFs can be read with on-device OCR), MOBI / AZW / AZW3 (unencrypted, not Huff/CDIC), DOCX, HTML and ZIP book boxes; RAR / 7Z archives should be unpacked first. <b>Scanned PDFs</b>: the Android APK bundles the OCR pack (about 29 MB), so scanned PDFs are recognised right after import with no download; the web and Windows builds offer “Download &amp; OCR” after import, and once confirmed an OCR pack (about 29 MB: PDF page rendering, a Chinese/English recognition engine and standard-accuracy language data) is downloaded once and then works offline. Pages are recognised one by one on this device at about 1–3 seconds per page, with a progress bar showing the page and time left, and you can stop at any time; results may contain misread, missing or out-of-order characters that you can correct in place; OCR runs locally and the PDF is never uploaded. KF8-only AZW3 or Huff/CDIC MOBI can be converted to EPUB with Calibre (free) first; DRM-protected files cannot be read.</li>'
     + '</ul>'
     + '<h3>Highlights · notes · sentence card</h3><ul>'
     + '<li><b>Free highlighting</b>: drag to select any word, sentence or whole paragraph (across paragraphs too) and a small bar floats up — tap a colour dot to highlight yellow / green / blue / pink, “✎ Note” to annotate the selection, “▶ Read” to read aloud from there, plus copy and ask the companion. On touch: long-press to select in scroll mode; in paged mode tap a sentence and press “Whole para” on the sentence card, or highlight the whole sentence there. Right-clicking selected text also offers the four colours, note and reading aloud.</li>'
@@ -4651,11 +4657,11 @@ var DOCS = {
     + '<li><b>Immersive reading</b>: the four-corner button on the top bar or <span class="kbd">I</span> hides the top and bottom bars, leaving only the text (an “Exit immersive” button stays at the top right; <span class="kbd">Esc</span> also leaves); paged mode re-paginates automatically.</li>'
     + '</ul>'
     + '<h3>Data &amp; privacy</h3>'
-    + '<p>All text, parsing, analysis, highlights and edits are done on this device; reading aloud with system voices happens on this device and offline, and voice packs, once downloaded to this device, are synthesised here offline too. <b>No network requests are made by default</b>: no sign-up, no login, no analytics, no collection. Only things you do yourself go online: pressing “Check for updates” in “More → About Emendleaf” fetches the version list once (about 100 KB; no book, no device identifiers); pressing “Download &amp; use” in the Windows build fetches the offline companion model file itself from hf-mirror / Hugging Face, and pressing “Download” on a voice pack in “Read-aloud settings” fetches that pack archive itself from the GitHub release or its mirrors (122–309 MB) — neither sends your books or device identifiers; and if you enter your own endpoint in “AI settings” and press an AI feature yourself — AI rewrite sends <b>the paragraph you are editing</b>; a pre-read pack sends <b>that chapter’s text and the previous summary</b>; explain / ask a word / follow-up send <b>that sentence and your question</b>; explaining a character sends the name, relation summary and related sentences from the book; chatting with a character sends <b>the character’s name, aliases, relation notes, related sentences from the book and the last 14 chat messages</b>. With a local 127.0.0.1 model (the in-app offline companion, or Ollama / LM Studio) nothing leaves this computer. Never the whole book, never other paragraphs, no device identifiers. A character portrait sends only the name and aliases, chapter mentions, offline relation notes, related sentences and a little existing pre-read; a relation reading sends the relation sentences between the two, co-mention sentences and each character’s notes; asking about a character adds your question; a chapter’s movements note sends only that chapter’s key lines, cast and relation clues and its pre-read; Today’s review is fully offline. Configure nothing, press nothing — no request at all. “Download” opens the official release page in your system browser. Data lives in the local IndexedDB / localStorage; the AI key is kept separately in local storage and never written to exports; voice packs live in the voices folder of Emendleaf’s data directory — export the books or backups you need before switching browsers or devices, or before clearing site data. On Android the “Volume-key turn” switch only talks to the app’s own loopback shell (127.0.0.1, nothing leaves the device, no external connection).</p>'
+    + '<p>All text, parsing, analysis, highlights and edits are done on this device; reading aloud with system voices happens on this device and offline, and voice packs, once downloaded to this device, are synthesised here offline too. <b>No network requests are made by default</b>: no sign-up, no login, no analytics, no collection. Only things you do yourself go online: pressing “Check for updates” in “More → About Emendleaf” fetches the version list once (about 100 KB; no book, no device identifiers); pressing “Download &amp; use” in the Windows build fetches the offline companion model file itself from hf-mirror / Hugging Face, and pressing “Download” on a voice pack in “Read-aloud settings” fetches that pack archive itself from the GitHub release or its mirrors (122–309 MB) — neither sends your books or device identifiers; in the web and Windows builds, pressing “Download &amp; OCR” for a scanned PDF fetches the OCR pack itself (pdf.js, tesseract.js, its core and Chinese/English language data, about 28.8 MB in all, size- and sha256-checked, downloaded once and cached locally) from public npm CDN mirrors (npmmirror / unpkg / jsDelivr) — the Android APK bundles the same pack, so nothing is fetched there; only the component files are ever requested, never your PDF, books or device identifiers; and if you enter your own endpoint in “AI settings” and press an AI feature yourself — AI rewrite sends <b>the paragraph you are editing</b>; a pre-read pack sends <b>that chapter’s text and the previous summary</b>; explain / ask a word / follow-up send <b>that sentence and your question</b>; explaining a character sends the name, relation summary and related sentences from the book; chatting with a character sends <b>the character’s name, aliases, relation notes, related sentences from the book and the last 14 chat messages</b>. With a local 127.0.0.1 model (the in-app offline companion, or Ollama / LM Studio) nothing leaves this computer. Never the whole book, never other paragraphs, no device identifiers. A character portrait sends only the name and aliases, chapter mentions, offline relation notes, related sentences and a little existing pre-read; a relation reading sends the relation sentences between the two, co-mention sentences and each character’s notes; asking about a character adds your question; a chapter’s movements note sends only that chapter’s key lines, cast and relation clues and its pre-read; Today’s review is fully offline. Configure nothing, press nothing — no request at all. “Download” opens the official release page in your system browser. Data lives in the local IndexedDB / localStorage; the AI key is kept separately in local storage and never written to exports; voice packs live in the voices folder of Emendleaf’s data directory — export the books or backups you need before switching browsers or devices, or before clearing site data. On Android the “Volume-key turn” switch only talks to the app’s own loopback shell (127.0.0.1, nothing leaves the device, no external connection).</p>'
     + '<p class="sign">© 永远的兰兰 (Lanlan Eternal)</p>'
   ] },
   faq: { title: ['常见问题', 'FAQ'], html: [
-    '<h3>支持什么格式？</h3><p>TXT（UTF-8 / UTF-16 / GB18030 自动识别）、EPUB（按书脊顺序抽取文字，自动分章）、PDF（只读文字层）、MOBI / AZW / AZW3（未加密、非 Huff/CDIC 压缩的版本）、DOCX、HTML 和纯文本的 MD。也可以把 <b>ZIP 压缩包</b>直接当「书箱」导入：包里的书会逐个解开导入，图片、系统缩略图这类非书文件自动略过；带密码、ZIP64 或压缩包套压缩包的要先手动解压。RAR / 7Z 暂不支持，会提示「请先解压再导入」。PDF 只取文字层，扫描版 / 纯图片型 PDF 不做 OCR，会明确提示读不了；纯 KF8 的 AZW3 或 Huff/CDIC 压缩的 MOBI 需要先用 Calibre 免费转成 EPUB；带 DRM 的读不了。EPUB 的图片、复杂排版暂不还原；导出 EPUB（修订版）时按当前文字重新生成一本新 EPUB，TXT 书也能导出为 EPUB；都不会碰你的原文件。</p>'
+    '<h3>支持什么格式？</h3><p>TXT（UTF-8 / UTF-16 / GB18030 自动识别）、EPUB（按书脊顺序抽取文字，自动分章）、PDF（文字层；扫描版可用本机 OCR 识别）、MOBI / AZW / AZW3（未加密、非 Huff/CDIC 压缩的版本）、DOCX、HTML 和纯文本的 MD。也可以把 <b>ZIP 压缩包</b>直接当「书箱」导入：包里的书会逐个解开导入，图片、系统缩略图这类非书文件自动略过；带密码、ZIP64 或压缩包套压缩包的要先手动解压。RAR / 7Z 暂不支持，会提示「请先解压再导入」。PDF 先读文字层；没有文字层或文字极少的（扫描版 / 纯图片型）由本机 OCR 逐页识别成文字——安卓 APK 已内置 OCR 组件（约 29 MB），导入后直接识别；网页版与 Windows 版首次会提示「下载并识别」，确认后下载约 29 MB 的 OCR 组件（只下这一次，之后离线可用）。识别只在这台设备上进行、不上传 PDF，可随时停止，结果可能有错字、漏字或串行，可就地修改；带文字层的 PDF 不走 OCR，和以前一样；纯 KF8 的 AZW3 或 Huff/CDIC 压缩的 MOBI 需要先用 Calibre 免费转成 EPUB；带 DRM 的读不了。EPUB 的图片、复杂排版暂不还原；导出 EPUB（修订版）时按当前文字重新生成一本新 EPUB，TXT 书也能导出为 EPUB；都不会碰你的原文件。</p>'
     + '<h3>导入文件夹后书架怎么分？</h3><p>点「书架 → 导入文件夹」（或把文件夹直接拖进窗口），会递归读取该文件夹和所有子文件夹里的书：每个<b>一级子文件夹</b>自动建成一个同名书架（已有同名书架就并入），更深层子文件夹里的书都归到那个一级书架；根目录下的书和 ZIP 书箱里的书留在「全部」。隐藏文件、__MACOSX、node_modules 这类系统目录会自动跳过；不认识的格式会提示跳过了几个。</p>'
     + '<h3>怎么划线、写想法？</h3><p>两种方式：① <b>点一句话</b>——翻页模式下点屏幕正中间（两侧仍是翻页），滚动模式直接点句子；底部弹出句读卡，点四色圆点划整句，点「写想法」记笔记，点「复制」复制这句，句读卡里还有「选整段」；② <b>自由选</b>——在正文里拖选任意字词、句子或整段（可跨段），浮条上点四色圆点即划，也能写想法、朗读、复制、问伴读（触屏滚动模式长按选字；翻页模式点句子后在句读卡点「选整段」，再挑颜色）。选中文字后右键同样有四色划线、写想法与朗读。手机上点左侧 / 右侧翻页，左右滑动也可翻页。划线可以改色、取消，也能给这句加书签；写想法可加伏笔 / 人物 / 疑问 / 好句 / 背景标签，之后还能回来改想法或删除。在「伴读」面板下半部分看全部笔记，可按颜色筛选、只看有想法或按关键词搜索，点「跳转」回到原文、「改想法」直接编辑。</p>'
     + '<h3>伴读预读是什么？会错吗？</h3><p>伴读用<b>你自己填的</b> OpenAI 兼容接口，在正式读一章前先「预读」这一章：给一段导读、圈出可能不懂的词（官职、地名、称谓、典故）并解释、写几条旁注（背景、伏笔、人物关系）、给一句小结供下一章衔接。它由 AI 生成，<b>可能有错误、遗漏或误读</b>，只是提示，请以原文与可靠资料为准。每章只发当前章原文（过长会截取前一部分）和上一章小结；点「解释这句」只发那一句与前后一点上下文。</p>'
@@ -4671,7 +4677,7 @@ var DOCS = {
     + '<h3>数据存在哪？</h3><p>IndexedDB（书架、正文、修改、模型缓存、划线、书签、伴读包、解释缓存）与 localStorage（设置、进度、自定义书架、AI 接口配置）。清浏览器/应用数据会一起清掉；换设备前请导出需要的书或备份。</p>'
     + '<h3>有哪些主题和语言？</h3><p>顶栏右侧的 ◐ 直接选 8 套配色——浅色系素纸、米黄、浅绿、雾蓝、暖粉，深色系夜间、墨黑、暮蓝，还能勾选「跟随系统浅色 / 深色」自动在最近用过的浅色和深色之间切换；语言按钮只写切换目标——中文界面显示「EN」、点一下变 English，英文界面显示「中文」、点一下变回中文；「中英双语」（中文为主、英文并列）仍在「排版 → 界面语言」里选；「简繁」可把正文与标题临时显示为繁体（只改显示，不改原文、划线位置与导出内容）；还有首行缩进两字、两端对齐开关、点击区域（标准 / 窄边 / 不轻点翻页）。首页也能直接切换浅色 / 深色、滚动 / 翻页和语言。自动阅读在底栏 ▶ 或「排版 → 自动阅读」：1–10 档调速，翻页模式按页停、滚动模式平滑滚动，手动翻页或点句子会暂停；安卓版可用音量键翻页。</p>'
     + '<h3>朗读要联网吗？怎么用？</h3><p>不联网。底栏点「▶ 朗读」（或按 R 键）开始，从当前页第一段起逐句朗读，当前段落高亮并自动翻页 / 滚动；再点暂停，点「继续」接着读，「■」停止。语速（慢 / 适中 / 快）与音色在底栏「▶ 朗读」旁的小齿轮「朗读设置」里选（更多 → 朗读设置、右键菜单 → 朗读设置…也能打开）。默认用<b>系统自带语音</b>（音色取决于系统里装了哪些语音）；Windows 桌面版还可以在「朗读设置」的「声线包」里下载声线包（按需下载，三个包任选），切到<b>角色声线</b>后旁白与对白会用不同声线（见下一条）。读到章末自动接下一章，全书末尾停下；如果提示「被系统拦住了」或没有声音，先检查系统里是否装了语音包（Windows：设置 → 时间和语言 → 语音），或把朗读声线切回系统语音试试。</p>'
-    + '<h3>怎么升级到最新版？</h3><p>打开「更多 → 关于 Emendleaf」，点<b>「检查更新 · 升级最新版」</b>：有新版本会直接给出这台设备对应的安装包（安卓 APK / Windows EXE / 单文件 HTML），点下载后由系统浏览器下载，再覆盖安装或替换旧文件即可——书架、设置、划线笔记与进度都会保留。平时不联网，只有点检查更新、在 Windows 版下载离线伴读模型，或你主动用 AI 功能时才联网；也可以点「兰兰软件集」看全部工具和最新版本。</p>'
+    + '<h3>怎么升级到最新版？</h3><p>打开「更多 → 关于 Emendleaf」，点<b>「检查更新 · 升级最新版」</b>：有新版本会直接给出这台设备对应的安装包（安卓 APK / Windows EXE / 单文件 HTML），点下载后由系统浏览器下载，再覆盖安装或替换旧文件即可——书架、设置、划线笔记与进度都会保留。平时不联网，只有点检查更新、在 Windows 版下载离线伴读模型、下载声线包、在网页版 / Windows 版导入扫描版 PDF 时点「下载并识别」下载 OCR 组件（安卓版已内置，不下载），或你主动用 AI 功能时才联网；也可以点「兰兰软件集」看全部工具和最新版本。</p>'
     + '<h3>AI 功能要联网吗？安全吗？</h3><p>AI 改稿、伴读预读、解释、问词、解释人物、追问都是<b>默认关闭</b>且<b>不捆密钥</b>：可以用你自备的 OpenAI 兼容接口（在「更多 → AI 接口设置」填地址、模型和密钥，密钥只存在本机、不写进导出文件），或 Windows 版软件内一键下载的离线伴读模型。只有你点了相应按钮才会把那一小段（那一段 / 那一章 / 那一句或人物相关原句 + 你的问题）发出去，不发全书、不带设备标识；用本机 127.0.0.1 小模型（软件内离线伴读，或你自己装的 Ollama / LM Studio）时内容不出这台电脑。不填不点就一个请求都不发；点「下载并使用」只会从 hf-mirror / Hugging Face 下载模型文件本身，不传书、不带设备标识。AI 给的是提示和建议，采纳或参考前由你判断。</p>'
     + '<h3>角色声线是什么？要下载吗？</h3><p>角色声线是给朗读换一套更好听、更像“几个人在念”的声音。共三个半内置声线包，在底栏「▶ 朗读」旁的小齿轮「朗读设置」里按需下载（同一时间只启用一个），每个包都能读中文和英文：<b>高保真 · 24 kHz</b>（309.0 MB，24 kHz 采样，旁白 + 12 种角色声线，中英混读，未压缩的原版模型；解压约 388 MB）、<b>温润 · 44 kHz</b>（164.5 MB，44.1 kHz 中英混读单人女声，不分角色；解压约 191 MB）、<b>自然 · 16 kHz</b>（122.0 MB，16 kHz 中英混读单人女声，不分角色，速度最快；解压约 143 MB）。三个包合计约 596 MB（595,545,083 字节；「清朗 · 24 kHz」因 int8 量化底噪偏重已撤下，不再提供），都放在 GitHub 发布页，下载可断点续传、校验 sha256，解到本机 Emendleaf 数据目录的 voices 文件夹；只在 Windows 桌面版可用（网页版与安卓版用系统语音）。带多角色的包朗读时旁白用旁白声线，引号里的对白按说话人分配：靠书中人名和「说 / 道 / 问 / 答…」判断，同一本书里一个角色固定一种声线、互不复用（最多 12 位），判不出说话人的句子用旁白声线。说话人可能认错，声线的性别 / 年龄 / 语气也可能和角色对不上，只是朗读效果，请以原文为准。声线在软件内用 CPU 逐句合成（比系统语音慢一些），不联网、不上传；「停用」只切回系统语音，包还留在本机，也可以删除。</p>'
     + '<h3>和人物对话是怎么来的？准吗？</h3><p>在人物卡上点「和 TA 对话」，伴读会用书中人物的口吻回答你；用的是你在「AI 接口设置」里配的接口，或 Windows 版里下载的离线伴读模型（都没配会提示先配置）。每次只发：扮演要求、人物名与别名、离线抽出的关系摘要、书里提到 TA 的最多 10 句原句、最近 14 条对话；不发全书、不带设备标识，用本机 127.0.0.1 模型时内容不出这台电脑。对话按「书 + 人物」存在本机，最多保留最近 40 条，可随时清空。<b>这是 AI 扮演，可能偏离原文里的人物，也可能有错误、遗漏或误读</b>，不是原著内容，请以原书为准。</p>'
@@ -4681,7 +4687,7 @@ var DOCS = {
     + '<h3>人物小传、关系解读和「问 TA 的事」会发什么？准吗？</h3><p>都走同一个伴读接口或本机模型，默认不配置就不联网。人物小传发送人物名与别名、出场次数与章节、离线抽出的关系摘要、书中提到 TA 的最多 12 句相关原句与少量已有预读片段；关系解读发送两人之间的明确关系句、同场句与各自资料；「问 TA 的事」发送这些资料与你的问题；脉络里每章的「人物动向」只发送本章关键句、出场与关系线索、已有预读。都不发全书、不带设备标识；用本机 127.0.0.1 模型时内容不出这台电脑。结果由 AI 推断，<b>可能有错误、遗漏或误读</b>，请以原书为准；缓存只存在本机，可在对应窗口重新生成。</p>'
     + '<h3>今日回顾和整书学习卡是什么？</h3><p>「今日回顾」在「伴读」面板的划线笔记区，按当天日期从你的划线、想法和标签里挑至多 8 条回看，纯离线、不发请求；「整书学习卡 Markdown」在「修改 → 导出」，把人物、关系、脉络、已缓存的小传 / 关系解读 / 人物动向、划线笔记与导师记录合成一份 Markdown 方便带走（其中 AI 生成的内容同样可能有错误、遗漏或误读）。想只看领读员的归纳，可用「导师记录」或「修改 → 导出」里的「阅读笔记 Markdown」：把全书圆桌的领读员归纳按章节汇成一本阅读笔记。</p>'
     + '<p class="sign">还有没写到的，请直接反馈；这一版先这样，按你的意见继续改。</p>',
-    '<h3>Which formats are supported?</h3><p>TXT (UTF-8 / UTF-16 / GB18030 detected automatically), EPUB (text extracted in spine order and split into chapters), PDF (text layer only), MOBI / AZW / AZW3 (unencrypted, not Huff/CDIC), DOCX, HTML and plain-text Markdown. A <b>ZIP archive</b> also works as a book box: the books inside are unpacked and imported one by one, while images and system thumbnails are skipped; password-protected, ZIP64 or nested archives need to be unpacked by hand first. RAR / 7Z archives are not supported yet — you are told to unpack them first. PDF is read from its text layer only; scanned or image-only PDFs are not OCR-ed and you are told so; KF8-only AZW3 or Huff/CDIC MOBI should be converted to EPUB with Calibre (free) first; DRM-protected files cannot be read. Images and complex layout inside EPUB are not restored yet; “Export EPUB” builds a fresh EPUB (revised) from the current text — TXT books can be exported as EPUB too — and never touches your original file.</p>'
+    '<h3>Which formats are supported?</h3><p>TXT (UTF-8 / UTF-16 / GB18030 detected automatically), EPUB (text extracted in spine order and split into chapters), PDF (text layer; on-device OCR for scanned copies), MOBI / AZW / AZW3 (unencrypted, not Huff/CDIC), DOCX, HTML and plain-text Markdown. A <b>ZIP archive</b> also works as a book box: the books inside are unpacked and imported one by one, while images and system thumbnails are skipped; password-protected, ZIP64 or nested archives need to be unpacked by hand first. RAR / 7Z archives are not supported yet — you are told to unpack them first. PDF is read from its text layer first; when there is no text layer (scanned or image-only), the pages are OCR-ed on this device — the Android APK bundles the OCR pack (about 29 MB), so it works right after import with no download; the web and Windows builds offer “Download &amp; OCR” and download the pack of about 29 MB once, then work offline; OCR runs locally and the PDF is never uploaded; you can stop at any time, and results may contain misread, missing or out-of-order characters that you can correct in place; PDFs that do have a text layer skip OCR as before; KF8-only AZW3 or Huff/CDIC MOBI should be converted to EPUB with Calibre (free) first; DRM-protected files cannot be read. Images and complex layout inside EPUB are not restored yet; “Export EPUB” builds a fresh EPUB (revised) from the current text — TXT books can be exported as EPUB too — and never touches your original file.</p>'
     + '<h3>How are books shelved when I import a folder?</h3><p>“Shelf → Import folder” (or drag a folder into the window) walks that folder and all its subfolders: each <b>top-level subfolder</b> becomes a shelf of the same name (an existing shelf with that name is reused), and books in deeper subfolders join that shelf; books at the root and inside ZIP archives stay in “All”. Hidden files and system folders such as __MACOSX or node_modules are skipped; you are told how many unsupported files were skipped.</p>'
     + '<h3>How do I highlight a sentence or add a note?</h3><p>Two ways: ① <b>Tap a sentence</b> in the text: in paged mode tap the middle of the screen (the sides still turn pages); in scroll mode just tap the sentence — a sentence card rises from the bottom; tap one of the four colour dots to highlight, “Add note” to write, “Copy” to copy, or “Whole para” to select the paragraph. ② <b>Select freely</b>: drag to select any word, sentence or whole paragraph (across paragraphs too) and a small bar floats up — tap a colour dot to highlight, or add a note, read aloud, copy or ask the companion (on touch: long-press to select in scroll mode; in paged mode tap a sentence, press “Whole para” on the sentence card, then pick a colour). Right-clicking selected text also offers the four colours, note and reading aloud. On a phone, tap the left / right side to turn pages or swipe. Highlights can be recoloured or removed, and a sentence can be bookmarked; notes take quick tags (foreshadow / character / question / quote / context) and can be edited later. The lower half of the “Companion” panel lists every highlight and note — filter by colour, notes only, or search by keyword — with “Jump” back to the sentence and “Edit” to change the note.</p>'
     + '<h3>What is a companion pre-read? Can it be wrong?</h3><p>The companion uses the OpenAI-compatible endpoint <b>you</b> entered to pre-read a chapter before you read it: a short guide, hard words (official titles, places, forms of address, allusions) with glosses, margin notes (background, echoes, who is who) and a one-line summary to carry into the next chapter. It is AI-generated and <b>may be wrong, incomplete or misleading</b> — hints only; trust the text and reliable references. Each call sends only that chapter’s text (trimmed if very long) and the previous summary; “Explain this sentence” sends only that sentence with a little context.</p>'
@@ -4697,7 +4703,7 @@ var DOCS = {
     + '<h3>Where is my data stored?</h3><p>IndexedDB (shelf, text, edits, model cache, highlights, bookmarks, companion packs, explanation cache) and localStorage (settings, progress, custom shelves, AI endpoint settings). Clearing browser or app data removes them too — export what you need before switching devices.</p>'
     + '<h3>Themes and languages?</h3><p>On the top bar, ◐ picks the 8 colour schemes directly — light: Paper, Sepia, Green, Mist, Rose; dark: Night, Ink, Dusk — plus “Follow system light / dark”, which switches between the light and dark theme you used last; the language button shows what it switches to — “EN” in the Chinese interface, “中文” in English (tap to switch; bilingual — Chinese with English alongside — stays under “Layout → Language”); “Script” can show the text and titles in traditional characters temporarily (display only — the text, highlight positions and exports stay untouched). There are also first-line indent, justified text and tap zones (standard / edges / no tap-turn). The home screen also switches light / dark, scroll / paged and language directly. Auto-read lives on the bottom-bar ▶ button or “Layout → Auto-read”: 10 speeds, timed page turns in paged mode and smooth scrolling in scroll mode; turning a page or tapping a sentence pauses it. On Android the volume keys can turn pages.</p>'
     + '<h3>Does reading aloud need the internet? How do I use it?</h3><p>No. Press “▶ Read” on the bottom bar (or <span class="kbd">R</span>) and it reads sentence by sentence from the first paragraph on the page; the current paragraph is highlighted and pages turn / the view scrolls by itself. Press again to pause, “Resume” to continue, “■” to stop. Speed (slow / medium / fast) and the voice are chosen in <b>Read-aloud settings</b> — the small gear next to “▶ Read” on the bottom bar (also under “More → Read-aloud settings” or the right-click menu). By default it uses the <b>system voices</b>, offline (which voices exist depends on what is installed). The Windows desktop build can also download voice packs under “Voice packs” in Read-aloud settings (on demand; three packs to pick from) and switch to <b>character voices</b>, where narration and dialogue use different voices (see the next entry). It moves on to the next chapter at a chapter end and stops at the end of the book. If it says the system stopped speech or stays silent, check that a speech voice is installed (Windows: Settings → Time &amp; language → Speech), or switch the voice source back to system voices.</p>'
-    + '<h3>How do I upgrade to the latest version?</h3><p>Open “More → About Emendleaf” and press <b>“Check for updates”</b>. When a newer version exists it offers the package for this device (Android APK / Windows EXE / single-file HTML); pressing download opens your system browser, then install over the old copy or replace the old file — your shelf, settings, highlights, notes and progress stay. The app is offline by default: it goes online only for a manual update check, a local companion model download in the Windows build, or an AI action you press. “Lanlan’s software collection” opens the full catalogue with the latest versions.</p>'
+    + '<h3>How do I upgrade to the latest version?</h3><p>Open “More → About Emendleaf” and press <b>“Check for updates”</b>. When a newer version exists it offers the package for this device (Android APK / Windows EXE / single-file HTML); pressing download opens your system browser, then install over the old copy or replace the old file — your shelf, settings, highlights, notes and progress stay. The app is offline by default: it goes online only for a manual update check, a local companion model download or a voice pack download in the Windows build, an OCR pack download when you press “Download &amp; OCR” for a scanned PDF in the web or Windows build (the Android APK bundles it), or an AI action you press. “Lanlan’s software collection” opens the full catalogue with the latest versions.</p>'
     + '<h3>Do the AI features need the internet? Are they safe?</h3><p>AI rewrite, companion pre-read, explain, ask a word, explain character and follow-up are all <b>off by default</b> and <b>carry no key</b>: use your own OpenAI-compatible endpoint (enter URL, model and key in “More → Companion &amp; AI settings”; the key stays on this device and is never written into exports), or the offline companion model downloaded inside the Windows build. Only when you press the button is that small piece (the paragraph / the chapter / the sentence or character-related quotes plus your question) sent out — never the whole book, no device identifiers; with a local 127.0.0.1 model (the in-app offline companion, or Ollama / LM Studio that you installed) nothing leaves this computer. Configure nothing, press nothing — no request at all; “Download &amp; use” only fetches the model file itself from hf-mirror / Hugging Face, never your books, and sends no device identifiers. AI output is a hint; you decide how to use it.</p>'
     + '<h3>What are character voices? Do I need to download them?</h3><p>Character voices give reading aloud a better-sounding, “several people reading” feel. There are three half-built-in voice packs, downloaded on demand from <b>Read-aloud settings</b> (the gear next to “▶ Read” on the bottom bar; one pack active at a time), and every pack reads both Chinese and English: <b>Hi-fi · 24 kHz</b> (309.0 MB, 24 kHz, narrator + 12 character voices, the uncompressed model; about 388 MB unpacked), <b>Warm · 44 kHz</b> (164.5 MB, 44.1 kHz single soft female voice; about 191 MB unpacked), <b>Natural · 16 kHz</b> (122.0 MB, 16 kHz single voice for Chinese and English, the fastest; about 143 MB unpacked). All three together are about 596 MB (595,545,083 bytes; “Clear · 24 kHz” was withdrawn over quantization noise and is no longer offered) on the GitHub release; downloads are resumable and sha256-checked and unpack into the voices folder of Emendleaf’s data directory; available in the Windows desktop build only (the web and Android builds use system voices). With a multi-voice pack, narration uses the narrator voice and quoted dialogue is assigned per speaker from names and cues such as “said / asked / answered…”; within a book each character keeps one voice and voices are not reused (up to 12), and sentences without a clear speaker use the narrator. A misread speaker gets the wrong voice, and a voice’s gender, age or tone may not match the character — it is a reading effect only; trust the text. Voices are synthesised on this device on CPU sentence by sentence (slower than system voices), offline, nothing uploaded; “Turn off” only goes back to system voices, and the pack stays on this device until you delete it.</p>'
     + '<h3>Where does chatting with a character come from? Is it accurate?</h3><p>Press “Chat with them” on a character card and the companion answers in the character’s voice, using the endpoint you entered in “AI settings” or the offline companion model downloaded in the Windows build (if neither is set, you are asked to configure one first). Each message sends only: the role instruction, the character’s name and aliases, the relation notes drawn offline, up to 10 sentences from the book that mention them, and the last 14 chat messages — never the whole book, no device identifiers, and with a local 127.0.0.1 model nothing leaves this computer. Chats stay on this device per book and character, the last 40 messages are kept, and you can clear them at any time. <b>This is AI role-play: it may drift from the character in the text and may be wrong, incomplete or misleading.</b> It is not the original work — trust the book.</p>'
@@ -4706,19 +4712,19 @@ var DOCS = {
     + '<h3>Where are custom mentors stored? Can the local model run the roundtable?</h3><p>A custom mentor keeps only a name and one line of focus in this device’s localStorage; mind that before switching devices or clearing data. The Windows offline small model handles single-mentor Q&amp;A and Socratic turns; the roundtable needs 4–7 longer calls, and questions and review read longer material, so an online endpoint is recommended (the dialog tells you when to configure or switch).</p>'
     + '<h3>What do the character portrait, relation reading and “Ask about them” send? Are they accurate?</h3><p>All use the same companion endpoint or local model; with nothing configured, nothing goes online. A portrait sends the name and aliases, chapter mentions, offline relation notes, up to 12 related sentences from the book and a little existing pre-read; a relation reading sends the explicit relation sentences between the two, co-mention sentences and each character’s notes; “Ask about them” sends those notes and your question; a chapter’s “movements” note sends only that chapter’s key lines, cast and relation clues and its pre-read. Never the whole book, no device identifiers; with a 127.0.0.1 model nothing leaves this computer. Output is AI inference and <b>may be wrong, incomplete or misleading</b> — trust the book; cached results stay on this device and can be regenerated in the same dialog.</p>'
     + '<h3>What are Today’s review and the study pack?</h3><p>“Today’s review” sits in the highlights area of the “Companion” panel and picks up to 8 of your highlights, notes and tags for the day — fully offline, no request. “Study pack (Markdown)” under “Edit → Export” gathers characters, relations, the story outline, cached portraits / relation readings / chapter movements, highlights and mentor records into one Markdown file to take away (AI-generated parts may likewise be wrong, incomplete or misleading). To keep just the lead reader’s summaries, use “Compile reading notes” under “Mentor records” or “Reading notes (Markdown)” under “Edit → Export”: the book’s roundtable lead-reader summaries gathered by chapter into one reading note.</p>'
-    + '<p class="sign">Anything not covered here? Just ask — this is 1.0 — and it keeps improving with your feedback.</p>'
+    + '<p class="sign">Anything not covered here? Just ask — this is 1.1 — and it keeps improving with your feedback.</p>'
   ] },
   disclaimer: { title: ['免责声明', 'Disclaimer'], html: [
-    '<p>本软件为本地电子书阅读与辅助整理工具（1.0 正式版），不是任何阅读平台或作品的官方产品，与任何第三方品牌无关联；不从任何阅读平台抓取数据。</p>'
+    '<p>本软件为本地电子书阅读与辅助整理工具（1.1），不是任何阅读平台或作品的官方产品，与任何第三方品牌无关联；不从任何阅读平台抓取数据。</p>'
     + '<p>人物识别、关系抽取与同场推测均由离线规则自动生成，<b>可能存在错误、遗漏或误读</b>；伴读预读、解释、问词、追问、和人物对话、导师团（问导师、导师圆桌与领读员归纳、章节思考题、读后复盘、苏格拉底式追问）、人物小传 / 关系解读 / 人物追问 / 章节人物动向与 AI 改稿由你自行配置的第三方 AI 接口或本机小模型生成，<b>同样可能有错误、遗漏或误读</b>，其中和人物对话是 AI 扮演，可能偏离原文里的人物；导师团的三位导师是学科视角的 AI，不是书中人物，也不是名人扮演，它们之间的分歧与领读员的归纳只是 AI 推断。角色声线由本机语音合成模型生成，可能读错多音字或断句不当，声线如何分配、听起来像谁仅供参考。这些内容仅作为阅读时的辅助线索，不构成对原作的权威解读；修改、导出前请自行核对并保留原始文件。</p>'
-    + '<p>PDF / MOBI / AZW3 / DOCX / HTML 等格式的解析为尽力而为：扫描版 PDF 不做 OCR，加密或特殊压缩的文件可能读不出；解析结果可能缺字、漏段或断行不准，请以原始文件为准。简繁转换只用于显示，按单字映射，可能存在一词多字选错的情况。</p>'
+    + '<p>PDF / MOBI / AZW3 / DOCX / HTML 等格式的解析为尽力而为：扫描版 PDF 可选用本机 OCR 识别（OCR 组件是开源项目 pdfjs-dist 与 tesseract.js：安卓 APK 已内置；网页版与 Windows 版首次使用前从 npm 公共 CDN 下载，只下组件本身），识别结果<b>可能有错字、漏字或串行</b>；加密或特殊压缩的文件可能读不出；解析结果可能缺字、漏段或断行不准，请以原始文件为准。简繁转换只用于显示，按单字映射，可能存在一词多字选错的情况。</p>'
     + '<p>软件不下载、不分发版权内容；导入的书籍内容由使用者自行提供，请支持正版、遵守当地法律法规。AI 功能的费用、可用性与数据处理规则由你选择的接口提供方决定，与本软件作者无关。</p>'
     + '<p>软件按「现状」提供（MIT 许可），作者不对使用后果承担责任。使用即表示理解以上说明。</p>'
     + '<p>本软件以 MIT 许可开源，版权与署名：© 2026 永远的兰兰（Lanlan Eternal）。再分发或改编时请保留版权声明、许可声明与作者署名。</p>'
     + '<p class="sign">© 永远的兰兰（Lanlan Eternal）</p>',
-    '<p>This software is a local e-book reader and study aid (1.0 release). It is not an official product of any reading platform or work, is not affiliated with any third-party brand, and does not scrape data from any reading platform.</p>'
+    '<p>This software is a local e-book reader and study aid (1.1). It is not an official product of any reading platform or work, is not affiliated with any third-party brand, and does not scrape data from any reading platform.</p>'
     + '<p>Character recognition, relation extraction and co-mention guesses are produced automatically by offline rules and <b>may be wrong, incomplete or misleading</b>; companion pre-reads, explanations, word glosses, follow-ups, character chat, the mentor circle (asking a mentor, the mentor roundtable and the lead reader’s summary, chapter questions, the post-reading review and Socratic follow-ups), character portraits, relation readings, questions about a character, chapter movements and AI rewrite are generated by the third-party AI endpoint you configure yourself or by a local model and <b>may likewise be wrong, incomplete or misleading</b> — character chat is AI role-play and may drift from the character in the text; the three mentors are subject-lens AIs, not characters in the book and not celebrity role-play, and their disagreements and the lead reader’s summary are AI inference only. Character voices are produced by an on-device speech synthesis model; voice assignment and how a voice sounds are a reading effect only. All of it is a reading hint only and not an authoritative reading of the work; check and keep your original files before editing or exporting.</p>'
-    + '<p>Parsing of PDF / MOBI / AZW3 / DOCX / HTML and other formats is best-effort: scanned PDFs are not OCR-ed, and encrypted or unusually compressed files may not be readable; extracted text may miss characters, paragraphs or line breaks, so trust the original file. The traditional-character display is a per-character mapping for reading only and may pick a wrong variant for some words.</p>'
+    + '<p>Parsing of PDF / MOBI / AZW3 / DOCX / HTML and other formats is best-effort: scanned PDFs can optionally be recognised with on-device OCR (the OCR pack comes from the open-source pdfjs-dist and tesseract.js projects: the Android APK bundles it, while the web and Windows builds download it once from public npm CDNs before first use — components only), and OCR results <b>may contain misread, missing or out-of-order characters</b>; encrypted or unusually compressed files may not be readable; extracted text may miss characters, paragraphs or line breaks, so trust the original file. The traditional-character display is a per-character mapping for reading only and may pick a wrong variant for some words.</p>'
     + '<p>The software does not download or distribute copyrighted content; the books you import are supplied by you. Please support lawful, licensed copies and follow the laws of your jurisdiction. Cost, availability and data handling of the AI features are governed by the provider you chose and are not the software author’s responsibility.</p>'
     + '<p>The software is provided “as is” (MIT licence) without warranty of any kind; the author accepts no liability for consequences of use. Using it means you understand the above.</p>'
     + '<p>Released under the MIT License, © 2026 永远的兰兰 (Lanlan Eternal). When redistributing or adapting it, keep the copyright notice, the licence notice and the author credit.</p>'
@@ -4738,6 +4744,7 @@ var DOCS = {
     + '<li><code>pythonnet</code>（MIT）—— 仅 Windows 桌面壳用于调用 WebView2 的互操作 DLL。</li>'
     + '<li><code>PyInstaller</code>（GPL-2.0 附 bootloader 例外条款）—— 只用于把打包脚本打成单文件 exe，不影响本项目的 MIT 授权。</li>'
     + '<li>简繁字对照表参考 OpenCC 的 STCharacters 字表整理（Apache-2.0），只取「简→繁」单字首选对应，内嵌为纯数据。</li>'
+    + '<li>扫描版 PDF 的本机 OCR 用到 <code>pdfjs-dist</code>（Mozilla，Apache-2.0）、<code>tesseract.js</code> 与 <code>tesseract.js-core</code>（Apache-2.0）以及 Tesseract 语言数据 <code>tessdata</code>（Apache-2.0，简体中文标准精度 <code>chi_sim</code> 与英文 <code>eng</code>）——均未修改；安卓 APK 已内置，网页版与 Windows 版按需下载，许可与署名见项目 NOTICE。</li>'
     + '<li>页面、样式、人物与关系分析规则、ZIP / EPUB / PDF / MOBI / DOCX 解析、故事脉络摘录、自定义书架、划线批注、内置离线小词典（约 170 条，原创编写）、伴读与导师团提示词、离线证据检索与打包自检脚本均为原创实现，同样以 MIT 授权。</li>'
     + '<li>AI 功能不捆绑任何密钥：可以用使用者自备的 OpenAI 兼容接口，或 Windows 版软件内下载的本地小模型；安装包不含模型文件。离线伴读运行组件 <code>llama.cpp</code>（MIT 许可）随 Windows 版提供，其许可与署名见项目 NOTICE。</li>'
     + '<li>角色声线的语音引擎 <code>sherpa-onnx</code>（Apache-2.0）与其推理运行时 <code>onnxruntime</code>（MIT）随 Windows 版提供，未修改；版权归各自上游作者，许可全文见各自仓库。</li>'
@@ -4757,6 +4764,7 @@ var DOCS = {
     + '<li><code>pythonnet</code> (MIT) — only the Windows host uses it to call the WebView2 interop DLLs.</li>'
     + '<li><code>PyInstaller</code> (GPL-2.0 with bootloader exception) — build tool only; it does not affect the MIT licence of this project.</li>'
     + '<li>The simplified/traditional character table is derived from OpenCC’s STCharacters list (Apache-2.0), taking only the first traditional counterpart per character, embedded as plain data.</li>'
+    + '<li>On-device OCR of scanned PDFs uses <code>pdfjs-dist</code> (Mozilla, Apache-2.0), <code>tesseract.js</code> and <code>tesseract.js-core</code> (Apache-2.0) and Tesseract language data <code>tessdata</code> (Apache-2.0; Simplified Chinese standard accuracy <code>chi_sim</code> and English <code>eng</code>) — unmodified; bundled in the Android APK and downloaded on demand in the web and Windows builds; see NOTICE for licence and credit.</li>'
     + '<li>The page, styles, character and relation rules, ZIP / EPUB / PDF / MOBI / DOCX parsing, story-outline extraction, custom shelves, highlights and notes, the built-in offline mini dictionary (about 170 original entries), companion and mentor-circle prompts, offline evidence search, build and self-check scripts are original work, also MIT-licensed.</li>'
     + '<li>AI features bundle no key: use your own OpenAI-compatible endpoint, or a local model downloaded inside the Windows build; the installer contains no model file. The offline companion runner <code>llama.cpp</code> (MIT licence) ships with the Windows build; see NOTICE for its licence and credit.</li>'
     + '<li>The voice engine <code>sherpa-onnx</code> (Apache-2.0) and its inference runtime <code>onnxruntime</code> (MIT) ship with the Windows build, unmodified; copyright belongs to their respective authors — see their repositories for the full licence texts.</li>'
@@ -4765,19 +4773,19 @@ var DOCS = {
     + '<p class="sign">© 2026 永远的兰兰 (Lanlan Eternal)</p>'
   ] },
   about: { title: ['关于 Emendleaf', 'About Emendleaf'], html: [
-    '<p><b>Emendleaf</b>（emend 校订 + leaf 书页）是一个本地阅读器（以 AI 伴读为辅）：排版够舒服，书架能一次导入整个文件夹、有封面、能改书名、能批量管理、能跨书搜划线和想法；点一句话就能划线、写想法，或让伴读解释、追问、查词；伴读还能按章预读，先告诉你这一章讲什么、有哪些生词典故；人物卡、关系图与脉络帮你随时看清“谁是谁”；也能就地把错字改掉；Windows 版还能在「朗读设置」里按需下载半内置的<b>声线包</b>（多角色朗读或单人好声线，24 kHz / 44 kHz / 16 kHz，三个包任选），并在人物卡上和书中人物对话；以及 0.18–0.20 的<b>导师团</b>——历史 / 文学 / 科学三位现代学科导师（可自定义）、导师圆桌与领读员归纳、章节思考题、读后复盘与苏格拉底式追问，陪你逐句、逐章把书读进去。</p>'
-    + '<h3>版本</h3><p>v1.0.0 正式版 · 单文件 HTML（约 950 KB）· Windows 桌面版（约 60.9 MB）· 安卓 APK · 平时离线 · 中文 / English / 中英双语</p>'
-    + '<h3>体积目标</h3><p>单文件 HTML、Windows 桌面版与安卓 APK 都尽量比同类商业阅读器小：不内置浏览器内核，不捆绑任何密钥；安装包<b>不含模型，也不含声线包</b>：离线伴读的运行组件（llama.cpp）和声线包的语音引擎（sherpa-onnx，约 28 MB）随 Windows 版一起提供，模型（三档：约 1.28 GB / 0.99 GB / 0.40 GB）与声线包（三个包合计约 596 MB，单个 122–309 MB，任选）都在软件里按需下载；只做阅读与辅助整理。</p>'
-    + '<h3>这一版新增</h3><p>1.0 做的是<b>用本地模型强化人物 / 关系 / 脉络</b>：人物卡新增「✦ 人物小传」（只发人物名、别名、出现章节、离线关系摘要与最多 12 句原句，流式写「身份与处境 / 关系与变化 / 读时留意」，可重新生成、复制、存想法）、「✦ 问 TA 的事」（先离线整理 TA 的资料再作答，回答带可点回原文的「看依据」）；关系图实线可点「✦ 关系解读」（说明关系怎么呈现、前后有没有变化、有没有反证或原文没写明；虚线只是同场推测）；「脉络」每章可「✦ 补写本章人物动向」；另加纯离线的「今日回顾」、「按标签筛选」与「整书学习卡 Markdown」导出；选中一段后点「导师圆桌」可直接开谈，领读员归纳可单独导出并汇总成整本「阅读笔记 Markdown」。另修好了人物卡关系依据按人名匹配的旧问题，人物卡现在能显示原文抽出的关系句。此前 0.18–0.20 一起做的是<b>导师团</b>：历史（时代 · 制度 · 礼俗）、文学（叙述 · 意象 · 结构）、科学（事实 · 因果 · 证据）三位现代学科导师，不是书中人物也不是名人扮演，还可加自定义导师（名字 + 侧重点）。<b>问导师（0.18）</b>：点一句话、选一段或右键，导师先在本机离线收集所在段与前后段、章节标题、已有预读、人物关系摘要与全书相关原句（最多 12 句），再流式作答；引用可点回原文，「看依据」「复制」「存成想法（带「导师」标签）」，结果按「书 + 章 + 句」存本机，可在「导师记录」回看与导出 Markdown。<b>导师圆桌（0.19）</b>：三位导师独立作答 → 可选互评一轮 → 领读员归纳共识、分歧、值得回读的 2–3 句与留给读者的一个问题；面板先写明调用数（不互评 4 次、互评 7 次），可随时停止（已出的部分保留），圆桌结果同样存档、存想法与导出。<b>整书引领（0.20）</b>：按章出 3 道思考题（提示 + 参考思路，不是标准答案）、只发目录与已有预读的读后复盘、苏格拉底式追问（每次只问一个小问题，顺着你的回答追下去）。导师团默认关闭、不捆密钥，只在你点按钮时才把所选句段、少量离线检索原句、已有预读与问题发给你的接口或本机模型，不发全书、不带设备标识；AI 生成，可能有错误、遗漏或误读，请以原书为准。声音方面：<b>清朗 · 24 kHz</b> 因 int8 量化底噪偏重已撤下，现在保留三个声线包——高保真 · 24 kHz（309.0 MB）、温润 · 44 kHz（164.5 MB）、自然 · 16 kHz（122.0 MB），合计约 596 MB。0.17 的声线包朗读（半内置，按需下载，高保真包带旁白 + 12 种角色声线）与和人物对话、0.16 的更强档离线伴读 Qwen3.5-2B、0.15 的顶栏主题与语言 / 系统语音 / 自由选区划线 / 沉浸阅读、0.14 的 Windows 半内置离线伴读、0.13 的右键菜单 / 单键快捷键 / 解释人物，以及更早的文件夹导入、离线小词典、自动阅读、中英双语、书架封面 / 批量 / 跨书搜索都还在。</p>'
-    + '<h3>隐私口径</h3><p><b>平时不发起任何网络请求</b>：不注册、不登录、不统计、不收集、不传内容。只在你主动做这些事时才联网：点「检查更新」时读取一次版本清单（约 100 KB，只说「我要最新版号」，不传书、不带设备标识）；在 Windows 版点「下载并使用」时从 hf-mirror / Hugging Face 下载模型文件本身，或在「朗读设置」里点某个声线包的「下载」时从 GitHub 发布页或其镜像下载该声线包本身（122–309 MB），都不传书、不带设备标识；以及你自己在「AI 接口设置」里填了接口、又主动点了 AI 功能时——AI 改稿只发正在改的那一段；伴读预读只发那一章原文与上一章小结；解释、问词、追问只发那一句与问题；解释人物只发人物名、关系摘要与书中相关原句；和人物对话只发人物名、别名、关系摘要、书中相关原句与最近 14 条对话；导师团只发所选句段、离线检索到的少量相关原句、已有预读与你的问题（圆桌另发三位导师自己的看法，读后复盘只发目录、人物名与已有预读小结，不发全书原文）；人物小传只发人物名、别名、出现章节、离线关系摘要、相关原句与少量已有预读；关系解读只发两人之间的明确关系句、同场句与各自资料；问 TA 的事再带你的问题；脉络里每章「人物动向」只发本章关键句、出场与关系线索、已有预读；今日回顾完全离线；用本机 127.0.0.1 模型（软件内离线伴读或 Ollama / LM Studio）时内容不出这台电脑。不发全书、不带设备标识。不配置、不点击就一个请求都没有；点下载由系统浏览器打开官方发布页。所有解析、人物分析、划线与修改都在本机完成；系统语音朗读在本机发声，声线包下到本机后也在本机合成；两者都不联网。人物与关系来自离线规则，伴读、解释与人物对话来自你自备的接口或本机模型，可能有错误、遗漏或误读；人物对话是 AI 扮演，可能偏离原文人物。</p>'
+    '<p><b>Emendleaf</b>（emend 校订 + leaf 书页）是一个本地阅读器（以 AI 伴读为辅）：排版够舒服，书架能一次导入整个文件夹、有封面、能改书名、能批量管理、能跨书搜划线和想法；点一句话就能划线、写想法，或让伴读解释、追问、查词；伴读还能按章预读，先告诉你这一章讲什么、有哪些生词典故；人物卡、关系图与脉络帮你随时看清“谁是谁”；也能就地把错字改掉；扫描版 PDF 可用本机 OCR 识别成文字；Windows 版还能在「朗读设置」里按需下载半内置的<b>声线包</b>（多角色朗读或单人好声线，24 kHz / 44 kHz / 16 kHz，三个包任选），并在人物卡上和书中人物对话；以及 0.18–0.20 的<b>导师团</b>——历史 / 文学 / 科学三位现代学科导师（可自定义）、导师圆桌与领读员归纳、章节思考题、读后复盘与苏格拉底式追问，陪你逐句、逐章把书读进去。</p>'
+    + '<h3>版本</h3><p>v1.1.0 · 单文件 HTML（约 979 KB）· Windows 桌面版（约 60.9 MB）· 安卓 APK（约 24 MB）· 平时离线 · 中文 / English / 中英双语</p>'
+    + '<h3>体积目标</h3><p>单文件 HTML、Windows 桌面版与安卓 APK 都尽量比同类商业阅读器小：不内置浏览器内核，不捆绑任何密钥；安装包<b>不含模型、声线包</b>：离线伴读的运行组件（llama.cpp）和声线包的语音引擎（sherpa-onnx，约 28 MB）随 Windows 版一起提供，模型（三档：约 1.28 GB / 0.99 GB / 0.40 GB）与声线包（三个包合计约 596 MB，单个 122–309 MB，任选）都在软件里按需下载；扫描版 PDF 的本机 OCR 组件（约 29 MB）在安卓 APK 里内置（所以 APK 约 24 MB），网页版与 Windows 版不含、第一次识别扫描版时按需下载；只做阅读与辅助整理。</p>'
+    + '<h3>这一版新增</h3><p>1.1 做的是<b>扫描版 PDF 本机 OCR</b>：以前导入没有文字层的 PDF 只会提示读不了，现在会先询问，确认后在本机逐页识别成文字再入书架，能像普通书一样分章、划线、写想法、就地改字。① 识别引擎是开源的 pdf.js（把每页渲染成约 1800 px 宽的图片）+ tesseract.js（简体中文标准精度 + 英文语言数据），版本固定；② 安卓 APK 已内置 OCR 组件（合计约 29 MB，中文标准精度语言数据占大头），导入后直接识别；网页版与 Windows 版在第一次识别前按需从 npm 公共 CDN 镜像（npmmirror / unpkg / jsDelivr）自动挑能用的下，逐个校验大小与 sha256，存进本机，之后离线也能再识别别的扫描版；③ 识别时弹窗显示进度：正在下载哪个文件、已下多少与速度；开始识别后显示「正在识别第 i / n 页」、进度条、已用时间与预计剩余，随时可停（停止后当前页完成即停），关掉进度窗也算停止；④ 识别在本机完成，不上传 PDF；约每页 1–3 秒（300 页的书大约 5–10 分钟）；结果会自动整理（去掉汉字间多余空格、把汉字旁的半角标点换成全角），但 OCR 难免有错字、漏字或串行，可随时在书里改；⑤ 带文字层的 PDF 不受影响，照旧直接读；扫描版识别失败或取消时仍会明确提示原因。</p><p>1.0 做的是<b>用本地模型强化人物 / 关系 / 脉络</b>：人物卡新增「✦ 人物小传」（只发人物名、别名、出现章节、离线关系摘要与最多 12 句原句，流式写「身份与处境 / 关系与变化 / 读时留意」，可重新生成、复制、存想法）、「✦ 问 TA 的事」（先离线整理 TA 的资料再作答，回答带可点回原文的「看依据」）；关系图实线可点「✦ 关系解读」（说明关系怎么呈现、前后有没有变化、有没有反证或原文没写明；虚线只是同场推测）；「脉络」每章可「✦ 补写本章人物动向」；另加纯离线的「今日回顾」、「按标签筛选」与「整书学习卡 Markdown」导出；选中一段后点「导师圆桌」可直接开谈，领读员归纳可单独导出并汇总成整本「阅读笔记 Markdown」。另修好了人物卡关系依据按人名匹配的旧问题，人物卡现在能显示原文抽出的关系句。此前 0.18–0.20 一起做的是<b>导师团</b>：历史（时代 · 制度 · 礼俗）、文学（叙述 · 意象 · 结构）、科学（事实 · 因果 · 证据）三位现代学科导师，不是书中人物也不是名人扮演，还可加自定义导师（名字 + 侧重点）。<b>问导师（0.18）</b>：点一句话、选一段或右键，导师先在本机离线收集所在段与前后段、章节标题、已有预读、人物关系摘要与全书相关原句（最多 12 句），再流式作答；引用可点回原文，「看依据」「复制」「存成想法（带「导师」标签）」，结果按「书 + 章 + 句」存本机，可在「导师记录」回看与导出 Markdown。<b>导师圆桌（0.19）</b>：三位导师独立作答 → 可选互评一轮 → 领读员归纳共识、分歧、值得回读的 2–3 句与留给读者的一个问题；面板先写明调用数（不互评 4 次、互评 7 次），可随时停止（已出的部分保留），圆桌结果同样存档、存想法与导出。<b>整书引领（0.20）</b>：按章出 3 道思考题（提示 + 参考思路，不是标准答案）、只发目录与已有预读的读后复盘、苏格拉底式追问（每次只问一个小问题，顺着你的回答追下去）。导师团默认关闭、不捆密钥，只在你点按钮时才把所选句段、少量离线检索原句、已有预读与问题发给你的接口或本机模型，不发全书、不带设备标识；AI 生成，可能有错误、遗漏或误读，请以原书为准。声音方面：<b>清朗 · 24 kHz</b> 因 int8 量化底噪偏重已撤下，现在保留三个声线包——高保真 · 24 kHz（309.0 MB）、温润 · 44 kHz（164.5 MB）、自然 · 16 kHz（122.0 MB），合计约 596 MB。0.17 的声线包朗读（半内置，按需下载，高保真包带旁白 + 12 种角色声线）与和人物对话、0.16 的更强档离线伴读 Qwen3.5-2B、0.15 的顶栏主题与语言 / 系统语音 / 自由选区划线 / 沉浸阅读、0.14 的 Windows 半内置离线伴读、0.13 的右键菜单 / 单键快捷键 / 解释人物，以及更早的文件夹导入、离线小词典、自动阅读、中英双语、书架封面 / 批量 / 跨书搜索都还在。</p>'
+    + '<h3>隐私口径</h3><p><b>平时不发起任何网络请求</b>：不注册、不登录、不统计、不收集、不传内容。只在你主动做这些事时才联网：点「检查更新」时读取一次版本清单（约 100 KB，只说「我要最新版号」，不传书、不带设备标识）；在 Windows 版点「下载并使用」时从 hf-mirror / Hugging Face 下载模型文件本身，在「朗读设置」里点某个声线包的「下载」时从 GitHub 发布页或其镜像下载该声线包本身（122–309 MB），都不传书、不带设备标识；在网页版 / Windows 版导入没有文字层的 PDF 时点「下载并识别」，从 npm 公共 CDN 镜像（npmmirror / unpkg / jsDelivr）下载 OCR 组件本身（pdf.js、tesseract.js 及其核心与中英文语言数据，合计约 28.8 MB，带大小与 sha256 校验，只下这一次并缓存在本机）；安卓版组件随 APK 内置，不联网下载；只请求组件文件，不上传 PDF、不带设备标识；以及你自己在「AI 接口设置」里填了接口、又主动点了 AI 功能时——AI 改稿只发正在改的那一段；伴读预读只发那一章原文与上一章小结；解释、问词、追问只发那一句与问题；解释人物只发人物名、关系摘要与书中相关原句；和人物对话只发人物名、别名、关系摘要、书中相关原句与最近 14 条对话；导师团只发所选句段、离线检索到的少量相关原句、已有预读与你的问题（圆桌另发三位导师自己的看法，读后复盘只发目录、人物名与已有预读小结，不发全书原文）；人物小传只发人物名、别名、出现章节、离线关系摘要、相关原句与少量已有预读；关系解读只发两人之间的明确关系句、同场句与各自资料；问 TA 的事再带你的问题；脉络里每章「人物动向」只发本章关键句、出场与关系线索、已有预读；今日回顾完全离线；用本机 127.0.0.1 模型（软件内离线伴读或 Ollama / LM Studio）时内容不出这台电脑。不发全书、不带设备标识。不配置、不点击就一个请求都没有；点下载由系统浏览器打开官方发布页。所有解析、扫描版 PDF 的 OCR 识别、人物分析、划线与修改都在本机完成；系统语音朗读在本机发声，声线包下到本机后也在本机合成；两者都不联网。人物与关系来自离线规则，伴读、解释与人物对话来自你自备的接口或本机模型，可能有错误、遗漏或误读；人物对话是 AI 扮演，可能偏离原文人物。</p>'
     + '<h3>许可与署名</h3><p><b>MIT License</b> · © 2026 永远的兰兰（Lanlan Eternal）· 永久免费</p>'
     + '<p class="muted">MIT 许可允许任何人免费使用、复制、修改、合并、发布、分发、再授权及销售本软件，<b>唯一的强制义务是保留版权声明与许可声明</b>：「© 2026 永远的兰兰（Lanlan Eternal）」署名与界面里的作者署名请勿移除或替换；软件按「现状」提供，不附带任何担保。完整 MIT 全文见「开源与许可」。</p>'
     + '<p class="sign">名字取“会校订的书页”。这一版先这样，功能和措辞都会继续改。</p>',
-    '<p><b>Emendleaf</b> (emend + leaf) is a local reading companion with AI-assisted reading: comfortable typesetting; a shelf that can import a whole folder at once, shows cover thumbnails, lets you edit titles, manage books in batches and search highlights and notes across books; tap a sentence to highlight it, add a note, or have the companion explain it, take a follow-up or gloss a word; the companion can also pre-read chapter by chapter (what happens, hard words and allusions); character cards, a relations map and chapter threads keep “who’s who” at hand; and you can fix typos right where you read. On the Windows build you can also switch reading aloud to a half-built-in set of character voices (a narrator plus per-speaker dialogue voices) chat with a character from its card, and — new in 0.18–0.20 — the <b>mentor circle</b>: three modern subject mentors (History, Literature, Science; add your own), a three-mentor roundtable with a lead reader’s summary, chapter questions, a post-reading review and Socratic follow-ups.</p>'
-    + '<h3>Version</h3><p>v1.0.0 release · single-file HTML (about 950 KB) · Windows desktop build (about 60.9 MB) · Android APK · offline by default · 中文 / English / bilingual</p>'
-    + '<h3>Size goal</h3><p>The single-file HTML, the Windows desktop build and the Android APK all aim to stay smaller than comparable commercial readers: no bundled browser engine, no bundled key; the installer <b>carries no model and no voice pack</b> — the Windows build ships the offline companion runner (llama.cpp) and the voice engine (sherpa-onnx, about 28 MB), while models (three tiers: about 1.28 GB / 0.99 GB / 0.40 GB) and voice packs (three packs, about 596 MB in all, 122–309 MB each, pick any) are downloaded on demand inside the app. Just reading and study aids.</p>'
-    + '<h3>New in this version</h3><p>1.0 strengthens characters, relations and story threads with the local model / companion endpoint: a <b>character portrait</b> on every character card (sends only name, aliases, chapter mentions, offline relation notes and up to 12 related sentences; writes three short parts; regenerate, copy or save as a note), <b>ask about them</b> (offline notes first, answers with clickable sources), <b>read this relation</b> from a solid edge in the map (evidence, change, counter-evidence; dashed lines remain co-mention guesses only) and an optional <b>chapter movements</b> note under each chapter in the story outline; plus an offline <b>Today’s review</b>, tag filters and a one-file <b>study pack</b> export; select a passage and tap <b>Mentor roundtable</b> to brainstorm right away, export the lead reader’s summary on its own, and compile all of a book’s lead-reader summaries into one <b>Reading notes (Markdown)</b>. Also fixed relation evidence on character cards not matching names. Earlier, 0.17 added <b>reading aloud with voice packs</b> and <b>chatting with a character</b>, and 0.18–0.20 added the <b>mentor circle</b>: a single mentor’s answer with offline evidence and clickable quotes (0.18), a three-mentor roundtable with optional peer review and a lead reader’s consensus / disputes / re-read list — 4 calls without review, 7 with (0.19), chapter thinking questions, a post-reading review and Socratic follow-ups, plus custom mentors (0.20). Voice packs are half-built-in: the Windows installer carries the voice engine (sherpa-onnx, about 28 MB), while packs themselves are downloaded on demand from <b>Read-aloud settings</b> (the gear next to “▶ Read” on the bottom bar; three packs to pick from — all reading Chinese and English — at 24 kHz / 44 kHz / 16 kHz, about 596 MB in all: Hi-fi 24 kHz 309.0 MB, Warm 44 kHz 164.5 MB, Natural 16 kHz 122.0 MB; “Clear 24 kHz” was withdrawn over quantization noise; parallel streams, resumable, sha256-checked; skipping them keeps system-voice reading working). Speed, system voice and voice packs now live in the new Read-aloud settings popover (gear next to “▶ Read”, More → Read-aloud settings, right-click menu), no longer buried under Layout. With a multi-voice pack, narration uses the narrator voice and quoted dialogue gets a character voice per speaker automatically (one fixed voice per character within a book, up to 12; a misread speaker gets the wrong voice, and a voice may not suit the character — trust the text). Chatting with a character works from the “Chat with them” button on a character card: it uses the companion endpoint or local model you already set up and answers in the character’s voice; chats are stored on this device per book and character (AI role-play, may drift from the text and may be wrong, incomplete or misleading). Earlier, 0.16 added the stronger offline companion tier Qwen3.5-2B (about 1.28 GB; three tiers to pick from, 8 parallel streams + resume + sha256); 0.15 moved theme and language to the top bar, added system-voice reading, free selection highlighting and immersive mode; 0.14 brought the Windows half-built-in offline companion (llama.cpp runner inside the installer, one-click “Download &amp; use”); 0.13 brought the right-click menu, single-key shortcuts, explain character and the local-model entry; and still earlier: folder import, the offline mini dictionary, auto-read, bilingual interface, shelf covers / batch actions / cross-book search and more.</p>'
-    + '<h3>Privacy</h3><p><b>No network requests are made by default</b>: no sign-up, no login, no analytics, no collection, nothing uploaded. Only things you do yourself go online: pressing “Check for updates” fetches the version list once (about 100 KB; it just asks for the latest version number — no book, no device identifier); pressing “Download &amp; use” in the Windows build fetches the model file itself from hf-mirror / Hugging Face, and pressing “Download” on a voice pack in Read-aloud settings fetches that pack archive itself from the GitHub release or its mirrors (122–309 MB) — neither sends your books or device identifiers; and if you enter your own endpoint in “AI settings” and press an AI feature yourself — AI rewrite sends the paragraph you are editing; a pre-read pack sends that chapter and the previous summary; explain / ask a word / follow-up send that sentence and your question; explaining a character sends the name, relation summary and related sentences from the book; chatting with a character sends the character’s name, aliases, relation notes, related sentences and the last 14 chat messages; the mentor circle sends only the chosen passage, a few related sentences found offline, existing pre-read material and your question (the roundtable adds the three mentors’ own views; the post-reading review sends only the title, outline, character names and existing pre-read summaries — never the full text). A character portrait sends only the name and aliases, chapter mentions, offline relation notes, related sentences from the book and a little existing pre-read; a relation reading sends the relation sentences between the two, co-mention sentences and each character’s notes; asking about a character adds your question; a chapter’s movements note sends only that chapter’s key lines, cast and relation clues and its pre-read; Today’s review is fully offline. With a local 127.0.0.1 model (the in-app offline companion, or Ollama / LM Studio) nothing leaves this computer. Never the whole book, no device identifiers. Configure nothing, press nothing — no request at all. Download opens the official release page in your system browser. Parsing, character analysis, highlights and edits all happen on this device; reading aloud with system voices happens here, and voice packs are synthesised here once downloaded — both offline. Characters and relations come from offline rules; companion, explanations and character chat come from your own endpoint or local model and may be wrong, incomplete or misleading; character chat is AI role-play and may drift from the character in the text; the three mentors are subject-lens AIs, not characters in the book and not celebrity role-play, and their disagreements and the lead reader’s summary are AI inference only.</p>'
+    '<p><b>Emendleaf</b> (emend + leaf) is a local reading companion with AI-assisted reading: comfortable typesetting; a shelf that can import a whole folder at once, shows cover thumbnails, lets you edit titles, manage books in batches and search highlights and notes across books; tap a sentence to highlight it, add a note, or have the companion explain it, take a follow-up or gloss a word; the companion can also pre-read chapter by chapter (what happens, hard words and allusions); character cards, a relations map and chapter threads keep “who’s who” at hand; you can fix typos right where you read; and scanned PDFs can be read with on-device OCR. On the Windows build you can also switch reading aloud to a half-built-in set of character voices (a narrator plus per-speaker dialogue voices) chat with a character from its card, and — new in 0.18–0.20 — the <b>mentor circle</b>: three modern subject mentors (History, Literature, Science; add your own), a three-mentor roundtable with a lead reader’s summary, chapter questions, a post-reading review and Socratic follow-ups.</p>'
+    + '<h3>Version</h3><p>v1.1.0 · single-file HTML (about 979 KB) · Windows desktop build (about 60.9 MB) · Android APK (about 24 MB) · offline by default · 中文 / English / bilingual</p>'
+    + '<h3>Size goal</h3><p>The single-file HTML, the Windows desktop build and the Android APK all aim to stay smaller than comparable commercial readers: no bundled browser engine, no bundled key; the installer <b>carries no model and no voice pack</b> — the Windows build ships the offline companion runner (llama.cpp) and the voice engine (sherpa-onnx, about 28 MB), while models (three tiers: about 1.28 GB / 0.99 GB / 0.40 GB) and voice packs (three packs, about 596 MB in all, 122–309 MB each, pick any) are downloaded on demand inside the app; the OCR pack for scanned PDFs (about 29 MB) is bundled in the Android APK (about 24 MB) and in the web and Windows builds is downloaded the first time a scanned PDF is recognised. Just reading and study aids.</p>'
+    + '<h3>New in this version</h3><p>1.1 adds <b>on-device OCR for scanned PDFs</b>: importing a PDF without a text layer used to end with “cannot be read”; now you are asked first, and once you confirm, the pages are recognised on this device and added to the shelf like any other book — chapter splitting, highlights, notes and in-place fixes all work. ① The engines are open source: pdf.js (renders each page to an image about 1800 px wide) plus tesseract.js (Simplified Chinese at standard accuracy, with English language data), pinned to fixed versions. ② The Android APK bundles the OCR pack (about 28.8 MB in all, mostly the standard-accuracy Chinese language data), so scans start right after import; the web and Windows builds download it on demand before the first scan from public npm CDN mirrors (npmmirror / unpkg / jsDelivr), falling back automatically to whichever answers; each file is checked for size and sha256 and stored locally, so later scans work offline. ③ A progress dialog shows which file is downloading, how much has arrived and the speed; during recognition it shows “Recognising page i / n”, a progress bar, time used and time left, with a Stop button that takes effect right after the current page — closing the dialog also stops. ④ OCR runs on this device and the PDF is never uploaded; roughly 1–3 seconds per page (a 300-page book takes about 5–10 minutes); results are tidied (extra spaces between Chinese characters removed, half-width punctuation beside Chinese turned into full-width), but OCR can still misread, drop or reorder characters — fix them in place any time. ⑤ PDFs that do have a text layer skip OCR and read as before; if OCR is cancelled or finds no text, you still get a clear reason.</p><p>1.0 strengthened characters, relations and story threads with the local model / companion endpoint: a <b>character portrait</b> on every character card (sends only name, aliases, chapter mentions, offline relation notes and up to 12 related sentences; writes three short parts; regenerate, copy or save as a note), <b>ask about them</b> (offline notes first, answers with clickable sources), <b>read this relation</b> from a solid edge in the map (evidence, change, counter-evidence; dashed lines remain co-mention guesses only) and an optional <b>chapter movements</b> note under each chapter in the story outline; plus an offline <b>Today’s review</b>, tag filters and a one-file <b>study pack</b> export; select a passage and tap <b>Mentor roundtable</b> to brainstorm right away, export the lead reader’s summary on its own, and compile all of a book’s lead-reader summaries into one <b>Reading notes (Markdown)</b>. Also fixed relation evidence on character cards not matching names. Earlier, 0.17 added <b>reading aloud with voice packs</b> and <b>chatting with a character</b>, and 0.18–0.20 added the <b>mentor circle</b>: a single mentor’s answer with offline evidence and clickable quotes (0.18), a three-mentor roundtable with optional peer review and a lead reader’s consensus / disputes / re-read list — 4 calls without review, 7 with (0.19), chapter thinking questions, a post-reading review and Socratic follow-ups, plus custom mentors (0.20). Voice packs are half-built-in: the Windows installer carries the voice engine (sherpa-onnx, about 28 MB), while packs themselves are downloaded on demand from <b>Read-aloud settings</b> (the gear next to “▶ Read” on the bottom bar; three packs to pick from — all reading Chinese and English — at 24 kHz / 44 kHz / 16 kHz, about 596 MB in all: Hi-fi 24 kHz 309.0 MB, Warm 44 kHz 164.5 MB, Natural 16 kHz 122.0 MB; “Clear 24 kHz” was withdrawn over quantization noise; parallel streams, resumable, sha256-checked; skipping them keeps system-voice reading working). Speed, system voice and voice packs now live in the new Read-aloud settings popover (gear next to “▶ Read”, More → Read-aloud settings, right-click menu), no longer buried under Layout. With a multi-voice pack, narration uses the narrator voice and quoted dialogue gets a character voice per speaker automatically (one fixed voice per character within a book, up to 12; a misread speaker gets the wrong voice, and a voice may not suit the character — trust the text). Chatting with a character works from the “Chat with them” button on a character card: it uses the companion endpoint or local model you already set up and answers in the character’s voice; chats are stored on this device per book and character (AI role-play, may drift from the text and may be wrong, incomplete or misleading). Earlier, 0.16 added the stronger offline companion tier Qwen3.5-2B (about 1.28 GB; three tiers to pick from, 8 parallel streams + resume + sha256); 0.15 moved theme and language to the top bar, added system-voice reading, free selection highlighting and immersive mode; 0.14 brought the Windows half-built-in offline companion (llama.cpp runner inside the installer, one-click “Download &amp; use”); 0.13 brought the right-click menu, single-key shortcuts, explain character and the local-model entry; and still earlier: folder import, the offline mini dictionary, auto-read, bilingual interface, shelf covers / batch actions / cross-book search and more.</p>'
+    + '<h3>Privacy</h3><p><b>No network requests are made by default</b>: no sign-up, no login, no analytics, no collection, nothing uploaded. Only things you do yourself go online: pressing “Check for updates” fetches the version list once (about 100 KB; it just asks for the latest version number — no book, no device identifier); pressing “Download &amp; use” in the Windows build fetches the model file itself from hf-mirror / Hugging Face, and pressing “Download” on a voice pack in Read-aloud settings fetches that pack archive itself from the GitHub release or its mirrors (122–309 MB) — neither sends your books or device identifiers; in the web and Windows builds, pressing “Download &amp; OCR” for a scanned PDF fetches the OCR pack itself (pdf.js, tesseract.js, its core and Chinese/English language data, about 28.8 MB in all, size- and sha256-checked, downloaded once and cached locally) from public npm CDN mirrors (npmmirror / unpkg / jsDelivr) — the Android APK bundles the same pack, so nothing is fetched there; only the component files are ever requested, never your PDF, books or device identifiers; and if you enter your own endpoint in “AI settings” and press an AI feature yourself — AI rewrite sends the paragraph you are editing; a pre-read pack sends that chapter and the previous summary; explain / ask a word / follow-up send that sentence and your question; explaining a character sends the name, relation summary and related sentences from the book; chatting with a character sends the character’s name, aliases, relation notes, related sentences and the last 14 chat messages; the mentor circle sends only the chosen passage, a few related sentences found offline, existing pre-read material and your question (the roundtable adds the three mentors’ own views; the post-reading review sends only the title, outline, character names and existing pre-read summaries — never the full text). A character portrait sends only the name and aliases, chapter mentions, offline relation notes, related sentences from the book and a little existing pre-read; a relation reading sends the relation sentences between the two, co-mention sentences and each character’s notes; asking about a character adds your question; a chapter’s movements note sends only that chapter’s key lines, cast and relation clues and its pre-read; Today’s review is fully offline. With a local 127.0.0.1 model (the in-app offline companion, or Ollama / LM Studio) nothing leaves this computer. Never the whole book, no device identifiers. Configure nothing, press nothing — no request at all. Download opens the official release page in your system browser. Parsing, OCR of scanned PDFs, character analysis, highlights and edits all happen on this device; reading aloud with system voices happens here, and voice packs are synthesised here once downloaded — both offline. Characters and relations come from offline rules; companion, explanations and character chat come from your own endpoint or local model and may be wrong, incomplete or misleading; character chat is AI role-play and may drift from the character in the text; the three mentors are subject-lens AIs, not characters in the book and not celebrity role-play, and their disagreements and the lead reader’s summary are AI inference only.</p>'
     + '<h3>Licence &amp; attribution</h3><p><b>MIT License</b> · © 2026 永远的兰兰 (Lanlan Eternal) · free of charge</p>'
     + '<p class="muted">The MIT licence lets anyone use, copy, modify, merge, publish, distribute, sublicense and sell the software free of charge; <b>the only mandatory condition is keeping the copyright and licence notices</b>: do not remove or replace the credit “© 2026 永远的兰兰 (Lanlan Eternal)” or the author credit shown in the interface. The software is provided “as is”, without warranty of any kind. Full MIT text: see “Open source &amp; licence”.</p>'
     + '<p class="sign">Named for “a leaf that emends”. This version is a waypoint — features and wording will keep changing.</p>'
@@ -5035,6 +5043,8 @@ function handleAct(act, el){
     }
     case 'closePop': hidePop(); break;
     case 'closeModal': closeModal(); break;
+    case 'ocrGo': { var ocrW = OCR.wait; OCR.wait = null; closeModal(); if (ocrW) ocrW(true); break; }
+    case 'ocrStop': OCR.stop = true; ocrRefresh(); break;
     case 'confirmOK': { var cb = MODAL_CB; MODAL_CB = null; closeModal(); if (cb) cb(); break; }
     case 'doc': openDoc(el.getAttribute('data-doc')); break;
     case 'chkUpd': checkUpdate(); break;
@@ -6533,7 +6543,7 @@ async function parsePdfBook(u8, fname){
   }
   var final = pdfTidy(allText);
   var good = (final.match(/[\u4e00-\u9fff\u3400-\u4dbfA-Za-z0-9]/g) || []).length;
-  if (good < 24) throw new Error(T('这个 PDF 没有读到文字层（可能是扫描版 / 图片型 PDF）；本软件不做 OCR，请先用 OCR 转成文字，或换 EPUB / TXT', 'No text layer found in this PDF (it may be a scanned or image-only PDF); this app does not OCR — convert it to text first, or use EPUB / TXT'));
+  if (good < 24) return await ocrPdfBook(u8, fname);
   var title = fname.replace(/\.pdf$/i, '') || T('未命名', 'Untitled');
   return makeBook(title, '', 'pdf', splitChapters(final, title));
 }
@@ -6555,6 +6565,324 @@ function pdfTidy(raw){
   return out.join('\n');
 }
 
+/* ================= 1.1.0：扫描版 PDF 本机 OCR（tesseract.js + pdf.js，组件按需下载） =================
+   只在导入没有文字层（或文字极少）的 PDF 时用。组件第一次识别前才下载（npm 公共 CDN 镜像，带大小与
+   sha256 校验），存进本机 IndexedDB（ocr:*），之后离线可用；页面渲染与文字识别都在本机完成，不上传 PDF。
+   组件版本固定：pdfjs-dist 3.11.174 / tesseract.js 5.1.1 / tesseract.js-core 5.1.1 /
+   @tesseract.js-data/chi_sim 1.0.0（4.0.0 标准精度）/ @tesseract.js-data/eng 1.0.0（fast）。 */
+var OCR_BASES = [
+  { id: 'npmmirror', tpl: 'https://registry.npmmirror.com/{pkg}/{ver}/files/{path}' },
+  { id: 'unpkg', tpl: 'https://unpkg.com/{pkg}@{ver}/{path}' },
+  { id: 'gcore', tpl: 'https://gcore.jsdelivr.net/npm/{pkg}@{ver}/{path}' },
+  { id: 'jsdelivr', tpl: 'https://cdn.jsdelivr.net/npm/{pkg}@{ver}/{path}' }
+];
+var OCR_FILES = [
+  { k: 'pdf.min.js', pkg: 'pdfjs-dist', ver: '3.11.174', path: 'legacy/build/pdf.min.js', size: 377116, sha: '978fd1b2d134a98e98966186a97777bebf87d8e770dadab1ece3687e21a5aa6c' },
+  { k: 'pdf.worker.min.js', pkg: 'pdfjs-dist', ver: '3.11.174', path: 'legacy/build/pdf.worker.min.js', size: 1133660, sha: '38cde5311957b86bc3669f93e7d2566de333a90055ed6635bef60d9bf00e96f2' },
+  { k: 'tesseract.min.js', pkg: 'tesseract.js', ver: '5.1.1', path: 'dist/tesseract.min.js', size: 66695, sha: 'a8e29918d098b2b06e1012bdaeffb4aec0445c5d5654709023e0bd1f442a80e8' },
+  { k: 'worker.min.js', pkg: 'tesseract.js', ver: '5.1.1', path: 'dist/worker.min.js', size: 123724, sha: 'aca1229639fc9907d86f96e825955a2b7c5716d17f3bc3acd71f9c7ab66181fc' },
+  { k: 'core.js', pkg: 'tesseract.js-core', ver: '5.1.1', path: 'tesseract-core-simd-lstm.wasm.js', size: 3938657, sha: 'ce20eda9533cbed1e6c2b4276fbae1e0adc61b6754b5513084be601787b457cf' },
+  { k: 'chi_sim.traineddata.gz', pkg: '@tesseract.js-data/chi_sim', ver: '1.0.0', path: '4.0.0/chi_sim.traineddata.gz', size: 20159757, sha: '59388039851e4d1293d729c183fd8c1fa9bbbb959eed996e945024671e68c1d6' },
+  { k: 'eng.traineddata.gz', pkg: '@tesseract.js-data/eng', ver: '1.0.0', path: '4.0.0_best_int/eng.traineddata.gz', size: 2952873, sha: '45b4cb346724ac1774f1c36f42f182b887bcdb28ebe63e6fff90ac41f3fcff91' }
+];
+var OCR = { wait: null, stop: false, phase: '', file: '', fileIdx: 0, fileN: 0, got: 0, total: 0, page: 0, pages: 0, pageProg: 0, t0: 0, workStart: 0, note: '', lastPaint: 0, eng: null, mem: {}, urls: [], bases: null, fileBase: 0 };
+
+function ocrTotalBytes(){ var n = 0; for (var i = 0; i < OCR_FILES.length; i++) n += OCR_FILES[i].size; return n; }
+function ocrBases(){ return OCR.bases || OCR_BASES; }
+function ocrUrlsFor(f){
+  var out = [], bs = ocrBases();
+  for (var i = 0; i < bs.length; i++){
+    var b = bs[i];
+    if (b.id === 'npmmirror' && f.pkg.charAt(0) === '@') continue;
+    out.push(b.tpl.replace('{pkg}', f.pkg).replace('{ver}', f.ver).replace('{path}', f.path));
+  }
+  return out;
+}
+function ocrTick(){ return new Promise(function(r){ setTimeout(r, 16); }); }
+function ocrDur(sec){
+  sec = Math.max(0, Math.round(sec));
+  if (sec < 60) return T('{1} 秒', '{1} s', sec);
+  return T('{1} 分 {2} 秒', '{1} min {2} s', Math.floor(sec / 60), sec % 60);
+}
+async function ocrSha(u8){
+  try{
+    if (!(window.crypto && crypto.subtle && crypto.subtle.digest)) return '';
+    var d = await crypto.subtle.digest('SHA-256', u8);
+    var a = new Uint8Array(d), h = '';
+    for (var i = 0; i < a.length; i++) h += ('0' + a[i].toString(16)).slice(-2);
+    return h;
+  }catch(e){ return ''; }
+}
+/* 安卓 APK 把 OCR 组件放在 assets/ocr/ 下，由壳的回环服务提供；有就本机直接读，不联网下载 */
+function ocrLocalBase(){
+  try{ if (location.protocol === 'http:' && (location.hostname === '127.0.0.1' || location.hostname === 'localhost')) return '/ocr/'; }catch(e){}
+  return '';
+}
+async function ocrLocalGet(f){
+  var base = ocrLocalBase();
+  if (!base) return null;
+  try{
+    var res = await fetch(base + f.k, { cache: 'no-store' });
+    if (!res.ok) return null;
+    var u8 = new Uint8Array(await res.arrayBuffer());
+    if (u8.length !== f.size) return null;
+    if (f.sha){ var h = await ocrSha(u8); if (h && h !== f.sha) return null; }
+    return u8;
+  }catch(e){ return null; }
+}
+async function ocrFileBytes(f){
+  if (OCR.mem && OCR.mem[f.k]) return OCR.mem[f.k];
+  var v = null;
+  try{ v = await auxGet('ocr:' + f.k); }catch(e){ v = null; }
+  if (v && v.length === f.size) return v;
+  var lv = await ocrLocalGet(f);
+  if (lv){ OCR.mem[f.k] = lv; return lv; }
+  return null;
+}
+function ocrFileByKey(k){
+  for (var i = 0; i < OCR_FILES.length; i++) if (OCR_FILES[i].k === k) return OCR_FILES[i];
+  return null;
+}
+async function ocrPackMissing(){
+  var miss = [];
+  for (var i = 0; i < OCR_FILES.length; i++){
+    var f = OCR_FILES[i], v = await ocrFileBytes(f);
+    if (!v || v.length !== f.size) miss.push(f);
+  }
+  return miss;
+}
+async function ocrClearPack(){
+  for (var i = 0; i < OCR_FILES.length; i++){ try{ await auxDel('ocr:' + OCR_FILES[i].k); }catch(e){} }
+  OCR.mem = {}; OCR.eng = null;
+}
+function ocrAskHTML(){
+  var h = '<p>' + T('这个 PDF 没有文字层（扫描版或纯图片）。可以用<b>本机 OCR</b> 把每一页识别成文字再读。', 'This PDF has no text layer (scanned or image-only). On-device OCR can turn its pages into text so you can read it.') + '</p>';
+  h += '<p>' + T('第一次识别前要先下载 <b>OCR 组件</b>（约 {1}：PDF 页面渲染 + 中英文识别引擎与语言数据），只下这一次，之后离线可用。识别只在这台设备上进行，不上传 PDF 内容。', 'Before the first scan, an <b>OCR pack</b> (about {1}: PDF page rendering plus a Chinese/English recognition engine and language data) is downloaded once; after that it works offline. OCR runs on this device only — nothing of the PDF is uploaded.', lxFmtBytes(ocrTotalBytes())) + '</p>';
+  h += '<ul class="ocr-ul">'
+    + '<li>' + T('速度大约每页 1–3 秒，整本要等一会儿；中途可以停。', 'Roughly 1–3 seconds per page, so a whole book takes a while; you can stop midway.') + '</li>'
+    + '<li>' + T('识别结果可能有错字、漏字或串行，可以随时就地改字。', 'Results may contain misread, missing or out-of-order characters; you can correct them in place any time.') + '</li>'
+    + '<li>' + T('不想下载也可以先用别的工具把 PDF 转成文字再导入；其它格式不受影响。', 'If you would rather not download, convert the PDF to text with another tool and import that; other formats are unaffected.') + '</li>'
+    + '</ul>';
+  h += '<div class="modal-foot"><button type="button" class="btn" data-act="closeModal">' + T('先不了', 'Not now') + '</button><button type="button" class="btn primary" data-act="ocrGo">' + T('下载并识别', 'Download &amp; OCR') + '</button></div>';
+  return h;
+}
+function ocrProgressHTML(){
+  var pct = 0, line1 = '', line2 = '';
+  if (OCR.phase === 'download'){
+    pct = OCR.total ? Math.min(100, Math.round(OCR.got / OCR.total * 100)) : 0;
+    line1 = T('正在下载 OCR 组件 {1} / {2}：{3}', 'Downloading OCR components {1} / {2}: {3}', OCR.fileIdx || 1, OCR.fileN || 1, OCR.file || '');
+    var el = (Date.now() - OCR.t0) / 1000, sp = el > 0.4 ? OCR.got / el : 0;
+    line2 = lxFmtBytes(OCR.got) + ' / ' + lxFmtBytes(OCR.total) + (sp ? ' · ' + lxFmtBytes(sp) + '/s' : '');
+  } else {
+    pct = OCR.pages ? Math.min(100, Math.round(((Math.max(0, OCR.page - 1) + Math.min(1, OCR.pageProg || 0)) / OCR.pages) * 100)) : 0;
+    line1 = OCR.note || '';
+    if (OCR.pages && OCR.page > 1){
+      var used = (Date.now() - OCR.workStart) / 1000;
+      var per = used / Math.max(1, OCR.page - 1);
+      var left = Math.max(0, Math.round(per * (OCR.pages - OCR.page + 1)));
+      line2 = T('已用 {1}，预计还要约 {2}', 'Used {1}, about {2} left', ocrDur(used), ocrDur(left));
+    }
+  }
+  var h = '<div class="ocr-box"><p class="ocr-stage">' + escHtml(line1) + '</p><div class="lx-prog"><div class="lx-bar"><i style="width:' + pct + '%"></i></div></div>';
+  if (line2) h += '<p class="lx-pinfo">' + escHtml(line2) + '</p>';
+  h += '<div class="modal-foot"><button type="button" class="btn" data-act="ocrStop"' + (OCR.stop ? ' disabled' : '') + '>' + (OCR.stop ? T('正在停止…', 'Stopping…') : T('停止', 'Stop')) + '</button></div></div>';
+  return h;
+}
+function ocrRefresh(){
+  var box = document.getElementById('ocrBox');
+  if (!box) return;
+  OCR.lastPaint = Date.now();
+  box.innerHTML = ocrProgressHTML();
+}
+function ocrRefreshSoon(){
+  if (Date.now() - (OCR.lastPaint || 0) < 120) return;
+  ocrRefresh();
+}
+function ocrOpenBox(){
+  if (!document.getElementById('ocrBox')){
+    if (!MODAL_OPEN()) openModal(T('扫描版 PDF · 本机 OCR', 'Scanned PDF · on-device OCR'), '<div id="ocrBox"></div>');
+    else { var bd = document.querySelector('#modalMask .modal-body'); if (bd) bd.innerHTML = '<div id="ocrBox"></div>'; }
+  }
+  ocrRefresh();
+}
+async function ocrFetchFile(f, onBytes){
+  var urls = ocrUrlsFor(f), lastErr = '';
+  for (var ui = 0; ui < urls.length; ui++){
+    if (OCR.stop) throw new Error(T('已取消下载 OCR 组件。', 'OCR component download cancelled.'));
+    try{
+      var ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      var res = await fetch(urls[ui], { signal: ac ? ac.signal : undefined, cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      var out = null;
+      if (res.body && res.body.getReader){
+        var rd = res.body.getReader(), chunks = [], got = 0;
+        while (true){
+          var r = await rd.read();
+          if (r.done) break;
+          chunks.push(r.value); got += r.value.length;
+          if (got > f.size + 256){ try{ rd.cancel(); }catch(e1){} throw new Error('size ' + got); }
+          onBytes(got);
+          if (OCR.stop){ try{ rd.cancel(); }catch(e2){} throw new Error(T('已取消下载 OCR 组件。', 'OCR component download cancelled.')); }
+        }
+        out = new Uint8Array(got);
+        var off = 0;
+        for (var ci = 0; ci < chunks.length; ci++){ out.set(chunks[ci], off); off += chunks[ci].length; }
+      } else {
+        out = new Uint8Array(await res.arrayBuffer());
+        onBytes(out.length);
+      }
+      if (out.length !== f.size) throw new Error('size ' + out.length + ' != ' + f.size);
+      if (f.sha){ var h = await ocrSha(out); if (h && h !== f.sha) throw new Error('sha256 mismatch'); }
+      return out;
+    }catch(e){
+      lastErr = (e && e.message) ? e.message : String(e);
+      if (OCR.stop) throw new Error(T('已取消下载 OCR 组件。', 'OCR component download cancelled.'));
+    }
+  }
+  throw new Error(T('OCR 组件下载失败（{1}：{2}）。可以检查网络后重新导入这个 PDF，或先用别的工具把它转成文字。', 'Could not download OCR components ({1}: {2}). Check the network and import the PDF again, or convert it to text with another tool first.', f.k, lastErr));
+}
+async function ocrDownload(missing){
+  OCR.phase = 'download'; OCR.stop = false; OCR.got = 0; OCR.total = 0;
+  for (var i = 0; i < missing.length; i++) OCR.total += missing[i].size;
+  OCR.fileN = missing.length; OCR.t0 = Date.now(); OCR.lastPaint = 0;
+  ocrOpenBox();
+  for (var j = 0; j < missing.length; j++){
+    var f = missing[j];
+    OCR.file = f.k; OCR.fileIdx = j + 1; OCR.fileGot = 0; OCR.fileBase = OCR.got;
+    ocrRefresh();
+    var u8 = await ocrFetchFile(f, function(n){ OCR.got = OCR.fileBase + n; OCR.fileGot = n; ocrRefreshSoon(); });
+    await auxPut('ocr:' + f.k, u8);
+    OCR.got = OCR.fileBase + f.size;
+  }
+  ocrRefresh();
+}
+function ocrScript(u8){
+  var url = URL.createObjectURL(new Blob([u8], { type: 'application/javascript' }));
+  OCR.urls.push(url);
+  return new Promise(function(res, rej){
+    var sc = document.createElement('script');
+    sc.src = url;
+    sc.onload = function(){ res(); };
+    sc.onerror = function(){ rej(new Error('OCR script failed')); };
+    document.head.appendChild(sc);
+  });
+}
+async function ocrEngines(){
+  if (OCR.eng) return OCR.eng;
+  var files = {};
+  for (var i = 0; i < OCR_FILES.length; i++){
+    var f = OCR_FILES[i], v = await ocrFileBytes(f);
+    if (!v || v.length !== f.size) throw new Error(T('OCR 组件不完整，请重新导入这个 PDF 再下一次。', 'OCR components are incomplete; import the PDF again to download them.'));
+    files[f.k] = v;
+  }
+  if (!window.pdfjsLib) await ocrScript(files['pdf.min.js']);
+  var purl = URL.createObjectURL(new Blob([files['pdf.worker.min.js']], { type: 'application/javascript' }));
+  OCR.urls.push(purl);
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc = purl;
+  if (!window.Tesseract) await ocrScript(files['tesseract.min.js']);
+  /* 合并 core 与 worker 为一个 worker 脚本（file:// 下 blob worker 里 importScripts(blob) 会被拦）；
+     worker 5.1.1 把对象形式的语言数据在 initialize 时误取了 .data，这里改成 .code。 */
+  var wt = new TextDecoder('utf-8').decode(files['worker.min.js']);
+  wt = wt.split('typeof t?t:t.data').join('typeof t?t:(t.code||t.data)');
+  var wb = new TextEncoder().encode(wt), core = files['core.js'];
+  var comb = new Uint8Array(core.length + 2 + wb.length);
+  comb.set(core, 0); comb[core.length] = 10; comb[core.length + 1] = 10; comb.set(wb, core.length + 2);
+  var wurl = URL.createObjectURL(new Blob([comb], { type: 'application/javascript' }));
+  OCR.urls.push(wurl);
+  OCR.eng = { pdfjsLib: window.pdfjsLib, Tesseract: window.Tesseract, workerUrl: wurl };
+  return OCR.eng;
+}
+function ocrCleanPage(raw){
+  var t = String(raw || '').replace(/\r/g, '');
+  /* 去掉汉字 / 全角标点之间被 OCR 拆出来的空格（可能连着几层，循环到稳定） */
+  var cjk = '\\u2e80-\\u9fff\\uf900-\\ufaff\\uff00-\\uffef\\u3000-\\u303f\\u2018-\\u201f';
+  var reCjkSp = new RegExp('([' + cjk + '])[ \\t\\u00a0]+([' + cjk + '])', 'g');
+  for (var i = 0; i < 8; i++){ var n = t.replace(reCjkSp, '$1$2'); if (n === t) break; t = n; }
+  t = t.replace(/[ \t]+([，。；：？！、）》」』”’.,;:?!])/g, '$1').replace(/([（《「『“‘])[ \t]+/g, '$1');
+  /* 汉字旁边的半角标点换成全角（Tesseract 常输出 , . ? ! : ;） */
+  t = t.replace(/([\u2e80-\u9fff])[ \t]*,[ \t]*/g, '$1，').replace(/([\u2e80-\u9fff])[ \t]*;[ \t]*/g, '$1；')
+       .replace(/([\u2e80-\u9fff])[ \t]*\?[ \t]*/g, '$1？').replace(/([\u2e80-\u9fff])[ \t]*![ \t]*/g, '$1！')
+       .replace(/([\u2e80-\u9fff])[ \t]*:[ \t]*/g, '$1：').replace(/([\u2e80-\u9fff])\.(?!\d)/g, '$1。');
+  t = t.replace(/[ \t]{2,}/g, ' ');
+  var lines = t.split('\n').map(function(l){ return l.replace(/^[ \t]+|[ \t]+$/g, ''); }).filter(function(l){ return l.length > 0; });
+  return lines.join('\n');
+}
+async function ocrPdfBook(u8, fname){
+  OCR.stop = false;
+  var title = fname.replace(/\.pdf$/i, '') || T('未命名', 'Untitled');
+  var missing = await ocrPackMissing();
+  if (missing.length){
+    OCR.wait = null;
+    var go = await new Promise(function(res){ OCR.wait = res; openModal(T('扫描版 PDF · 本机 OCR', 'Scanned PDF · on-device OCR'), ocrAskHTML()); });
+    if (!go) throw new Error(T('已取消：扫描版 PDF 要先用本机 OCR 识别成文字才能读。', 'Cancelled: a scanned PDF needs on-device OCR before it can be read.'));
+    try{ await ocrDownload(missing); }
+    catch(ocrDE){ OCR.phase = ''; OCR.stop = false; OCR.note = ''; OCR.file = ''; try{ if (MODAL_OPEN()) closeModal(); }catch(ocrDC){} throw ocrDE; }
+  }
+  var worker = null, pdf = null, engines = null;
+  try{
+    OCR.phase = 'work'; OCR.stop = false; OCR.pages = 0; OCR.page = 0; OCR.pageProg = 0;
+    OCR.workStart = Date.now(); OCR.note = T('正在加载识别引擎…', 'Loading the OCR engine…'); OCR.lastPaint = 0;
+    ocrOpenBox();
+    engines = await ocrEngines();
+    var chi = await ocrFileBytes(ocrFileByKey('chi_sim.traineddata.gz')), eng2 = await ocrFileBytes(ocrFileByKey('eng.traineddata.gz'));
+    if (!chi || !eng2) throw new Error(T('OCR 组件不完整，请重新导入这个 PDF 再下一次。', 'OCR components are incomplete; import the PDF again to download them.'));
+    pdf = await engines.pdfjsLib.getDocument({ data: u8.slice() }).promise;
+    OCR.pages = pdf.numPages || 0;
+    if (!OCR.pages) throw new Error(T('这个 PDF 里找不到页面', 'No pages found in this PDF'));
+    OCR.note = T('正在准备识别第 1 / {1} 页…', 'Preparing page 1 / {1}…', OCR.pages);
+    ocrRefresh();
+    await ocrTick();
+    if (OCR.stop) throw new Error(T('已停止识别扫描版 PDF。', 'OCR stopped.'));
+    worker = await engines.Tesseract.createWorker(
+      [{ code: 'chi_sim', data: chi }, { code: 'eng', data: eng2 }], 1,
+      { workerPath: engines.workerUrl, workerBlobURL: false, corePath: 'x.js', cacheMethod: 'none',
+        logger: function(m){ if (m && m.status === 'recognizing text'){ OCR.pageProg = m.progress || 0; ocrRefreshSoon(); } } }
+    );
+    var pageTexts = [], bad = 0;
+    for (var pi = 1; pi <= OCR.pages; pi++){
+      if (OCR.stop) throw new Error(T('已停止识别扫描版 PDF。', 'OCR stopped.'));
+      OCR.page = pi; OCR.pageProg = 0;
+      OCR.note = T('正在识别第 {1} / {2} 页', 'Recognising page {1} / {2}', pi, OCR.pages);
+      ocrRefresh();
+      await ocrTick();
+      var txt = '';
+      try{
+        var page = await pdf.getPage(pi);
+        var bv = page.getViewport({ scale: 1 });
+        var sc = Math.max(1.6, Math.min(3.2, 1800 / Math.max(1, bv.width)));
+        var v1 = page.getViewport({ scale: sc });
+        if (v1.height > 3200) sc = sc * 3200 / v1.height;
+        var vp = page.getViewport({ scale: sc });
+        var cv = document.createElement('canvas');
+        cv.width = Math.max(1, Math.round(vp.width)); cv.height = Math.max(1, Math.round(vp.height));
+        var cx = cv.getContext('2d');
+        cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, cv.width, cv.height);
+        await page.render({ canvasContext: cx, viewport: vp }).promise;
+        if (OCR.stop) throw new Error(T('已停止识别扫描版 PDF。', 'OCR stopped.'));
+        var rr = await worker.recognize(cv, {}, { text: true, blocks: false, hocr: false, tsv: false });
+        txt = ocrCleanPage((rr && rr.data && rr.data.text) || '');
+        try{ page.cleanup(); }catch(e3){}
+        cv.width = 1; cv.height = 1;
+      }catch(e2){
+        if (OCR.stop) throw new Error(T('已停止识别扫描版 PDF。', 'OCR stopped.'));
+        bad++;
+      }
+      pageTexts.push(txt);
+    }
+    var final = pdfTidy(pageTexts.join('\n\n'));
+    var good = (final.match(/[\u4e00-\u9fff\u3400-\u4dbfA-Za-z0-9]/g) || []).length;
+    if (good < 24) throw new Error(T('扫描页上没有认出文字（可能是空白页、字太小或图片太糊）；可以换清晰一点的 PDF，或先用别的 OCR 工具转成文字。', 'No text could be recognised from the scanned pages (blank pages, tiny print or blurry images?); try a clearer PDF or convert it to text with another OCR tool first.'));
+    var rec = makeBook(title, '', 'pdf', splitChapters(final, title));
+    rec.ocr = true;
+    return rec;
+  } finally {
+    try{ if (worker && worker.terminate){ var wt2 = worker.terminate(); if (wt2 && wt2.catch) wt2.catch(function(){}); } }catch(e){}
+    try{ if (pdf && pdf.destroy) pdf.destroy(); }catch(e){}
+    OCR.phase = ''; OCR.pageProg = 0; OCR.note = '';
+    try{ if (MODAL_OPEN()) closeModal(); }catch(e){}
+  }
+}
+
 var shQTimer = 0;
 
 /* ================= 检查更新 / 升级（平时不联网，只在点按钮时读一次版本清单） =================
@@ -6562,7 +6890,7 @@ var shQTimer = 0;
    只读版本号、包名、大小、sha256 与下载地址，不带任何本机信息。
    下载交给系统浏览器：安卓壳里 location.href 由 WebViewClient 交给浏览器，
    Windows 壳里 window.open 由宿主改为系统默认浏览器；页面自己不下载、不覆盖安装。 */
-var VER = '1.0.0';
+var VER = '1.1.0';
 var UPD = { busy: false, last: null };
 var UPD_SRC = [
   'https://podcatcher962.github.io/versions.json',
@@ -12534,7 +12862,18 @@ async function exportStudy(){
 }
 
 window.EL = {
-  VERSION: '1.0.0',
+  VERSION: '1.1.0',
+  ocrPdfBook: ocrPdfBook,
+  ocrPackMissing: ocrPackMissing,
+  ocrFileBytes: ocrFileBytes,
+  ocrLocalBase: ocrLocalBase,
+  ocrClearPack: ocrClearPack,
+  ocrCleanPage: ocrCleanPage,
+  ocrTotalBytes: ocrTotalBytes,
+  ocrUrlsFor: ocrUrlsFor,
+  OCR_FILES: OCR_FILES,
+  OCR_BASES: OCR_BASES,
+  getOCR: function(){ return OCR; },
   analyzeBook: analyzeBook,
   splitChapters: splitChapters,
   decodeText: decodeText,
