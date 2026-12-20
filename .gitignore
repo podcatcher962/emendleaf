@@ -2,6 +2,7 @@ _win/build/
 _win/dist/
 _win/llama/
 _win/voice/
+_win/ocr/
 _win/*.spec
 _shots/
 __pycache__/

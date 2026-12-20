@@ -43,7 +43,7 @@ from pathlib import Path
 
 APP_NAME = 'Emendleaf'
 VERSION = '1.1.0'
-BUILD = '2026-12-19'
+BUILD = '2026-12-20'
 
 BG_RGB = (246, 244, 238)
 LOG_PATH = os.environ.get('EMENDLEAF_LOG', '').strip()
@@ -1873,6 +1873,69 @@ def parse_voice_message(raw):
     return None
 
 
+# ── 1.1.0：OCR 组件内置在 EXE 里（_MEIPASS/ocr）；页面按块来读，经 PostWebMessageAsJson 回给页面 ──
+OCR_KEYS = ('pdf.min.js', 'pdf.worker.min.js', 'tesseract.min.js', 'worker.min.js',
+            'core.js', 'chi_sim.traineddata.gz', 'eng.traineddata.gz')
+OC = {'post': None}
+
+
+def ocr_bundled_dir():
+    here = resource_dir()
+    for cand in (here / 'ocr', here.parent / 'ocr'):
+        if cand.is_dir():
+            return cand
+    return None
+
+
+def ocr_bundled_info():
+    d = ocr_bundled_dir()
+    if not d:
+        return {'dir': '', 'ok': False, 'files': {}}
+    files = {}
+    for k in OCR_KEYS:
+        p = d / k
+        files[k] = p.stat().st_size if p.is_file() else 0
+    return {'dir': str(d), 'ok': all(files.get(k, 0) > 0 for k in OCR_KEYS), 'files': files}
+
+
+def ocr_handle(msg):
+    """Read one chunk of a bundled OCR file and post it back as base64."""
+    out = {'el': 'ocr', 'act': 'data', 'id': msg.get('id'), 'key': str(msg.get('key') or '')}
+    try:
+        key = out['key']
+        if key not in OCR_KEYS:
+            out['err'] = 'bad key'
+        else:
+            d = ocr_bundled_dir()
+            p = (d / key) if d else None
+            if not p or not p.is_file():
+                out['err'] = 'missing'
+            else:
+                total = p.stat().st_size
+                try:
+                    off = int(msg.get('off') or 0)
+                    ln = int(msg.get('len') or 0)
+                except Exception:
+                    off, ln = 0, 0
+                if off < 0:
+                    off = 0
+                if off > total:
+                    off = total
+                if ln <= 0 or ln > 2097152:
+                    ln = 393216
+                with open(p, 'rb') as f:
+                    f.seek(off)
+                    raw = f.read(ln)
+                out['total'] = total
+                out['off'] = off
+                out['b64'] = base64.b64encode(raw).decode('ascii') if raw else ''
+    except Exception as ex:
+        out['err'] = 'read error: %r' % (ex,)
+    post = OC.get('post')
+    if post:
+        post(out)
+
+
 def filter_for(ext):
     ext = (ext or '').lower()
     if ext == '.txt':
@@ -2082,6 +2145,15 @@ def run_gui():
                         flog('save message name=%s b64len=%d' % (parsed[0], len(parsed[1])))
                         do_save(parsed[0], parsed[1])
                         return
+                    omsg = None
+                    if '"ocr"' in raw_msg:
+                        try:
+                            omsg = json.loads(raw_msg)
+                        except Exception:
+                            omsg = None
+                    if isinstance(omsg, dict) and omsg.get('el') == 'ocr':
+                        ocr_handle(omsg)
+                        return
                     lmsg = parse_llama_message(raw_msg)
                     if lmsg:
                         flog('llama message act=%s key=%s' % (lmsg.get('act'), lmsg.get('key')))
@@ -2178,6 +2250,7 @@ def run_gui():
 
                     LL['post'] = _post_llama
                     VC['post'] = _post_llama
+                    OC['post'] = _post_llama
 
                     try:
                         st = core.Settings
@@ -2347,10 +2420,15 @@ def selfcheck(outfile):
                        'model_present': voice_model_ok(VOICE_DEFAULT)}
         except Exception as ex3:
             vo_info = {'runtime': False, 'error': repr(ex3)}
+        try:
+            oc_info = ocr_bundled_info()
+        except Exception as ex4:
+            oc_info = {'ok': False, 'error': repr(ex4)}
         frozen = bool(getattr(sys, 'frozen', False))
         info.update({
             'ok': bool(vm and dlls and (llama_info.get('runner') or not frozen)
-                       and (vo_info.get('runtime') or not frozen)),
+                       and (vo_info.get('runtime') or not frozen)
+                       and (oc_info.get('ok') or not frozen)),
             'html_path': str(html_path),
             'html_bytes': len(raw),
             'html_sha256': hashlib.sha256(raw).hexdigest(),
@@ -2362,6 +2440,7 @@ def selfcheck(outfile):
             'dlls': dll_info,
             'llama': llama_info,
             'voice': vo_info,
+            'ocr': oc_info,
             'data_dir': str(data_root()),
         })
     except Exception as ex:

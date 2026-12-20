@@ -183,9 +183,9 @@ rights holder objects, the pack will be withdrawn or replaced.
 
 Scanned-PDF on-device OCR (1.1)
 -------------------------------
-The OCR pack is downloaded on demand in the single-file HTML and Windows
-builds and is bundled, unmodified, inside the Android APK (assets/ocr/, about
-28.8 MB in all: pdf.js legacy build 3.11.174, tesseract.js 5.1.1 and its
+The OCR pack is bundled, unmodified, inside the Android APK (assets/ocr/) and
+the Windows EXE (ocr/, staged from the same files at build time), and is
+downloaded on demand in the single-file HTML build (about 28.8 MB in all: pdf.js legacy build 3.11.174, tesseract.js 5.1.1 and its
 core 5.1.1, Simplified Chinese standard-accuracy and English language data
 from tessdata_fast / tessdata 4.0). The PDF itself is never uploaded; OCR
 runs on the device. Licence and credit:
