@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 import android.view.KeyEvent;
 import android.view.View;
 import android.webkit.PermissionRequest;
@@ -24,7 +26,12 @@ import java.io.StringWriter;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -76,6 +83,18 @@ public class MainActivity extends Activity {
     private boolean finishing = false;
     private volatile boolean volKeys = false;   // 音量键是否交给页面翻页（页面 /__vol 开关控制，默认关）
 
+    // ── 1.2 系统语音朗读：Android WebView 不带 speechSynthesis，由壳接手机自带的 TextToSpeech ──
+    private final Object ttsLk = new Object();
+    private TextToSpeech tts = null;
+    private int ttsInit = 0;            // 0 未建 / 1 初始化中 / 2 可用 / 3 不可用
+    private final Map<String, android.speech.tts.Voice> ttsVoiceMap = new HashMap<String, android.speech.tts.Voice>();
+    private volatile String ttsSt = ""; // queued | speaking | done | error | stopped
+    private volatile String ttsStId = "";
+    private volatile String ttsErr = "";
+
+    // ── 1.3 离线声线包：原生运行时（lib/arm64-v8a）+ 按需下载的模型，由 VoiceHost 管 ──
+    private VoiceHost voice = null;
+
     @Override
     protected void onCreate(Bundle b) {
         try {
@@ -105,6 +124,7 @@ public class MainActivity extends Activity {
 
         saveToken = UUID.randomUUID().toString().replace("-", "")
                 + Long.toHexString(System.nanoTime());
+        try { voice = new VoiceHost(getApplicationContext()); } catch (Throwable t) { voice = null; }
 
         // 只有 debuggable 的调试包（build_apk.py --debug）才开 WebView 远程调试；正式包恒关。
         if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
@@ -175,6 +195,8 @@ public class MainActivity extends Activity {
                 if (!mainErr) pageOk = true;
                 if (url != null && (url.startsWith("http://127.0.0.1:") || url.startsWith("file:"))) {
                     injectSaveHook();
+                    injectTtsShim();
+                    injectVoiceShim();
                 }
             }
 
@@ -282,6 +304,104 @@ public class MainActivity extends Activity {
           + "return orig.apply(this,arguments);"
           + "};"
           + "})();";
+        try { web.evaluateJavascript(js, null); } catch (Throwable t) { }
+    }
+
+    // ── 1.2 页面侧 shim：把 window.speechSynthesis 接到上面的 /__tts ───────────────────
+    //  只在安卓 WebView + 回环 http 下注入；其它环境（网页 / Windows / file:// 兜底）一概不动。
+    //  页面原有朗读逻辑（逐句、断点、暂停=取消可重读、声线选择）一行不用改。
+    private void injectTtsShim() {
+        if (saveToken == null) return;
+        String js =
+            "(function(){"
+          + "try{"
+          + "if(window.__elTtsShim)return;"
+          + "if(location.protocol!=='http:')return;"
+          + "if(!/Android/i.test(navigator.userAgent||''))return;"
+          + "window.__elTtsShim=1;"
+          + "var TK='" + saveToken + "';"
+          + "var cur=null,seq=0,tmr=null,voices=[],vlis=[];"
+          + "function fire(){for(var i=0;i<vlis.length;i++){try{vlis[i]();}catch(e){}}}"
+          + "function loadV(){try{fetch('/__tts?token='+TK).then(function(r){return r.json();}).then(function(d){"
+          + "if(d&&d.ok&&d.voices&&d.voices.length){voices=d.voices.map(function(v){return {name:v.name,voiceURI:v.name,lang:v.lang,'default':!!v.def,localService:true};});fire();}}).catch(function(){});}catch(e){}}"
+          + "function stopT(){if(tmr){clearTimeout(tmr);tmr=null;}}"
+          + "function poll(u,id){stopT();var started=false,dead=false;"
+          + "function tick(){if(dead||cur!==u)return;"
+          + "fetch('/__ttsstate?token='+TK+'&id='+encodeURIComponent(id)).then(function(r){return r.json();}).then(function(d){"
+          + "if(dead||cur!==u)return;var st=(d&&d.st)||'';"
+          + "if(!started&&(st==='speaking'||st==='done')){started=true;try{if(u.onstart)u.onstart({});}catch(e){}}"
+          + "if(st==='done'){dead=true;cur=null;try{if(u.onend)u.onend({});}catch(e){}return;}"
+          + "if(st==='error'){dead=true;cur=null;try{if(u.onerror)u.onerror({error:'synthesis-failed'});}catch(e){}return;}"
+          + "tmr=setTimeout(tick,120);}).catch(function(){if(!dead&&cur===u)tmr=setTimeout(tick,260);});}"
+          + "tmr=setTimeout(tick,50);}"
+          + "var SS={speaking:false,paused:false,"
+          + "getVoices:function(){return voices.slice();},"
+          + "addEventListener:function(t,fn){if(t==='voiceschanged'&&fn)vlis.push(fn);},"
+          + "removeEventListener:function(t,fn){if(t==='voiceschanged'){var i=vlis.indexOf(fn);if(i>=0)vlis.splice(i,1);}},"
+          + "cancel:function(){stopT();cur=null;try{fetch('/__tts?token='+TK+'&act=stop',{method:'POST',body:'{}'});}catch(e){}},"
+          + "pause:function(){},resume:function(){},"
+          + "speak:function(u){stopT();cur=u;var id=String(++seq);"
+          + "var o={id:id,text:String(u.text||''),rate:u.rate||1,pitch:u.pitch||1,lang:u.lang||'',voice:(u.voice&&(u.voice.name||u.voice.voiceURI))||''};"
+          + "try{fetch('/__tts?token='+TK,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)}).then(function(r){return r.json();}).then(function(d){"
+          + "if(cur!==u)return;if(!d||!d.ok){cur=null;try{if(u.onerror)u.onerror({error:'synthesis-unavailable'});}catch(e){}return;}poll(u,id);"
+          + "}).catch(function(){if(cur===u){cur=null;try{if(u.onerror)u.onerror({error:'network'});}catch(e){}}});}catch(e){cur=null;try{if(u.onerror)u.onerror({error:'exception'});}catch(x){}}}};"
+          + "var UU=function(text){this.text=String(text||'');this.lang='';this.rate=1;this.pitch=1;this.voice=null;this.onstart=null;this.onend=null;this.onerror=null;};"
+          + "try{Object.defineProperty(window,'speechSynthesis',{value:SS,configurable:true,writable:true});}catch(e){try{window.speechSynthesis=SS;}catch(x){}}"
+          + "try{Object.defineProperty(window,'SpeechSynthesisUtterance',{value:UU,configurable:true,writable:true});}catch(e){try{window.SpeechSynthesisUtterance=UU;}catch(x){}}"
+          + "loadV();setTimeout(loadV,1500);"
+          + "}catch(e){}"
+          + "})();";
+        try { web.evaluateJavascript(js, null); } catch (Throwable t) { }
+    }
+
+    // ── 1.3 离线声线包：/__voice（POST 页面消息）与 /__voice/events（GET 拉事件）──
+    //  与 /__tts 一样要本次启动令牌 + 同源校验。合成/下载都在 VoiceHost 里另起线程，这里马上返回。
+    private void handleVoice(Socket c, InputStream in, String[] lines, String method, String query) {
+        if (!ttsTokOk(lines, query)) { err(c, 403, "令牌不对"); return; }
+        if (!"POST".equals(method)) { err(c, 405, "只收 POST"); return; }
+        String body = readBody(in, lines, 131072);
+        org.json.JSONObject o = null;
+        try { o = new org.json.JSONObject(body); } catch (Throwable t) { }
+        if (o == null || voice == null) { sendJson(c, "{\"ok\":false}"); return; }
+        try { voice.handle(o); } catch (Throwable t) { }
+        sendJson(c, "{\"ok\":true}");
+    }
+
+    private void handleVoiceEvents(Socket c, String query) {
+        if (!ttsTokOk(null, query)) { err(c, 403, "令牌不对"); return; }
+        long since = 0;
+        try { since = Long.parseLong(String.valueOf(qval(query, "since")).trim()); } catch (Throwable t) { since = 0; }
+        sendJson(c, voice == null ? "{\"ok\":true,\"seq\":0,\"events\":[]}" : voice.poll(since));
+    }
+
+    // ── 1.3 页面侧影子桥：把 window.chrome.webview 接到 /__voice ───────────────────
+    //  安卓 WebView 没有 chrome.webview；页面找声线宿主只看它，所以页面加载完后补一个只走
+    //  voice 的（带 __elVoice 标记：页面据此不把 OCR / 本机模型误认成有桌面宿主）。
+    private void injectVoiceShim() {
+        if (saveToken == null) return;
+        String js =
+            "(function(){try{"
+          + "if(window.__elVoiceShim)return;"
+          + "if(location.protocol!=='http:')return;"
+          + "if(!/Android/i.test(navigator.userAgent||''))return;"
+          + "if(window.chrome&&window.chrome.webview)return;"
+          + "window.__elVoiceShim=1;"
+          + "var TK='" + saveToken + "';"
+          + "var lis=[],since=0,busy=false;"
+          + "function fire(m){for(var i=0;i<lis.length;i++){try{lis[i]({data:JSON.stringify(m)});}catch(e){}}}"
+          + "function poll(){if(busy)return;if(!lis.length){setTimeout(poll,400);return;}busy=true;"
+          + "fetch('/__voice/events?token='+TK+'&since='+since,{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){busy=false;"
+          + "if(d&&typeof d.seq==='number'&&d.seq>since)since=d.seq;"
+          + "if(d&&d.events&&d.events.length){for(var i=0;i<d.events.length;i++)fire(d.events[i]);}"
+          + "setTimeout(poll,80);}).catch(function(){busy=false;setTimeout(poll,500);});}"
+          + "var WV={__elVoice:1,"
+          + "addEventListener:function(t,fn){if(t==='message'&&fn&&lis.indexOf(fn)<0){lis.push(fn);if(lis.length===1)setTimeout(poll,20);}},"
+          + "removeEventListener:function(t,fn){var i=lis.indexOf(fn);if(i>=0)lis.splice(i,1);},"
+          + "postMessage:function(s){var o;try{o=(typeof s==='string')?JSON.parse(s):s;}catch(e){return;}if(!o||o.el!=='voice')return;"
+          + "try{fetch('/__voice?token='+TK,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)}).catch(function(){});}catch(e){}}};"
+          + "try{window.chrome=window.chrome||{};}catch(e){}"
+          + "try{Object.defineProperty(window.chrome,'webview',{value:WV,configurable:true,writable:true});}catch(e){try{window.chrome.webview=WV;}catch(x){}}"
+          + "}catch(e){}})();";
         try { web.evaluateJavascript(js, null); } catch (Throwable t) { }
     }
 
@@ -413,6 +533,10 @@ public class MainActivity extends Activity {
 
             if (path.equals("/__vol")) { handleVol(c, query); return; }
             if (path.equals("/__save")) { handleSave(c, in, lines, method, query); return; }
+            if (path.equals("/__tts")) { handleTts(c, in, lines, method, query); return; }
+            if (path.equals("/__ttsstate")) { handleTtsState(c, query); return; }
+            if (path.equals("/__voice")) { handleVoice(c, in, lines, method, query); return; }
+            if (path.equals("/__voice/events")) { handleVoiceEvents(c, query); return; }
 
             if (!"GET".equals(method) && !"HEAD".equals(method)) { err(c, 405, "只读"); return; }
             if (path.equals("/")) path = "/index.html";
@@ -460,6 +584,257 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             try { c.close(); } catch (Exception x) { }
         }
+    }
+
+    // ── 1.2 系统语音朗读：/__tts 与 /__ttsstate ─────────────────────────
+    //  只驱动手机自带的 TextToSpeech（离线、不联网、不写文件）。
+    //  WebView 没有 speechSynthesis：页面加载完后壳注入一小段 shim，把 speechSynthesis 接到这里。
+    //  两个口都要本次启动的令牌 + 同源校验，别的应用连不上来。
+    private boolean ttsTokOk(String[] lines, String query) {
+        String token = qval(query, "token");
+        if (saveToken == null || token == null || !saveToken.equals(token)) return false;
+        String origin = lines == null ? null : header(lines, "origin");
+        if (origin != null && !origin.equals("http://127.0.0.1:" + port)) return false;
+        return true;
+    }
+
+    private void ttsEnsure() {
+        synchronized (ttsLk) {
+            if (ttsInit != 0) return;
+            ttsInit = 1;
+        }
+        runOnUiThread(new Runnable() {
+            public void run() {
+                try {
+                    TextToSpeech x = new TextToSpeech(MainActivity.this, new TextToSpeech.OnInitListener() {
+                        public void onInit(int status) {
+                            synchronized (ttsLk) {
+                                if (status == TextToSpeech.SUCCESS && tts != null) {
+                                    ttsInit = 2;
+                                    try {
+                                        tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                                            public void onStart(String uid) {
+                                                if (uid != null && uid.equals(ttsStId)) ttsSt = "speaking";
+                                            }
+                                            public void onDone(String uid) {
+                                                if (uid != null && uid.equals(ttsStId)) ttsSt = "done";
+                                            }
+                                            @SuppressWarnings("deprecation")
+                                            public void onError(String uid) {
+                                                if (uid != null && uid.equals(ttsStId)) { ttsSt = "error"; ttsErr = "tts_error"; }
+                                            }
+                                            public void onError(String uid, int code) {
+                                                if (uid != null && uid.equals(ttsStId)) { ttsSt = "error"; ttsErr = "code_" + code; }
+                                            }
+                                            public void onStop(String uid, boolean interrupted) {
+                                                if (uid != null && uid.equals(ttsStId) && !"done".equals(ttsSt)) ttsSt = "stopped";
+                                            }
+                                        });
+                                    } catch (Throwable t) { }
+                                } else {
+                                    ttsInit = 3;
+                                }
+                                ttsLk.notifyAll();
+                            }
+                        }
+                    });
+                    tts = x;
+                } catch (Throwable t) {
+                    synchronized (ttsLk) { ttsInit = 3; ttsLk.notifyAll(); }
+                }
+            }
+        });
+    }
+
+    private boolean ttsWait(long ms) {
+        synchronized (ttsLk) {
+            long end = System.currentTimeMillis() + ms;
+            while (ttsInit == 1) {
+                long left = end - System.currentTimeMillis();
+                if (left <= 0) break;
+                try { ttsLk.wait(Math.min(left, 200)); } catch (Exception e) { break; }
+            }
+            return ttsInit == 2;
+        }
+    }
+
+    private static String jesc(String s) {
+        if (s == null) return "";
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            if (ch == '"' || ch == '\\') sb.append('\\').append(ch);
+            else if (ch == '\n') sb.append("\\n");
+            else if (ch == '\r') sb.append("\\r");
+            else if (ch == '\t') sb.append("\\t");
+            else if (ch < 0x20) sb.append(String.format("\\u%04x", (int) ch));
+            else sb.append(ch);
+        }
+        return sb.toString();
+    }
+
+    private void sendJson(Socket c, String s) {
+        try {
+            byte[] bb = s.getBytes("UTF-8");
+            OutputStream out = c.getOutputStream();
+            out.write(("HTTP/1.1 200 OK\r\nContent-Type: application/json; charset=utf-8\r\n"
+                    + "Content-Length: " + bb.length + "\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n").getBytes("UTF-8"));
+            out.write(bb);
+            out.flush();
+            c.close();
+        } catch (Exception e) { try { c.close(); } catch (Exception x) { } }
+    }
+
+    private void handleTtsState(Socket c, String query) {
+        if (!ttsTokOk(null, query)) { err(c, 403, "令牌不对"); return; }
+        String id = qval(query, "id");
+        String st = (id != null && id.equals(ttsStId)) ? ttsSt : "";
+        sendJson(c, "{\"st\":\"" + jesc(st) + "\",\"err\":\"" + jesc(ttsErr) + "\"}");
+    }
+
+    private String readBody(InputStream in, String[] lines, int max) {
+        try {
+            long len = Long.parseLong(String.valueOf(header(lines, "content-length")).trim());
+            if (len <= 0 || len > max) return "";
+            byte[] buf = new byte[(int) len];
+            int got = 0;
+            while (got < len) {
+                int n = in.read(buf, got, (int) (len - got));
+                if (n < 0) break;
+                got += n;
+            }
+            return new String(buf, 0, got, "UTF-8");
+        } catch (Throwable t) { return ""; }
+    }
+
+    private void handleTts(Socket c, InputStream in, String[] lines, String method, String query) {
+        if (!ttsTokOk(lines, query)) { err(c, 403, "令牌不对"); return; }
+        String qact = qval(query, "act");
+        if ("stop".equals(qact)) {
+            ttsStopSpeak();
+            try { if ("POST".equals(method)) readBody(in, lines, 4096); } catch (Throwable t) { }
+            sendJson(c, "{\"ok\":true}");
+            return;
+        }
+        if (!"POST".equals(method)) {
+            // GET = 列出手机自带的本地语音（需要联网的、没装数据的一律不列）
+            ttsEnsure();
+            boolean ok = ttsWait(6000);
+            StringBuilder sb = new StringBuilder("{\"ok\":true,\"ready\":");
+            sb.append(ok ? "true" : "false").append(",\"voices\":[");
+            boolean first = true;
+            if (ok && tts != null) {
+                try {
+                    List<android.speech.tts.Voice> vs = new ArrayList<android.speech.tts.Voice>();
+                    java.util.Set<android.speech.tts.Voice> all = tts.getVoices();
+                    if (all != null) {
+                        for (android.speech.tts.Voice v : all) {
+                            if (v == null) continue;
+                            try {
+                                if (v.isNetworkConnectionRequired()) continue;
+                                java.util.Set<String> ft = v.getFeatures();
+                                if (ft != null && (ft.contains("notInstalled") || ft.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED))) continue;
+                            } catch (Throwable t) { }
+                            vs.add(v);
+                        }
+                    }
+                    Collections.sort(vs, new Comparator<android.speech.tts.Voice>() {
+                        public int compare(android.speech.tts.Voice a, android.speech.tts.Voice b) {
+                            String la = a.getLocale() == null ? "" : a.getLocale().getLanguage();
+                            String lb = b.getLocale() == null ? "" : b.getLocale().getLanguage();
+                            boolean za = "zh".equals(la), zb = "zh".equals(lb);
+                            if (za != zb) return za ? -1 : 1;
+                            return String.valueOf(a.getName()).compareTo(String.valueOf(b.getName()));
+                        }
+                    });
+                    synchronized (ttsVoiceMap) {
+                        ttsVoiceMap.clear();
+                        int lim = Math.min(vs.size(), 40);
+                        for (int i = 0; i < lim; i++) {
+                            android.speech.tts.Voice v = vs.get(i);
+                            ttsVoiceMap.put(v.getName(), v);
+                            if (!first) sb.append(',');
+                            first = false;
+                            String lg = v.getLocale() != null ? v.getLocale().toLanguageTag() : "";
+                            sb.append("{\"name\":\"").append(jesc(v.getName())).append("\",\"lang\":\"").append(jesc(lg))
+                              .append("\",\"def\":").append(i == 0 ? "true" : "false").append('}');
+                        }
+                    }
+                } catch (Throwable t) { }
+            }
+            if (first) {
+                String lg = Locale.getDefault().toLanguageTag();
+                sb.append("{\"name\":\"系统默认语音\",\"lang\":\"").append(jesc(lg)).append("\",\"def\":true}");
+            }
+            sb.append("]}");
+            sendJson(c, sb.toString());
+            return;
+        }
+        String body = readBody(in, lines, 65536);
+        String id = "", text = "", lang = "", voice = "";
+        float rate = 1.0f, pitch = 1.0f;
+        try {
+            org.json.JSONObject o = new org.json.JSONObject(body);
+            id = o.optString("id", "");
+            text = o.optString("text", "");
+            lang = o.optString("lang", "");
+            voice = o.optString("voice", "");
+            rate = (float) o.optDouble("rate", 1.0);
+            pitch = (float) o.optDouble("pitch", 1.0);
+        } catch (Throwable t) { }
+        if (text.length() == 0 || text.length() > 4000 || id.length() == 0) { sendJson(c, "{\"ok\":false,\"err\":\"text\"}"); return; }
+        if (!(rate >= 0.3 && rate <= 3)) rate = 1.0f;
+        if (!(pitch >= 0.3 && pitch <= 2)) pitch = 1.0f;
+        ttsEnsure();
+        if (!ttsWait(6000)) { sendJson(c, "{\"ok\":false,\"err\":\"no_tts\"}"); return; }
+        final String fid = id, ftext = text, flang = lang, fvoice = voice;
+        final float frate = rate, fpitch = pitch;
+        ttsErr = "";
+        ttsStId = fid;
+        ttsSt = "queued";
+        runOnUiThread(new Runnable() {
+            public void run() {
+                try {
+                    final TextToSpeech t = tts;
+                    if (t == null) throw new Exception("no tts");
+                    boolean voiceSet = false;
+                    if (fvoice.length() > 0) {
+                        android.speech.tts.Voice v = null;
+                        synchronized (ttsVoiceMap) { v = ttsVoiceMap.get(fvoice); }
+                        if (v != null) {
+                            try { voiceSet = (t.setVoice(v) == TextToSpeech.SUCCESS); } catch (Throwable x) { voiceSet = false; }
+                        }
+                    }
+                    if (!voiceSet) {
+                        Locale loc = null;
+                        try { if (flang.length() > 0) loc = Locale.forLanguageTag(flang); } catch (Throwable x) { }
+                        if (loc == null) loc = Locale.getDefault();
+                        int r = t.setLanguage(loc);
+                        if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) {
+                            t.setLanguage(Locale.getDefault());
+                        }
+                    }
+                    t.setSpeechRate(frate);
+                    t.setPitch(fpitch);
+                    int q = t.speak(ftext, TextToSpeech.QUEUE_FLUSH, null, fid);
+                    if (fid.equals(ttsStId)) {
+                        if (q != TextToSpeech.SUCCESS) { ttsSt = "error"; ttsErr = "queue"; }
+                    }
+                } catch (Throwable x) {
+                    if (fid.equals(ttsStId)) { ttsSt = "error"; ttsErr = String.valueOf(x.getMessage()); }
+                }
+            }
+        });
+        sendJson(c, "{\"ok\":true}");
+    }
+
+    private void ttsStopSpeak() {
+        final TextToSpeech t = tts;
+        if (t == null) return;
+        if (ttsStId != null && !"".equals(ttsStId) && !"done".equals(ttsSt)) ttsSt = "stopped";
+        runOnUiThread(new Runnable() {
+            public void run() { try { t.stop(); } catch (Throwable x) { } }
+        });
     }
 
     // ── 唯一的写口：POST /__save ───────────────────────────────────────
@@ -682,6 +1057,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         try { if (server != null) server.close(); } catch (Exception e) { }
+        try { if (tts != null) { tts.stop(); tts.shutdown(); } } catch (Throwable t) { }
+        try { if (voice != null) voice.shutdown(); } catch (Throwable t) { }
         super.onDestroy();
     }
 }

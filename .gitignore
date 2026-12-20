@@ -13,3 +13,5 @@ __pycache__/
 *.dll
 android/ocrlibs/*
 !android/ocrlibs/README.md
+android/voicelibs/*
+!android/voicelibs/README.md

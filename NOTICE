@@ -72,7 +72,7 @@ Windows 版随附 llama.cpp 的运行二进制（llama-server.exe 及其 DLL）�
 随附的运行组件为上游未修改的构建，其许可与 Emendleaf 自身代码的 MIT 许可相互独立。
 
 ────────────────────────────────────────────────────────
-声线包：语音引擎与声线包（仅 Windows 桌面版）
+声线包：语音引擎与声线包（Windows 桌面版 / 安卓版）
 ────────────────────────────────────────────────────────
 
 Windows 版安装包内置了一份未修改的语音合成运行时（sherpa-onnx 的 Python 扩展
@@ -90,6 +90,14 @@ Windows 版安装包内置了一份未修改的语音合成运行时（sherpa-on
   See the repository's LICENSE file for the full licence text.
 
 这两个组件为上游未修改的构建，其许可与 Emendleaf 自身代码的 MIT 许可相互独立。
+
+安卓 APK 同样内置了一份未修改的语音合成运行时（sherpa-onnx 2.0.4 的 Android 预编译库，
+取自官方 com.k2fsa.sherpa.onnx 的 Maven 发布包：lib/arm64-v8a/ 下的 libonnxruntime.so、
+libsherpa-onnx-c-api.so、libsherpa-onnx-cxx-api.so、libsherpa-onnx-jni.so，以及该发布包
+自带的 Java 包装类），并附带 JetBrains 的 Kotlin 标准库（kotlin-stdlib 1.9.24，
+Apache License 2.0，https://github.com/JetBrains/kotlin ）供包装类运行。
+这些同样是上游未修改的构建，许可与 Emendleaf 自身代码的 MIT 许可相互独立；
+安卓版把声线包解到应用私有目录的 voices 文件夹，不写入公共存储。
 
 声线包不随安装包附带，由用户在软件内「朗读设置」里点「下载」时按需下载，
 共三个（单包 122.0–309.0 MB，合计约 596 MB；三个包都能读中文和英文；清朗 · 24 kHz 因 int8 量化底噪偏重已撤下，不再提供），各包内均附有对应的许可原文：
@@ -123,7 +131,7 @@ Windows 版安装包内置了一份未修改的语音合成运行时（sherpa-on
 不代表原作者认可本软件；如权利人提出异议，会撤下或更换相应声线包。
 
 ────────────────────────────────────────────────────────
-Voice packs: engine and packs (Windows desktop build)
+Voice packs: engine and packs (Windows desktop and Android builds)
 ────────────────────────────────────────────────────────
 
 The Windows build bundles an unmodified speech synthesis runtime (the sherpa-onnx
@@ -143,6 +151,16 @@ into speech on this device:
 
 Both are unmodified upstream builds; their licences are separate from, and do not
 change, the MIT licence of Emendleaf's own code.
+
+The Android APK likewise bundles an unmodified speech synthesis runtime — the Android
+prebuilt libraries of sherpa-onnx 2.0.4 from the official com.k2fsa.sherpa.onnx Maven
+artifact (lib/arm64-v8a/: libonnxruntime.so, libsherpa-onnx-c-api.so,
+libsherpa-onnx-cxx-api.so, libsherpa-onnx-jni.so, together with that artifact's Java
+wrapper classes) — and JetBrains' Kotlin standard library (kotlin-stdlib 1.9.24,
+Apache License 2.0, https://github.com/JetBrains/kotlin ) needed by those wrapper
+classes. They are unmodified upstream builds whose licences are separate from, and do
+not change, the MIT licence of Emendleaf's own code; on Android the voice packs are
+unpacked into the voices folder of the app's private storage, never into shared storage.
 
 Voice packs are not bundled in the installer; the user downloads them on demand
 with "Download" under Read-aloud settings. There are three packs (122.0–309.0 MB

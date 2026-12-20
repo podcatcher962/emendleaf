@@ -15,12 +15,12 @@ VSVersionInfo(
       StringTable('040904B0', [
         StringStruct('CompanyName', 'Lanlan Eternal'),
         StringStruct('FileDescription', 'Emendleaf - lightweight reading companion'),
-        StringStruct('FileVersion', '1.1.0.0'),
+        StringStruct('FileVersion', '1.2.0.0'),
         StringStruct('InternalName', 'Emendleaf'),
         StringStruct('LegalCopyright', 'Copyright (c) 2026 Lanlan Eternal (MIT License)'),
         StringStruct('OriginalFilename', 'Emendleaf.exe'),
         StringStruct('ProductName', 'Emendleaf'),
-        StringStruct('ProductVersion', '1.1.0.0')
+        StringStruct('ProductVersion', '1.2.0.0')
       ])
     ]),
     VarFileInfo([VarStruct('Translation', [1033, 1200])])

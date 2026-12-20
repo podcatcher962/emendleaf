@@ -10,6 +10,7 @@
 import hashlib
 import io
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -47,10 +48,25 @@ OCR_FILES = [
     ("eng.traineddata.gz", "eng.traineddata.gz", 2952873, "45b4cb346724ac1774f1c36f42f182b887bcdb28ebe63e6fff90ac41f3fcff91"),
 ]
 
+# 1.3 安卓离线声线：sherpa-onnx 2.0.4（与 Windows 版 2.0.1 同为 2.x）的 arm64-v8a 原生库（打进 APK lib/arm64-v8a/）、
+# 官方 Java 包装 classes.jar、以及它运行时需要的 kotlin 标准库（两者只进 dex，约 1.9 MB）。
+VOICELIBS = os.path.join(HERE, "voicelibs")
+VOICE_SOS = [
+    ("libonnxruntime.so", 22249560, "33847ad43bffe204699fd4a27f7f3603452a8cdaf2f9a44983a0bc31ffcf2da1"),
+    ("libsherpa-onnx-c-api.so", 6535656, "bec2eeb657c96ed3bc50c309f7b3b7056d388d3cdc657f9404905f9069553751"),
+    ("libsherpa-onnx-cxx-api.so", 1490296, "365a6af356ab2932dbaaa1712a759f507ef75788248c2ddc5b6b82d2c02affab"),
+    ("libsherpa-onnx-jni.so", 6957408, "1df70a2f964d0a5d0ecc91c68fb989c2d3e65a012da20d64e7118994dac49853"),
+]
+VOICE_JARS = [
+    ("sherpa-classes.jar", 263418, "9a265f3a7f9e3c28aaa2f7922f4725d33b4b0b7e72f565851b841e0333dfd4b3"),
+    ("kotlin-stdlib.jar", 1718956, "858b902696da9cf585ab9d98ffc1c2712269828354dfe9107e3711b084a36468"),
+]
+JAVA2 = os.path.join(HERE, "VoiceHost.java")
+
 PKG = "com.lanlan.emendleaf"
 APP_NAME = "Emendleaf"
-VER_NAME = "1.1.0"
-VER_CODE = 110
+VER_NAME = "1.2.0"
+VER_CODE = 120
 # --debug：另装一个并存包（com.lanlan.emendleaf.dbg），debuggable + WebView 远程调试，
 # 供 adb forward + CDP 在真机上跑真实触摸事件；正式包不受影响。
 DBG = "--debug" in sys.argv
@@ -86,6 +102,13 @@ MANIFEST = '''<?xml version="1.0" encoding="utf-8"?>
     <!-- 只有一条：WebView 加载 http://127.0.0.1:<port> 需要 INTERNET。
          应用层不发任何外网请求，服务只 bind 127.0.0.1（见 MainActivity 顶部说明）。 -->
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- 1.2：绑定手机自带的朗读引擎（TextToSpeech）。Android 11+ 需要声明可见性，否则 onInit 直接失败。 -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
 
     <application
         android:label="{APP_NAME}"
@@ -141,9 +164,18 @@ def check_tools():
 
 def main():
     check_tools()
-    for p in (HTML, ICO, JAVA):
+    for p in (HTML, ICO, JAVA, JAVA2):
         if not os.path.isfile(p):
             print("!! 缺少", p)
+            sys.exit(1)
+    for nm, size, sha in VOICE_SOS + VOICE_JARS:
+        fp = os.path.join(VOICELIBS, nm)
+        if not os.path.isfile(fp):
+            print("!! 缺少声线运行时", fp)
+            sys.exit(1)
+        _b = open(fp, "rb").read()
+        if len(_b) != size or hashlib.sha256(_b).hexdigest() != sha:
+            print("!! 声线运行时不符（大小或 sha256）：", nm, len(_b))
             sys.exit(1)
     for src, key, size, sha in OCR_FILES:
         fp = os.path.join(OCRLIBS, src)
@@ -217,10 +249,14 @@ def main():
     src_pkg = os.path.join(WD, "src", "com", "lanlan", "emendleaf")
     os.makedirs(src_pkg, exist_ok=True)
     java_dst = os.path.join(src_pkg, "MainActivity.java")
+    java2_dst = os.path.join(src_pkg, "VoiceHost.java")
     shutil.copy2(JAVA, java_dst)
+    shutil.copy2(JAVA2, java2_dst)
     cls = os.path.join(WD, "classes")
+    jars = [os.path.join(VOICELIBS, nm) for nm, _s, _h in VOICE_JARS]
+    cp = ANDROID_JAR + os.pathsep + os.pathsep.join(jars)
     sh([JAVAC, "-encoding", "UTF-8", "-source", "8", "-target", "8",
-        "-classpath", ANDROID_JAR, "-d", cls, java_dst])
+        "-classpath", cp, "-d", cls, java_dst, java2_dst])
     dex_dir = os.path.join(WD, "dex")
     os.makedirs(dex_dir, exist_ok=True)
     cls_files = []
@@ -231,7 +267,7 @@ def main():
     cls_files.sort()
     print("javac 产出 %d 个 class：%s" % (
         len(cls_files), ", ".join(os.path.basename(x) for x in cls_files)))
-    sh([D8, "--release", "--lib", ANDROID_JAR, "--output", dex_dir] + cls_files)
+    sh([D8, "--release", "--lib", ANDROID_JAR, "--output", dex_dir] + cls_files + jars)
 
     # 6. aapt2 link
     reszip = os.path.join(WD, "res.zip")
@@ -247,6 +283,8 @@ def main():
                                          if f.endswith(".dex")][0])
     with zipfile.ZipFile(base, "a", zipfile.ZIP_DEFLATED) as z:
         z.write(dexfile, "classes.dex")
+        for nm, _s, _h in VOICE_SOS:
+            z.write(os.path.join(VOICELIBS, nm), "lib/arm64-v8a/" + nm)
 
     # 8. zipalign + 签名
     aligned = os.path.join(WD, "aligned.apk")
@@ -284,10 +322,12 @@ def main():
        "allowBackup(0x01010280)=false" in sh([AAPT2, "dump", "xmltree", OUT_APK,
                                               "--file", "AndroidManifest.xml"]))
     _dex_txt = open(dexfile, "rb").read().decode("utf-8", "ignore")
-    ck("没有第三方 SDK（dex 里只有本包类）",
+    ck("没有统计/广告 SDK（dex 只有本包、sherpa-onnx 官方包装与 kotlin 标准库）",
        not any(k in _dex_txt for k in ("Lcom/umeng", "Lcom/tencent", "Lcom/qq/e", "Lcom/bytedance",
                                         "Lcom/alibaba", "Lcom/google/android/gms", "io/reactivex",
-                                        "okhttp3", "Lcom/facebook")))
+                                        "okhttp3", "Lcom/facebook"))
+       and "Lcom/k2fsa/sherpa/onnx/OfflineTts;" in _dex_txt
+       and "Lkotlin/jvm/internal/Intrinsics;" in _dex_txt)
     ck("有启动图标入口", "launchable-activity" in badging)
     ck("最低支持 Android 5.0", "sdkVersion:'21'" in badging)
 
@@ -297,6 +337,11 @@ def main():
         _omiss = [k for _s, k, sz, _h in OCR_FILES
                   if ("assets/ocr/" + k) not in names or z.getinfo("assets/ocr/" + k).file_size != sz]
         ck("assets/ocr/ 内置 OCR 组件齐全（7 个文件、大小一致）", not _omiss, _omiss if _omiss else "%d B" % sum(x[2] for x in OCR_FILES))
+        _smiss = [nm for nm, sz, _h in VOICE_SOS
+                  if ("lib/arm64-v8a/" + nm) not in names
+                  or z.getinfo("lib/arm64-v8a/" + nm).file_size != sz]
+        ck("lib/arm64-v8a 内置声线运行时（sherpa-onnx 2.0.4 四个 .so，大小一致）", not _smiss,
+           _smiss if _smiss else "%d B" % sum(x[1] for x in VOICE_SOS))
         ck("dex 在里面", any(n.startswith("classes") and n.endswith(".dex") for n in names))
         _defined = set(dex_classes(z.read("classes.dex")))
         _want = {"L" + os.path.relpath(f, cls).replace(os.sep, "/")[:-6] + ";"
@@ -308,7 +353,7 @@ def main():
         ck("内嵌页面与源文件逐字节一致", raw == open(HTML, "rb").read(),
            "%d B / md5 %s" % (len(raw), hashlib.md5(raw).hexdigest()[:8]))
         txt = raw.decode("utf-8", "replace")
-        ck("页里是 1.1.0", "VERSION: '1.1.0'" in txt)
+        ck("页里是 1.2.0", "VERSION: '1.2.0'" in txt)
         ck("页里有段距设置", 'data-key="ps"' in txt)
         ck("页里有左右半屏翻页与长按编辑", "readerZone" in txt and "tapTurn" in txt)
         ck("页里有返回键钩子 __elBack", "__elBack" in txt)
@@ -331,8 +376,11 @@ def main():
                                   'function ttsStart', 'function setImmersive', 'function ttsSents',
                                   'data-act="selColor"', 'data-act="sbSelPara"', 'function ctxTtsRun', 'function selInfo', 'function applySelMark'))
            and 'EN中文' not in txt)
-        ck("页里有 0.16 更强档 Qwen3.5-2B（三档）、0.17 角色声线 / 人物对话、0.18–0.20 导师团、1.0 人物/关系强化（三包，清朗已撤下）与 1.1 扫描版 PDF 本机 OCR",
-           all(k in txt for k in ('v1.1.0 · 单文件 HTML', '扫描版 PDF 本机 OCR', 'pdfjs-dist', 'tesseract.js', "strong: { name: 'Qwen3.5-2B'", '1280835840',
+        ck("页里有 1.3 安卓声线桥钩子（vpBind 等 shim 出现再绑、__elVoice 标记不冒充桌面宿主）",
+           all(k in txt for k in ('function vpBind', 'VP.bound', '__elVoice', '__elVoiceShim')) is False
+           and all(k in txt for k in ('function vpBind', 'VP.bound', '__elVoice')))
+        ck("页里有 0.16 更强档 Qwen3.5-2B（三档）、0.17 角色声线 / 人物对话、0.18–0.20 导师团、1.0 人物/关系强化（三包，清朗已撤下）、1.1 扫描版 PDF 本机 OCR 与 1.2 安卓朗读 / 声线包文案",
+           all(k in txt for k in ('v1.2.0 · 单文件 HTML', '扫描版 PDF 本机 OCR', '1.2 做的是<b>安卓版的朗读</b>', '安卓 APK 与 Windows 版里内置', '安卓版接入手机自带的系统语音', 'pdfjs-dist', 'tesseract.js', "strong: { name: 'Qwen3.5-2B'", '1280835840',
                                   "['strong', 'main', 'small']", 'Qwen3.5-2B Q4_K_M 约 1.28 GB',
                                   'function vpOnMsg', 'function vttsSidFor', 'function roleSend',
                                   'data-act="vpDownload"', '和 TA 对话',
@@ -366,10 +414,37 @@ def main():
     ck("返回键交给页面 __elBack", "__elBack" in _code and "onBackPressed" in _code)
     ck("音量键交给页面：/__vol 开关 + onKeyDown 调 __elVol",
        "/__vol" in _code and "volKeys" in _code and "onKeyDown" in _code and "__elVol" in _code)
+    ck("1.2 安卓壳接系统语音：/__tts 要令牌、只用本机 TTS、页面注入 shim 替代 speechSynthesis",
+       "/__tts" in _code and "/__ttsstate" in _code and "ttsTokOk" in _code
+       and "TextToSpeech" in _code and "injectTtsShim" in _code and "speechSynthesis" in _code
+       and "getNetworkConnectionRequired" not in _code and "setVoice" in _code
+       and "android.intent.action.TTS_SERVICE" in MANIFEST)
+    ck("TTS 只列本地语音（不联网），不新增任何权限",
+       "isNetworkConnectionRequired" in _code and _got == {"android.permission.INTERNET"})
     ck("文件选择器白名单含 PDF / DOCX / HTML / MOBI（缺 PDF 时系统选择器里是灰色不可选）",
        "EXTRA_MIME_TYPES" in _code and '"application/pdf"' in _code
        and "officedocument.wordprocessingml.document" in _code and '"text/html"' in _code
        and "x-mobipocket-ebook" in _code)
+    _vh = io.open(JAVA2, encoding="utf-8").read()
+    _vcode = "\n".join(l for l in _vh.splitlines()
+                        if not l.strip().startswith(("*", "//", "/*", "*/")))
+    _urls = re.findall(r'https://[A-Za-z0-9./_-]+', _vcode)
+    _base = "https://github.com/podcatcher962/emendleaf/releases/download/v1.0.0/"
+    ck("1.3 安卓离线声线：VoiceHost 用 sherpa-onnx 本机合成；下载只连三个固定源（github 直连 / gh-proxy.com / gh-proxy.org）",
+       "OfflineTts" in _vcode and "generate(" in _vcode and _base in _vcode
+       and '"https://gh-proxy.com/" + REL + zip' in _vcode and '"https://gh-proxy.org/" + REL + zip' in _vcode
+       and len(_urls) > 0 and all(u.startswith(_base) or u in ("https://gh-proxy.com/", "https://gh-proxy.org/") for u in _urls),
+       "%d 个地址" % len(set(_urls)))
+    ck("声线模型只落应用私有目录 files/voices，校验 sha256 后才解压；只解 prefix/ 下文件、拒 .. 与反斜杠",
+       '"voices"' in _vcode and "getFilesDir()" in _vcode and "sha256(" in _vcode
+       and "MessageDigest" in _vcode and "ZipInputStream" in _vcode and 'contains("..")' in _vcode
+       and "startsWith(p.prefix)" in _vcode)
+    ck("声线桥 /__voice 要令牌 + 只走 voice（__elVoice 标记：OCR / 本机模型不把安卓当桌面宿主）",
+       "/__voice" in _code and "/__voice/events" in _code and "injectVoiceShim" in _code
+       and "__elVoice" in _code and "ttsTokOk" in _code)
+    ck("主程序（MainActivity）仍无任何外连；外连只在 VoiceHost 的声线包下载里",
+       "HttpURLConnection" not in _code and "openConnection" not in _code
+       and "HttpURLConnection" in _vcode and "openConnection" in _vcode)
 
     print("-" * 74)
     print("通过 %d / %d" % (len(ok), len(ok) + len(bad)))
