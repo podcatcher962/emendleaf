@@ -24,6 +24,7 @@
     <nav id="nav" class="nav" aria-label="阅读辅助" data-i18n-aria="阅读辅助">
       <button class="tb" data-act="side" data-tab="toc" data-i18n="目录">目录</button>
       <button class="tb" data-act="side" data-tab="chars" data-i18n="人物">人物</button>
+      <button class="tb" data-act="bioHub" data-i18n="小传" data-i18n-title="人物小传 · 一键打开列表" title="人物小传 · 一键打开列表">小传</button>
       <button class="tb" data-act="side" data-tab="graph" data-i18n="关系">关系</button>
       <button class="tb" data-act="side" data-tab="story" data-i18n="脉络">脉络</button>
       <button class="tb" data-act="side" data-tab="bandu" data-i18n="伴读">伴读</button>
@@ -62,6 +63,7 @@
         <div id="pane-toc" class="pane"></div>
         <div id="pane-chars" class="pane"></div>
         <div id="pane-graph" class="pane">
+          <div id="gEditBar" class="g-tools g-edit"></div>
           <div class="g-tools">
             <div class="seg" id="gModeSeg">
               <button data-gmode="force" data-i18n="全图">全图</button>
@@ -198,6 +200,7 @@
 </div>
 
 <div id="menuPop" class="drop hidden">
+  <button class="menu-item" data-act="lxOpen"><span class="m-ico">⬇</span><span data-i18n="离线模型下载">离线模型下载</span><small data-i18n="三档 · 一键下载并使用">三档 · 一键下载并使用</small></button>
   <button class="menu-item" data-act="doc" data-doc="help"><span class="m-ico">?</span><span data-i18n="使用说明">使用说明</span></button>
   <button class="menu-item" data-act="doc" data-doc="faq"><span class="m-ico">…</span><span data-i18n="常见问题">常见问题</span></button>
   <button class="menu-item" data-act="doc" data-doc="disclaimer"><span class="m-ico">§</span><span data-i18n="免责声明">免责声明</span></button>
@@ -209,6 +212,7 @@
   <button class="menu-item" data-act="expTxt"><span class="m-ico">↓</span><span data-i18n="导出本书 TXT">导出本书 TXT</span><small data-i18n="按当前文字">按当前文字</small></button>
   <button class="menu-item" data-act="expEpub"><span class="m-ico">↓</span><span data-i18n="导出 EPUB">导出 EPUB</span><small data-i18n="修订版 · TXT 也能导">修订版 · TXT 也能导</small></button>
   <button class="menu-item" data-act="expMd"><span class="m-ico">↓</span><span data-i18n="导出人物关系 Markdown">导出人物关系 Markdown</span><small data-i18n="人物+关系">人物+关系</small></button>
+  <button class="menu-item" data-act="bioExportAll"><span class="m-ico">↓</span><span data-i18n="导出人物小传 Markdown">导出人物小传 Markdown</span><small data-i18n="已写的小传">已写的小传</small></button>
   <button class="menu-item" data-act="expStory"><span class="m-ico">↓</span><span data-i18n="导出故事脉络 Markdown">导出故事脉络 Markdown</span><small data-i18n="分章脉络">分章脉络</small></button>
   <button class="menu-item" data-act="expNotes"><span class="m-ico">↓</span><span data-i18n="导出划线笔记与伴读 Markdown">导出划线笔记与伴读 Markdown</span><small data-i18n="笔记+伴读">笔记+伴读</small></button>
   <button class="menu-item" data-act="expBackup"><span class="m-ico">↓</span><span data-i18n="下载原始备份">下载原始备份</span><small data-i18n="导入时的文本">导入时的文本</small></button>
