@@ -42,7 +42,7 @@ import zipfile
 from pathlib import Path
 
 APP_NAME = 'Emendleaf'
-VERSION = '1.2.2'
+VERSION = '1.2.3'
 BUILD = '2026-12-20'
 
 BG_RGB = (246, 244, 238)
@@ -934,9 +934,9 @@ VOICE_PACKS = {'kokoro24hq': {'file': 'Emendleaf-VoicePack-kokoro24hq.zip',
                         'tokens': 'tokens.txt',
                         'lexicons': ['lexicon-us-en.txt', 'lexicon-zh.txt'],
                         'rules': ['date-zh.fst', 'number-zh.fst']},
-                'urls': ('https://github.com/podcatcher962/emendleaf/releases/download/v1.0.0/Emendleaf-VoicePack-kokoro24hq.zip',
-                         'https://gh-proxy.com/https://github.com/podcatcher962/emendleaf/releases/download/v1.0.0/Emendleaf-VoicePack-kokoro24hq.zip',
-                         'https://gh-proxy.org/https://github.com/podcatcher962/emendleaf/releases/download/v1.0.0/Emendleaf-VoicePack-kokoro24hq.zip')},
+                'urls': ('https://github.com/podcatcher962/emendleaf/releases/latest/download/Emendleaf-VoicePack-kokoro24hq.zip',
+                         'https://gh-proxy.com/https://github.com/podcatcher962/emendleaf/releases/latest/download/Emendleaf-VoicePack-kokoro24hq.zip',
+                         'https://gh-proxy.org/https://github.com/podcatcher962/emendleaf/releases/latest/download/Emendleaf-VoicePack-kokoro24hq.zip')},
  'melo44': {'file': 'Emendleaf-VoicePack-melo44.zip',
             'bytes': 164483519,
             'sha256': 'f258765fc7fd2e776f3a1169ffd8d117fedc1f929cad18e12d1c9f2a22722942',
@@ -969,9 +969,9 @@ VOICE_PACKS = {'kokoro24hq': {'file': 'Emendleaf-VoicePack-kokoro24hq.zip',
                     'tokens': 'tokens.txt',
                     'dict_dir': 'dict',
                     'rules': ['date.fst', 'phone.fst', 'number.fst', 'new_heteronym.fst']},
-            'urls': ('https://github.com/podcatcher962/emendleaf/releases/download/v1.0.0/Emendleaf-VoicePack-melo44.zip',
-                     'https://gh-proxy.com/https://github.com/podcatcher962/emendleaf/releases/download/v1.0.0/Emendleaf-VoicePack-melo44.zip',
-                     'https://gh-proxy.org/https://github.com/podcatcher962/emendleaf/releases/download/v1.0.0/Emendleaf-VoicePack-melo44.zip')},
+            'urls': ('https://github.com/podcatcher962/emendleaf/releases/latest/download/Emendleaf-VoicePack-melo44.zip',
+                     'https://gh-proxy.com/https://github.com/podcatcher962/emendleaf/releases/latest/download/Emendleaf-VoicePack-melo44.zip',
+                     'https://gh-proxy.org/https://github.com/podcatcher962/emendleaf/releases/latest/download/Emendleaf-VoicePack-melo44.zip')},
  'matcha16': {'file': 'Emendleaf-VoicePack-matcha16.zip',
             'bytes': 122025908,
             'sha256': '3730bebbee5e776d7003860a89c41db697ee7f1d186b50d17fc86bc26331e7a6',
@@ -998,9 +998,9 @@ VOICE_PACKS = {'kokoro24hq': {'file': 'Emendleaf-VoicePack-kokoro24hq.zip',
                     'lexicons': ['lexicon.txt', 'lexicon-en-us.txt'],
                     'tokens': 'tokens.txt',
                     'rules': ['english_tn.fst', 'phone-zh.fst', 'date-zh.fst', 'number-zh.fst']},
-            'urls': ('https://github.com/podcatcher962/emendleaf/releases/download/v1.0.0/Emendleaf-VoicePack-matcha16.zip',
-                     'https://gh-proxy.com/https://github.com/podcatcher962/emendleaf/releases/download/v1.0.0/Emendleaf-VoicePack-matcha16.zip',
-                     'https://gh-proxy.org/https://github.com/podcatcher962/emendleaf/releases/download/v1.0.0/Emendleaf-VoicePack-matcha16.zip')}}
+            'urls': ('https://github.com/podcatcher962/emendleaf/releases/latest/download/Emendleaf-VoicePack-matcha16.zip',
+                     'https://gh-proxy.com/https://github.com/podcatcher962/emendleaf/releases/latest/download/Emendleaf-VoicePack-matcha16.zip',
+                     'https://gh-proxy.org/https://github.com/podcatcher962/emendleaf/releases/latest/download/Emendleaf-VoicePack-matcha16.zip')}}
 VC = {
     'post': None, 'dl': None, 'dl_lock': threading.Lock(), 'q': None,
     'worker': None, 'tts': None, 'mod': None, 'ready': False, 'loading': False,

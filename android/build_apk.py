@@ -65,8 +65,8 @@ JAVA2 = os.path.join(HERE, "VoiceHost.java")
 
 PKG = "com.lanlan.emendleaf"
 APP_NAME = "Emendleaf"
-VER_NAME = "1.2.2"
-VER_CODE = 122
+VER_NAME = "1.2.3"
+VER_CODE = 123
 # --debug：另装一个并存包（com.lanlan.emendleaf.dbg），debuggable + WebView 远程调试，
 # 供 adb forward + CDP 在真机上跑真实触摸事件；正式包不受影响。
 DBG = "--debug" in sys.argv
@@ -353,7 +353,7 @@ def main():
         ck("内嵌页面与源文件逐字节一致", raw == open(HTML, "rb").read(),
            "%d B / md5 %s" % (len(raw), hashlib.md5(raw).hexdigest()[:8]))
         txt = raw.decode("utf-8", "replace")
-        ck("页里是 1.2.1", "VERSION: '1.2.2'" in txt)
+        ck("页里是 1.2.1", "VERSION: '1.2.3'" in txt)
         ck("页里有段距设置", 'data-key="ps"' in txt)
         ck("页里有左右半屏翻页与长按编辑", "readerZone" in txt and "tapTurn" in txt)
         ck("页里有返回键钩子 __elBack", "__elBack" in txt)
@@ -380,7 +380,7 @@ def main():
            all(k in txt for k in ('function vpBind', 'VP.bound', '__elVoice', '__elVoiceShim')) is False
            and all(k in txt for k in ('function vpBind', 'VP.bound', '__elVoice')))
         ck("页里有 0.16 更强档 Qwen3.5-2B（三档）、0.17 角色声线 / 人物对话、0.18–0.20 导师团、1.0 人物/关系强化（三包，清朗已撤下）、1.1 扫描版 PDF 本机 OCR 与 1.2 安卓朗读 / 声线包文案",
-           all(k in txt for k in ('v1.2.2 · 单文件 HTML', '扫描版 PDF 本机 OCR', '1.2 做的是<b>安卓版的朗读</b>', '安卓 APK 与 Windows 版里内置', '安卓版接入手机自带的系统语音', 'pdfjs-dist', 'tesseract.js', "strong: { name: 'Qwen3.5-2B'", '1280835840',
+           all(k in txt for k in ('v1.2.3 · 单文件 HTML', '扫描版 PDF 本机 OCR', '1.2 做的是<b>安卓版的朗读</b>', '安卓 APK 与 Windows 版里内置', '安卓版接入手机自带的系统语音', 'pdfjs-dist', 'tesseract.js', "strong: { name: 'Qwen3.5-2B'", '1280835840',
                                   "['strong', 'main', 'small']", 'Qwen3.5-2B Q4_K_M 约 1.28 GB',
                                   'function vpOnMsg', 'function vttsSidFor', 'function roleSend',
                                   'data-act="vpDownload"', '和 TA 对话',
@@ -429,7 +429,7 @@ def main():
     _vcode = "\n".join(l for l in _vh.splitlines()
                         if not l.strip().startswith(("*", "//", "/*", "*/")))
     _urls = re.findall(r'https://[A-Za-z0-9./_-]+', _vcode)
-    _base = "https://github.com/podcatcher962/emendleaf/releases/download/v1.0.0/"
+    _base = "https://github.com/podcatcher962/emendleaf/releases/latest/download/"
     ck("1.3 安卓离线声线：VoiceHost 用 sherpa-onnx 本机合成；下载只连三个固定源（github 直连 / gh-proxy.com / gh-proxy.org）",
        "OfflineTts" in _vcode and "generate(" in _vcode and _base in _vcode
        and '"https://gh-proxy.com/" + REL + zip' in _vcode and '"https://gh-proxy.org/" + REL + zip' in _vcode

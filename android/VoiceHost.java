@@ -41,13 +41,13 @@ import java.util.zip.ZipInputStream;
  *   壳 -> 页面：{el:'voice', act:'status'|'progress'|'downloaded'|'cancelled'|'loading'|'ready'|'error'|'audio', ...}
  * 页面加载完后 MainActivity 注入一小段 shim，把 window.chrome.webview 接到 /__voice 与 /__voice/events。
  *
- * 模型包不打进 APK（三包 122–309 MB），只在用户点「下载」时从 GitHub Release v1.0.0 的固定三个源
+ * 模型包不打进 APK（三包 122–309 MB），只在用户点「下载」时从 GitHub 最新 Release（releases/latest）的固定三个源
  * （github.com 直连 + gh-proxy.com + gh-proxy.org）拉取，校验 sha256 后解到应用私有目录
  * files/voices/&lt;包名&gt;/；平时不联网。合成在本机做，返回 base64 WAV 给页面播放，不上传任何内容。
  */
 final class VoiceHost {
     static final String DEFAULT = "kokoro24hq";
-    private static final String REL = "https://github.com/podcatcher962/emendleaf/releases/download/v1.0.0/";
+    private static final String REL = "https://github.com/podcatcher962/emendleaf/releases/latest/download/";
 
     static final class Pack {
         final String id, zip, sha, prefix, main, engine;
