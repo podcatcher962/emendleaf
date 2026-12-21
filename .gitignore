@@ -2,7 +2,6 @@ _win/build/
 _win/dist/
 _win/llama/
 _win/voice/
-_win/ocr/
 _win/*.spec
 _shots/
 __pycache__/
@@ -11,7 +10,3 @@ __pycache__/
 *.apk
 *.idsig
 *.dll
-android/ocrlibs/*
-!android/ocrlibs/README.md
-android/voicelibs/*
-!android/voicelibs/README.md
