@@ -94,6 +94,8 @@ public class MainActivity extends Activity {
 
     // ── 1.3 离线声线包：原生运行时（lib/arm64-v8a）+ 按需下载的模型，由 VoiceHost 管 ──
     private VoiceHost voice = null;
+    // ── 1.4 半内置离线伴读：llama.cpp 运行组件（lib/arm64-v8a）+ 按需下载的 GGUF，由 AiHost 管 ──
+    private AiHost ai = null;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -125,6 +127,7 @@ public class MainActivity extends Activity {
         saveToken = UUID.randomUUID().toString().replace("-", "")
                 + Long.toHexString(System.nanoTime());
         try { voice = new VoiceHost(getApplicationContext()); } catch (Throwable t) { voice = null; }
+        try { ai = new AiHost(getApplicationContext()); } catch (Throwable t) { ai = null; }
 
         // 只有 debuggable 的调试包（build_apk.py --debug）才开 WebView 远程调试；正式包恒关。
         if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
@@ -374,11 +377,33 @@ public class MainActivity extends Activity {
         sendJson(c, voice == null ? "{\"ok\":true,\"seq\":0,\"events\":[]}" : voice.poll(since));
     }
 
-    // ── 1.3 页面侧影子桥：把 window.chrome.webview 接到 /__voice ───────────────────
-    //  安卓 WebView 没有 chrome.webview；页面找声线宿主只看它，所以页面加载完后补一个只走
-    //  voice 的（带 __elVoice 标记：页面据此不把 OCR / 本机模型误认成有桌面宿主）。
+    // ── 1.4 半内置离线伴读：/__llama（POST 页面消息）与 /__llama/events（GET 拉事件）──
+    //  与 /__voice 一样要本次启动令牌 + 同源校验；下载 / 启动都在 AiHost 里另起线程，这里马上返回。
+    private void handleLlama(Socket c, InputStream in, String[] lines, String method, String query) {
+        if (!ttsTokOk(lines, query)) { err(c, 403, "令牌不对"); return; }
+        if (!"POST".equals(method)) { err(c, 405, "只收 POST"); return; }
+        String body = readBody(in, lines, 131072);
+        org.json.JSONObject o = null;
+        try { o = new org.json.JSONObject(body); } catch (Throwable t) { }
+        if (o == null || ai == null) { sendJson(c, "{\"ok\":false}"); return; }
+        try { ai.handle(o); } catch (Throwable t) { }
+        sendJson(c, "{\"ok\":true}");
+    }
+
+    private void handleLlamaEvents(Socket c, String query) {
+        if (!ttsTokOk(null, query)) { err(c, 403, "令牌不对"); return; }
+        long since = 0;
+        try { since = Long.parseLong(String.valueOf(qval(query, "since")).trim()); } catch (Throwable t) { since = 0; }
+        sendJson(c, ai == null ? "{\"ok\":true,\"seq\":0,\"events\":[]}" : ai.poll(since));
+    }
+
+    // ── 页面侧影子桥：把 window.chrome.webview 接到 /__voice 与 /__llama ──────────────
+    //  安卓 WebView 没有 chrome.webview；页面找声线宿主 / 本机模型宿主只看它，所以页面加载完后补一个
+    //  走 voice 与 llama 的（带 __elVoice 标记：页面据此不把 OCR / 云端设置误认成有桌面宿主；
+    //  __elLlama=1 表示本壳支持半内置离线伴读）。
     private void injectVoiceShim() {
         if (saveToken == null) return;
+        String hl = (ai != null) ? "true" : "false";
         String js =
             "(function(){try{"
           + "if(window.__elVoiceShim)return;"
@@ -387,18 +412,24 @@ public class MainActivity extends Activity {
           + "if(window.chrome&&window.chrome.webview)return;"
           + "window.__elVoiceShim=1;"
           + "var TK='" + saveToken + "';"
-          + "var lis=[],since=0,busy=false;"
+          + "var HL=" + hl + ";"
+          + "var lis=[],since=0,lsince=0,busy=false;"
           + "function fire(m){for(var i=0;i<lis.length;i++){try{lis[i]({data:JSON.stringify(m)});}catch(e){}}}"
           + "function poll(){if(busy)return;if(!lis.length){setTimeout(poll,400);return;}busy=true;"
-          + "fetch('/__voice/events?token='+TK+'&since='+since,{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){busy=false;"
+          + "fetch('/__voice/events?token='+TK+'&since='+since,{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){"
           + "if(d&&typeof d.seq==='number'&&d.seq>since)since=d.seq;"
           + "if(d&&d.events&&d.events.length){for(var i=0;i<d.events.length;i++)fire(d.events[i]);}"
-          + "setTimeout(poll,80);}).catch(function(){busy=false;setTimeout(poll,500);});}"
-          + "var WV={__elVoice:1,"
+          + "if(!HL)return null;"
+          + "return fetch('/__llama/events?token='+TK+'&since='+lsince,{cache:'no-store'}).then(function(r){return r.json();}).then(function(e){"
+          + "if(e&&typeof e.seq==='number'&&e.seq>lsince)lsince=e.seq;"
+          + "if(e&&e.events&&e.events.length){for(var i=0;i<e.events.length;i++)fire(e.events[i]);}});"
+          + "}).then(function(){busy=false;setTimeout(poll,80);}).catch(function(){busy=false;setTimeout(poll,500);});}"
+          + "var WV={__elVoice:1,__elLlama:HL?1:0,"
           + "addEventListener:function(t,fn){if(t==='message'&&fn&&lis.indexOf(fn)<0){lis.push(fn);if(lis.length===1)setTimeout(poll,20);}},"
           + "removeEventListener:function(t,fn){var i=lis.indexOf(fn);if(i>=0)lis.splice(i,1);},"
-          + "postMessage:function(s){var o;try{o=(typeof s==='string')?JSON.parse(s):s;}catch(e){return;}if(!o||o.el!=='voice')return;"
-          + "try{fetch('/__voice?token='+TK,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)}).catch(function(){});}catch(e){}}};"
+          + "postMessage:function(s){var o;try{o=(typeof s==='string')?JSON.parse(s):s;}catch(e){return;}if(!o||!o.el)return;"
+          + "var ep=(o.el==='voice')?'/__voice':((o.el==='llama'&&HL)?'/__llama':'');if(!ep)return;"
+          + "try{fetch(ep+'?token='+TK,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)}).catch(function(){});}catch(e){}}};"
           + "try{window.chrome=window.chrome||{};}catch(e){}"
           + "try{Object.defineProperty(window.chrome,'webview',{value:WV,configurable:true,writable:true});}catch(e){try{window.chrome.webview=WV;}catch(x){}}"
           + "}catch(e){}})();";
@@ -480,10 +511,25 @@ public class MainActivity extends Activity {
     // ── 极小 HTTP 服务（只读 assets + 一个写口）─────────────────────────
 
     private void bindServer() {
+        // 刚强制关掉旧进程 / 重装后马上重开时，旧监听可能还没完全释放：重试几次再认输
+        ServerSocket ss = null;
+        for (int attempt = 0; attempt < 12 && ss == null; attempt++) {
+            try {
+                ss = new ServerSocket(PORT, 16, InetAddress.getByName("127.0.0.1"));
+            } catch (Exception e) {
+                ss = null;
+                try { Thread.sleep(300); } catch (InterruptedException ie) { }
+            }
+        }
+        if (ss == null) {
+            server = null;
+            port = 0;
+            return;
+        }
         try {
-            ServerSocket ss = new ServerSocket(PORT, 16, InetAddress.getByName("127.0.0.1"));
             server = ss;
             port = ss.getLocalPort();
+            try { if (ai != null) ai.setPagePort(port); } catch (Throwable t) { }
         } catch (Exception e) {
             server = null;
             port = 0;
@@ -494,7 +540,15 @@ public class MainActivity extends Activity {
                 while (true) {
                     Socket c = null;
                     try { c = server.accept(); } catch (Exception e) { continue; }
-                    serve(c);
+                    // 每个连接一条线程：本机模型的回答可能耗时几十秒，不能堵住事件轮询 / 静态文件
+                    final Socket cc = c;
+                    try {
+                        Thread wt = new Thread(new Runnable() {
+                            public void run() { serve(cc); }
+                        }, "el-http");
+                        wt.setDaemon(true);
+                        wt.start();
+                    } catch (Throwable t) { serve(cc); }
                 }
             }
         });
@@ -537,6 +591,9 @@ public class MainActivity extends Activity {
             if (path.equals("/__ttsstate")) { handleTtsState(c, query); return; }
             if (path.equals("/__voice")) { handleVoice(c, in, lines, method, query); return; }
             if (path.equals("/__voice/events")) { handleVoiceEvents(c, query); return; }
+            if (path.equals("/__llama")) { handleLlama(c, in, lines, method, query); return; }
+            if (path.equals("/__llama/events")) { handleLlamaEvents(c, query); return; }
+            if (path.startsWith("/__llama/v1")) { if (ai != null) ai.proxy(c, in, lines, method, path, query); else err(c, 503, "本机模型没有启动"); return; }
 
             if (!"GET".equals(method) && !"HEAD".equals(method)) { err(c, 405, "只读"); return; }
             if (path.equals("/")) path = "/index.html";
@@ -1059,6 +1116,7 @@ public class MainActivity extends Activity {
         try { if (server != null) server.close(); } catch (Exception e) { }
         try { if (tts != null) { tts.stop(); tts.shutdown(); } } catch (Throwable t) { }
         try { if (voice != null) voice.shutdown(); } catch (Throwable t) { }
+        try { if (ai != null) ai.shutdown(); } catch (Throwable t) { }
         super.onDestroy();
     }
 }
