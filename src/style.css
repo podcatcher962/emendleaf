@@ -91,6 +91,16 @@ html[data-hl="0"] .cname:hover{background:transparent}
 .p-list{display:flex;flex-direction:column;gap:6px}
 .p-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid var(--line);background:var(--panel);padding:10px 12px;border-radius:11px}
 .p-item:hover{border-color:var(--acc);background:var(--panel2)}
+.p-bio{flex:0 0 auto;display:inline-flex;align-items:center;font-size:12px;line-height:1;padding:6px 9px;border:1px solid var(--line);border-radius:9px;color:var(--acc);background:var(--panel2);white-space:nowrap;cursor:pointer}
+.p-bio:hover{border-color:var(--acc);background:var(--acc-soft)}
+.bh-list{display:flex;flex-direction:column;gap:6px;margin:4px 0 6px}
+.bh-row{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--tx);cursor:pointer}
+.bh-row:hover,.bh-row.on{border-color:var(--acc);background:var(--acc-soft)}
+.bh-row .p-main{display:flex;flex-direction:column;min-width:0}
+.bh-row .p-ava{width:28px;height:28px;font-size:13px}
+.bh-row .p-bio{pointer-events:none}
+.bh-st{flex:0 0 auto;font-size:11px;line-height:1.5;padding:1px 7px;border-radius:8px;border:1px solid var(--line);color:var(--tx2);white-space:nowrap}
+.bh-st.on{color:var(--acc);border-color:var(--acc)}
 .p-ava{flex:0 0 auto;width:34px;height:34px;border-radius:50%;background:var(--acc-soft);color:var(--acc);display:flex;align-items:center;justify-content:center;font-family:var(--ff);font-size:15px;font-weight:700}
 .p-main{flex:1;min-width:0}
 .p-name{font-size:15px;font-weight:600;line-height:1.3}
@@ -291,6 +301,7 @@ button.sm-cell:hover{outline:1.5px solid var(--acc)}
 .w-focus{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
 .w-fc{flex:1 1 176px;display:flex;align-items:flex-start;gap:8px;text-align:left;border:1px solid var(--line);background:var(--panel);color:var(--tx);border-radius:12px;padding:9px 11px;cursor:pointer;font:inherit;line-height:1.45;transition:border-color .15s,background .15s}
 .w-fc:hover,.w-fc:focus-visible{border-color:var(--acc);background:var(--acc-soft)}
+.w-fc-lx{border-color:var(--acc);background:var(--acc-soft)}
 .w-fc-ico{flex:0 0 auto;width:22px;height:22px;border-radius:7px;background:var(--acc-soft);color:var(--acc);display:flex;align-items:center;justify-content:center;font-size:12.5px;line-height:1;margin-top:1px}
 .w-fc-tx{display:flex;flex-direction:column;gap:1px;min-width:0}
 .w-fc-tx b{font-size:13px;font-weight:700;letter-spacing:.01em}
@@ -972,3 +983,23 @@ html[data-theme="night"] .rc-msg.err,html[data-theme="ink"] .rc-msg.err,html[dat
 .ocr-stage{font-size:13px;margin:2px 0 8px;line-height:1.6;word-break:break-all}
 .ocr-ul{margin:6px 0 10px;padding-left:1.2em;font-size:12.5px;line-height:1.7;color:var(--tx2)}
 .ocr-ul li{margin:2px 0}
+
+/* 1.3.0 人物关系图：模型抽取 + 手动编辑 */
+.g-edit{gap:6px}
+.g-ai-tag{font-size:11.5px;color:var(--tx2);margin-left:auto}
+.ppl-tools{margin:0 0 8px}
+.rel-src{display:inline-block;font-size:10.5px;line-height:1.55;padding:0 5px;border-radius:6px;border:1px solid var(--line);color:var(--tx2);margin:0 2px;vertical-align:1px;white-space:nowrap}
+.rel-src.s-user{color:var(--acc);border-color:var(--acc)}
+.rel-src.s-ai{color:var(--warn,#9a6a12);border-color:var(--warn,#c9a85a)}
+.rel-x{color:var(--bad,#b23b3b);margin-left:6px;opacity:.85}
+.rel-x:hover{opacity:1}
+.rel-scope{display:flex;flex-direction:column;gap:6px;margin:6px 0 2px}
+.rel-opt{display:flex;align-items:center;gap:6px;font-size:14px;line-height:1.5;flex-wrap:wrap;cursor:pointer}
+.rel-opt input[type=text]{flex:1;min-width:120px;max-width:220px}
+.rel-bar{height:6px;border-radius:3px;background:var(--panel2);overflow:hidden;margin:4px 0 6px}
+.rel-bar i{display:block;height:100%;background:var(--acc);transition:width .25s}
+.rel-edit-row{flex-wrap:wrap;gap:4px;align-items:center}
+.rel-edit-row select{flex:1;min-width:110px}
+.rel-mid{color:var(--tx2);font-size:13px}
+.rel-hint{min-height:18px}
+#relAIStateBox .ai-state{flex-direction:column;align-items:stretch;gap:2px;margin:4px 0 8px}
