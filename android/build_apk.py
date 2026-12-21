@@ -62,11 +62,32 @@ VOICE_JARS = [
     ("kotlin-stdlib.jar", 1718956, "858b902696da9cf585ab9d98ffc1c2712269828354dfe9107e3711b084a36468"),
 ]
 JAVA2 = os.path.join(HERE, "VoiceHost.java")
+JAVA3 = os.path.join(HERE, "AiHost.java")
+
+# 1.4 安卓半内置离线伴读：llama.cpp b13565 的 arm64-v8a 运行组件（只留 llama-server 及其依赖，去掉调试段；
+# 不打模型）。模型由用户在页面点「下载并使用」时从 hf-mirror / huggingface 下载，存应用私有目录 files/models/。
+LLAMALIBS = os.path.join(HERE, "llamalibs")
+LLAMA_SOS = [
+    ("libllama-server.so", 5800, "18224e69bddcf3c373acd836d261fb513fba78ad549a5a34381271ad053dc572"),
+    ("libllama-server-impl.so", 8480736, "1ca6018e39da802dcaec58fbfcf60b8ce03cc9406189a246c6d005ea365a9105"),
+    ("libllama-common.so", 6502368, "19be52f7c0c865845f682995e64c1ab8f1083bb370b4fcbe27939b46f6f04c73"),
+    ("libllama.so", 4823008, "5bf697d49b9f6d29d21dd8eed75f3c5a0421fe7b9b69fc724e59fe3cca8760cd"),
+    ("libmtmd.so", 2619360, "dc6c14994a977dd03ae414130381221e3c9a787f36967e1f425c27fd5d1d9750"),
+    ("libggml.so", 669664, "70a9fdaff85f6f01e8c0fe9e6431c7eb4afd7f742809212d5dfe24b5fbe150dd"),
+    ("libggml-base.so", 1116208, "a3234669d7a4ac8a314fc8502936923d5e8c38769289dda5bdc178e0af6651ca"),
+    ("libggml-cpu-android_armv8.0_1.so", 1075168, "0b67c4f8da7ccb7e6d0e465b100512b9095f11e028448e74c6727a62860aa2f7"),
+    ("libggml-cpu-android_armv8.2_1.so", 1107856, "8a30f12dfa37667c273be5aa3c21128c9cede53d44d76cf5bd4415aeb2bd7b99"),
+    ("libggml-cpu-android_armv8.2_2.so", 1111952, "dc550453bdd5b349d035316e37e155155df86a940be785266a04bea219deb3dd"),
+    ("libggml-cpu-android_armv8.6_1.so", 1124240, "7ea7c82528fc96d92e59fd656e1916718728112e3c3755145670cbbb00304509"),
+    ("libggml-cpu-android_armv9.0_1.so", 1136528, "46e7d5537ff61f5e808fcae7767f03f1008819078353bb18f9985a8673e4bc04"),
+    ("libggml-cpu-android_armv9.2_1.so", 1136528, "4c1e363731b8f802d1b7c98769f62877e139f1d1cdf2e071246fcd4742e830c1"),
+    ("libggml-cpu-android_armv9.2_2.so", 1136528, "10d5ccc782722f907377d6a1dde722edba549d446d3a5a5ea27eb3a0acff065d"),
+]
 
 PKG = "com.lanlan.emendleaf"
 APP_NAME = "Emendleaf"
-VER_NAME = "1.2.3"
-VER_CODE = 123
+VER_NAME = "1.4.0"
+VER_CODE = 140
 # --debug：另装一个并存包（com.lanlan.emendleaf.dbg），debuggable + WebView 远程调试，
 # 供 adb forward + CDP 在真机上跑真实触摸事件；正式包不受影响。
 DBG = "--debug" in sys.argv
@@ -164,7 +185,7 @@ def check_tools():
 
 def main():
     check_tools()
-    for p in (HTML, ICO, JAVA, JAVA2):
+    for p in (HTML, ICO, JAVA, JAVA2, JAVA3):
         if not os.path.isfile(p):
             print("!! 缺少", p)
             sys.exit(1)
@@ -176,6 +197,15 @@ def main():
         _b = open(fp, "rb").read()
         if len(_b) != size or hashlib.sha256(_b).hexdigest() != sha:
             print("!! 声线运行时不符（大小或 sha256）：", nm, len(_b))
+            sys.exit(1)
+    for nm, size, sha in LLAMA_SOS:
+        fp = os.path.join(LLAMALIBS, nm)
+        if not os.path.isfile(fp):
+            print("!! 缺少离线伴读运行组件", fp)
+            sys.exit(1)
+        _b = open(fp, "rb").read()
+        if len(_b) != size or hashlib.sha256(_b).hexdigest() != sha:
+            print("!! 离线伴读运行组件不符（大小或 sha256）：", nm, len(_b))
             sys.exit(1)
     for src, key, size, sha in OCR_FILES:
         fp = os.path.join(OCRLIBS, src)
@@ -250,13 +280,15 @@ def main():
     os.makedirs(src_pkg, exist_ok=True)
     java_dst = os.path.join(src_pkg, "MainActivity.java")
     java2_dst = os.path.join(src_pkg, "VoiceHost.java")
+    java3_dst = os.path.join(src_pkg, "AiHost.java")
     shutil.copy2(JAVA, java_dst)
     shutil.copy2(JAVA2, java2_dst)
+    shutil.copy2(JAVA3, java3_dst)
     cls = os.path.join(WD, "classes")
     jars = [os.path.join(VOICELIBS, nm) for nm, _s, _h in VOICE_JARS]
     cp = ANDROID_JAR + os.pathsep + os.pathsep.join(jars)
     sh([JAVAC, "-encoding", "UTF-8", "-source", "8", "-target", "8",
-        "-classpath", cp, "-d", cls, java_dst, java2_dst])
+        "-classpath", cp, "-d", cls, java_dst, java2_dst, java3_dst])
     dex_dir = os.path.join(WD, "dex")
     os.makedirs(dex_dir, exist_ok=True)
     cls_files = []
@@ -285,6 +317,8 @@ def main():
         z.write(dexfile, "classes.dex")
         for nm, _s, _h in VOICE_SOS:
             z.write(os.path.join(VOICELIBS, nm), "lib/arm64-v8a/" + nm)
+        for nm, _s, _h in LLAMA_SOS:
+            z.write(os.path.join(LLAMALIBS, nm), "lib/arm64-v8a/" + nm)
 
     # 8. zipalign + 签名
     aligned = os.path.join(WD, "aligned.apk")
@@ -342,6 +376,11 @@ def main():
                   or z.getinfo("lib/arm64-v8a/" + nm).file_size != sz]
         ck("lib/arm64-v8a 内置声线运行时（sherpa-onnx 2.0.4 四个 .so，大小一致）", not _smiss,
            _smiss if _smiss else "%d B" % sum(x[1] for x in VOICE_SOS))
+        _lmiss = [nm for nm, sz, _h in LLAMA_SOS
+                  if ("lib/arm64-v8a/" + nm) not in names
+                  or z.getinfo("lib/arm64-v8a/" + nm).file_size != sz]
+        ck("lib/arm64-v8a 内置离线伴读运行组件（llama.cpp b13565：libllama-server.so + 依赖 13 个，去调试段，不含模型）",
+           not _lmiss, _lmiss if _lmiss else "%d B（约 %.1f MB）" % (sum(x[1] for x in LLAMA_SOS), sum(x[1] for x in LLAMA_SOS) / 1048576.0))
         ck("dex 在里面", any(n.startswith("classes") and n.endswith(".dex") for n in names))
         _defined = set(dex_classes(z.read("classes.dex")))
         _want = {"L" + os.path.relpath(f, cls).replace(os.sep, "/")[:-6] + ";"
@@ -353,7 +392,7 @@ def main():
         ck("内嵌页面与源文件逐字节一致", raw == open(HTML, "rb").read(),
            "%d B / md5 %s" % (len(raw), hashlib.md5(raw).hexdigest()[:8]))
         txt = raw.decode("utf-8", "replace")
-        ck("页里是 1.2.1", "VERSION: '1.2.3'" in txt)
+        ck("页里是 1.4.0", "VERSION: '1.4.0'" in txt)
         ck("页里有段距设置", 'data-key="ps"' in txt)
         ck("页里有左右半屏翻页与长按编辑", "readerZone" in txt and "tapTurn" in txt)
         ck("页里有返回键钩子 __elBack", "__elBack" in txt)
@@ -366,7 +405,7 @@ def main():
            all(k in txt for k in ('id="ctxMenu"', 'function onCtxMenu', 'function ctxSBarHTML',
                                   'function ctxPageHTML', 'function ctxShelfHTML', 'function explainPerson',
                                   'function aiProbeRun', 'id="aiLocalBox"', 'OLLAMA_ORIGINS')))
-        ck("页里有 0.14 离线伴读一键下载入口（半内置 · 仅 Windows 有运行组件）",
+        ck("页里有 0.14 离线伴读一键下载入口（半内置 · Windows 版与安卓版都有运行组件）",
            all(k in txt for k in ('function lxBuiltinBlockHTML', 'function lxUsePreset', 'function lxEnsure',
                                   'id="lxBox"', 'data-act="lxUse"', 'Qwen2.5-1.5B-Instruct',
                                   'Qwen3-0.6B', 'Qwen3.5-2B', '0.99 GB', '0.40 GB', '1.28 GB', '半内置')))
@@ -380,7 +419,7 @@ def main():
            all(k in txt for k in ('function vpBind', 'VP.bound', '__elVoice', '__elVoiceShim')) is False
            and all(k in txt for k in ('function vpBind', 'VP.bound', '__elVoice')))
         ck("页里有 0.16 更强档 Qwen3.5-2B（三档）、0.17 角色声线 / 人物对话、0.18–0.20 导师团、1.0 人物/关系强化（三包，清朗已撤下）、1.1 扫描版 PDF 本机 OCR 与 1.2 安卓朗读 / 声线包文案",
-           all(k in txt for k in ('v1.2.3 · 单文件 HTML', '扫描版 PDF 本机 OCR', '1.2 做的是<b>安卓版的朗读</b>', '安卓 APK 与 Windows 版里内置', '安卓版接入手机自带的系统语音', 'pdfjs-dist', 'tesseract.js', "strong: { name: 'Qwen3.5-2B'", '1280835840',
+           all(k in txt for k in ('v1.4.0 · 单文件 HTML', '扫描版 PDF 本机 OCR', '1.2 做的是<b>安卓版的朗读</b>', '安卓 APK 与 Windows 版里内置', '安卓版接入手机自带的系统语音', 'pdfjs-dist', 'tesseract.js', "strong: { name: 'Qwen3.5-2B'", '1280835840',
                                   "['strong', 'main', 'small']", 'Qwen3.5-2B Q4_K_M 约 1.28 GB',
                                   'function vpOnMsg', 'function vttsSidFor', 'function roleSend',
                                   'data-act="vpDownload"', '和 TA 对话',
@@ -442,9 +481,31 @@ def main():
     ck("声线桥 /__voice 要令牌 + 只走 voice（__elVoice 标记：OCR / 本机模型不把安卓当桌面宿主）",
        "/__voice" in _code and "/__voice/events" in _code and "injectVoiceShim" in _code
        and "__elVoice" in _code and "ttsTokOk" in _code)
-    ck("主程序（MainActivity）仍无任何外连；外连只在 VoiceHost 的声线包下载里",
-       "HttpURLConnection" not in _code and "openConnection" not in _code
+    ck("主程序（MainActivity）仍无任何外连；外连只在 VoiceHost（声线包）与 AiHost（离线模型下载 / 本机服务探测）里",
+       "HttpURLConnection" not in _code and "openConnection" not in _code and "new Socket(" not in _code
        and "HttpURLConnection" in _vcode and "openConnection" in _vcode)
+    _ah = io.open(JAVA3, encoding="utf-8").read()
+    _acode = "\n".join(l for l in _ah.splitlines()
+                         if not l.strip().startswith(("*", "//", "/*", "*/")))
+    _aurls = re.findall(r'https://[A-Za-z0-9./_-]+', _acode)
+    ck("1.4 安卓半内置离线伴读：AiHost 三档模型与 Windows 一致、只连 hf-mirror / huggingface 固定两源",
+       all(k in _acode for k in ("Qwen3.5-2B", "Qwen2.5-1.5B-Instruct", "Qwen3-0.6B",
+                                  "1280835840", "986048768", "396705472",
+                                  "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223",
+                                  "1adf0b11065d8ad2e8123ea110d1ec956dab4ab038eab665614adba04b6c3370",
+                                  "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a"))
+       and _aurls and all(u in ("https://hf-mirror.com/", "https://huggingface.co/") for u in set(_aurls)),
+       "%d 个地址" % len(set(_aurls)))
+    ck("离线伴读模型只落应用私有目录 files/models，校验 sha256 后才改名；运行组件从 nativeLibraryDir 的 libllama-server.so 起、只绑 127.0.0.1",
+       '"models"' in _acode and "getFilesDir()" in _acode and "sha256(" in _acode and "MessageDigest" in _acode
+       and "nativeLibraryDir" in _acode and "libllama-server.so" in _acode
+       and "127.0.0.1" in _acode and "\"--host\"" in _acode)
+    ck("本机模型代理 /__llama/v1 只放行本壳来源（Origin / Referer 同源），其它来源 403",
+       "/__llama/v1" in _code and "ai.proxy(" in _code
+       and 'origin:' in _acode and 'referer:' in _acode and "403" in _acode and "来源不对" in _acode)
+    ck("影子桥同时接 voice 与 llama（__elLlama 标记），事件轮询 /__llama/events 要令牌",
+       "__elLlama" in _code and "/__llama/events" in _code and "handleLlama" in _code
+       and "injectVoiceShim" in _code and "__elVoice" in _code)
 
     print("-" * 74)
     print("通过 %d / %d" % (len(ok), len(ok) + len(bad)))
