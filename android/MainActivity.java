@@ -1,9 +1,12 @@
 package com.lanlan.emendleaf;
 
 import android.app.Activity;
+import android.content.ContentResolver;
 import android.content.Intent;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
+import android.provider.DocumentsContract;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.view.KeyEvent;
@@ -26,8 +29,11 @@ import java.io.StringWriter;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -53,6 +59,7 @@ import java.util.UUID;
 public class MainActivity extends Activity {
     private static final int PORT = 38974;
     private static final int REQ_FILE = 4001;
+    private static final int REQ_DIR = 4002;
     private static final long MAX_SAVE = 120L * 1024 * 1024;
     /** 只允许导出这几种后缀；其余（apk / html / dex …）一律拒。 */
     private static final String DOC_EXT = "|epub|txt|md|json|csv|";
@@ -81,6 +88,14 @@ public class MainActivity extends Activity {
     private String saveToken = null;
     private ValueCallback<Uri[]> filePathCallback;
     private boolean finishing = false;
+    // ── 1.5 文件夹导入：系统文件夹选择器 + 只读枚举已选文件夹里的书（不扫描别的目录）──
+    private volatile String dirState = "idle";   // idle | pending | ok | cancel | err
+    private volatile String dirMsg = "";
+    private volatile String dirFolder = "";
+    private volatile String dirJson = "[]";
+    private volatile boolean dirBusy = false;
+    private final Map<String, Long> docSizes = new HashMap<String, Long>();
+    private final Set<String> docAllow = new HashSet<String>();
     private volatile boolean volKeys = false;   // 音量键是否交给页面翻页（页面 /__vol 开关控制，默认关）
 
     // ── 1.2 系统语音朗读：Android WebView 不带 speechSynthesis，由壳接手机自带的 TextToSpeech ──
@@ -200,6 +215,7 @@ public class MainActivity extends Activity {
                     injectSaveHook();
                     injectTtsShim();
                     injectVoiceShim();
+                    injectDirBridge();
                 }
             }
 
@@ -357,6 +373,204 @@ public class MainActivity extends Activity {
         try { web.evaluateJavascript(js, null); } catch (Throwable t) { }
     }
 
+    // ── 1.5 文件夹导入 ────────────────────────────────────────────────
+    //  /__pickfolder（POST，带令牌）→ 调系统 ACTION_OPEN_DOCUMENT_TREE，一次只选一个文件夹；
+    //  /__pickfolder/state（GET，带令牌）→ 页面轮询结果：ok 时附该文件夹内可读书籍的相对路径与 SAF uri；
+    //  /__doc（GET，带令牌 + uri）→ 只读打开「这次枚举出来的」文件，给页面 arrayBuffer 用。
+    //  范围只用用户亲手选中的那棵文件夹树；不扫其它目录，不复制、不改动原文件。
+    private void handlePickFolder(Socket c, String[] lines, String method, String query) {
+        if (!ttsTokOk(lines, query)) { err(c, 403, "令牌不对"); return; }
+        if (!"POST".equals(method)) { err(c, 405, "只收 POST"); return; }
+        if (dirBusy) { sendJson(c, "{\"ok\":false,\"msg\":\"busy\"}"); return; }
+        dirBusy = true; dirState = "pending"; dirMsg = ""; dirJson = "[]"; dirFolder = "";
+        runOnUiThread(new Runnable() {
+            public void run() {
+                try {
+                    Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                    startActivityForResult(i, REQ_DIR);
+                } catch (Throwable t) {
+                    dirBusy = false; dirState = "err"; dirMsg = "无法打开系统的文件夹选择器";
+                }
+            }
+        });
+        sendJson(c, "{\"ok\":true}");
+    }
+
+    private void handlePickState(Socket c, String query) {
+        if (!ttsTokOk(null, query)) { err(c, 403, "令牌不对"); return; }
+        sendJson(c, "{\"state\":" + jstr(dirState) + ",\"msg\":" + jstr(dirMsg)
+                + ",\"folder\":" + jstr(dirFolder) + ",\"files\":" + dirJson + "}");
+    }
+
+    private void handleDoc(Socket c, String method, String query) {
+        if (!ttsTokOk(null, query)) { err(c, 403, "令牌不对"); return; }
+        if (!"GET".equals(method)) { err(c, 405, "只读"); return; }
+        String uri = qval(query, "uri");
+        if (uri == null || !docAllow.contains(uri)) { err(c, 403, "不在已选文件夹里"); return; }
+        InputStream in = null;
+        try {
+            Long so = docSizes.get(uri);
+            long size = so == null ? -1L : so.longValue();
+            long off = 0;
+            String os = qval(query, "off");
+            if (os != null) { try { off = Math.max(0, Long.parseLong(os.trim())); } catch (Throwable t) { off = 0; } }
+            if (size >= 0 && off >= size) { err(c, 416, "超出文件范围"); return; }
+            in = getContentResolver().openInputStream(Uri.parse(uri));
+            if (in == null) { err(c, 404, "打不开文件"); return; }
+            long skipped = 0;
+            while (skipped < off) { long s = in.skip(off - skipped); if (s <= 0) break; skipped += s; }
+            long remain = size >= 0 ? size - off : -1L;
+            OutputStream out = c.getOutputStream();
+            StringBuilder h = new StringBuilder("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\n");
+            if (remain >= 0) h.append("Content-Length: ").append(remain).append("\r\n");
+            h.append("Cache-Control: no-store\r\nConnection: close\r\n\r\n");
+            out.write(h.toString().getBytes("UTF-8"));
+            byte[] buf = new byte[65536];
+            long left = remain;
+            while (left != 0) {
+                int want = (left > 0 && left < buf.length) ? (int) left : buf.length;
+                int n = in.read(buf, 0, want);
+                if (n <= 0) break;
+                out.write(buf, 0, n);
+                if (left > 0) left -= n;
+            }
+            out.flush();
+            c.close();
+        } catch (Throwable t) {
+            try { c.close(); } catch (Throwable x) { }
+        } finally {
+            try { if (in != null) in.close(); } catch (Throwable x) { }
+        }
+    }
+
+    private static String jstr(String s) {
+        if (s == null) return "\"\"";
+        StringBuilder sb = new StringBuilder("\"");
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            if (ch == '"' || ch == '\\') sb.append('\\').append(ch);
+            else if (ch == '\n') sb.append("\\n");
+            else if (ch == '\r') sb.append("\\r");
+            else if (ch == '\t') sb.append("\\t");
+            else if (ch < 0x20) sb.append(' ');
+            else sb.append(ch);
+        }
+        return sb.append('"').toString();
+    }
+
+    private static boolean docExtOk(String name) {
+        if (name == null) return false;
+        String n = name.toLowerCase(Locale.ROOT);
+        return n.endsWith(".txt") || n.endsWith(".text") || n.endsWith(".md") || n.endsWith(".markdown")
+                || n.endsWith(".epub") || n.endsWith(".pdf") || n.endsWith(".mobi") || n.endsWith(".azw")
+                || n.endsWith(".azw3") || n.endsWith(".prc") || n.endsWith(".docx") || n.endsWith(".html")
+                || n.endsWith(".htm") || n.endsWith(".xhtml");
+    }
+
+    /** 递归枚举用户选中的文件夹树（只读）：收集可读书籍的 SAF uri 与相对路径（根文件夹名/子路径/文件名）。 */
+    private void scanTree(Uri tree) {
+        String rootName = "文件夹";
+        try {
+            String did = DocumentsContract.getTreeDocumentId(tree);
+            if (did != null) {
+                int sl = Math.max(did.lastIndexOf('/'), did.lastIndexOf(':'));
+                String nm = sl >= 0 ? did.substring(sl + 1) : did;
+                if (nm != null && nm.trim().length() > 0) rootName = nm.trim();
+            }
+        } catch (Throwable t) { }
+        final String root = rootName;
+        ArrayList<String> rels = new ArrayList<String>();
+        ArrayList<String> uris = new ArrayList<String>();
+        ArrayList<String> names = new ArrayList<String>();
+        ArrayList<Long> sizes = new ArrayList<Long>();
+        docAllow.clear(); docSizes.clear();
+        final int limit = 4000;
+        boolean capped = false;
+        try {
+            ArrayDeque<String[]> q = new ArrayDeque<String[]>();
+            q.add(new String[] { DocumentsContract.getTreeDocumentId(tree), "" });
+            ContentResolver cr = getContentResolver();
+            while (!q.isEmpty()) {
+                String[] nd = q.poll();
+                Uri ch = DocumentsContract.buildChildDocumentsUriUsingTree(tree, nd[0]);
+                Cursor cur = null;
+                try {
+                    cur = cr.query(ch, new String[] {
+                            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                            DocumentsContract.Document.COLUMN_MIME_TYPE,
+                            DocumentsContract.Document.COLUMN_SIZE
+                    }, null, null, null);
+                    if (cur == null) continue;
+                    while (cur.moveToNext()) {
+                        String cid = cur.getString(0);
+                        String cnm = cur.getString(1);
+                        String mime = cur.getString(2);
+                        long csz = cur.isNull(3) ? -1L : cur.getLong(3);
+                        if (cid == null || cnm == null || cnm.startsWith(".")) continue;
+                        if (mime != null && DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) {
+                            if (cnm.equals("__MACOSX") || cnm.equals("node_modules") || cnm.equals("$RECYCLE.BIN")) continue;
+                            int depth = nd[1].isEmpty() ? 0 : nd[1].split("/").length;
+                            if (depth >= 10) continue;
+                            q.add(new String[] { cid, nd[1].isEmpty() ? cnm : (nd[1] + "/" + cnm) });
+                            continue;
+                        }
+                        if (!docExtOk(cnm)) continue;
+                        if (rels.size() >= limit) { capped = true; continue; }
+                        String rel = root + "/" + (nd[1].isEmpty() ? "" : nd[1] + "/") + cnm;
+                        String uri = DocumentsContract.buildDocumentUriUsingTree(tree, cid).toString();
+                        rels.add(rel); uris.add(uri); names.add(cnm); sizes.add(csz);
+                        docAllow.add(uri); docSizes.put(uri, csz);
+                    }
+                } catch (Throwable t) {
+                } finally {
+                    try { if (cur != null) cur.close(); } catch (Throwable t) { }
+                }
+            }
+        } catch (Throwable t) { }
+        StringBuilder sb = new StringBuilder("[");
+        for (int i = 0; i < rels.size(); i++) {
+            if (i > 0) sb.append(',');
+            sb.append("{\"name\":").append(jstr(names.get(i)))
+              .append(",\"rel\":").append(jstr(rels.get(i)))
+              .append(",\"uri\":").append(jstr(uris.get(i)))
+              .append(",\"size\":").append(sizes.get(i)).append('}');
+        }
+        sb.append(']');
+        dirFolder = root;
+        dirJson = sb.toString();
+        dirMsg = capped ? "文件超过 4000 个，只取了前 4000 个" : "";
+        dirState = "ok";
+    }
+
+    //  页面侧目录桥：只在安卓 WebView + 回环 http 下注入；window.__elDirBridge.pick() 弹出系统文件夹选择器，
+    //  决议后返回与 <input webkitdirectory> 同形状的伪文件数组（name / webkitRelativePath / size / arrayBuffer）。
+    private void injectDirBridge() {
+        if (saveToken == null) return;
+        String js =
+            "(function(){try{"
+          + "if(window.__elDirBridge)return;"
+          + "if(location.protocol!=='http:')return;"
+          + "if(!/Android/i.test(navigator.userAgent||''))return;"
+          + "var TK='" + saveToken + "';"
+          + "function get(u){return fetch(u,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();});}"
+          + "window.__elDirBridge={pick:function(){"
+          + "return fetch('/__pickfolder?token='+TK,{method:'POST'}).then(function(r){return r.json();}).then(function(){"
+          + "return new Promise(function(res,rej){var t=0;"
+          + "function poll(){get('/__pickfolder/state?token='+TK).then(function(d){"
+          + "if(d&&d.state==='pending'){if(++t>2400){rej(new Error('选择超时'));return;}setTimeout(poll,300);return;}"
+          + "if(d&&d.state==='ok'){var fs=(d.files||[]).map(function(x){return {name:x.name,webkitRelativePath:x.rel,size:x.size,arrayBuffer:function(){"
+          + "return fetch('/__doc?token='+TK+'&uri='+encodeURIComponent(x.uri)).then(function(r){if(!r.ok)throw new Error('读取失败 '+r.status);return r.arrayBuffer();});}};});"
+          + "if(d.msg){try{if(window.console&&console.log)console.log('[dir] '+d.msg);}catch(e){}}res(fs);return;}"
+          + "if(d&&d.state==='cancel'){res(null);return;}"
+          + "rej(new Error((d&&d.msg)||'没能读取文件夹'));"
+          + "}).catch(function(e){if(++t>60){rej(e);}else setTimeout(poll,500);});}"
+          + "poll();});});}};"
+          + "}catch(e){}})();";
+        try { web.evaluateJavascript(js, null); } catch (Throwable t) { }
+    }
+
     // ── 1.3 离线声线包：/__voice（POST 页面消息）与 /__voice/events（GET 拉事件）──
     //  与 /__tts 一样要本次启动令牌 + 同源校验。合成/下载都在 VoiceHost 里另起线程，这里马上返回。
     private void handleVoice(Socket c, InputStream in, String[] lines, String method, String query) {
@@ -438,6 +652,25 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
+        if (req == REQ_DIR) {
+            try {
+                if (res == RESULT_OK && data != null && data.getData() != null) {
+                    final Uri tree = data.getData();
+                    try { getContentResolver().takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION); }
+                    catch (Throwable t) { }
+                    new Thread(new Runnable() {
+                        public void run() {
+                            try { scanTree(tree); }
+                            catch (Throwable t) { dirState = "err"; dirMsg = "读取文件夹失败"; }
+                            dirBusy = false;
+                        }
+                    }).start();
+                } else {
+                    dirState = "cancel"; dirBusy = false;
+                }
+            } catch (Throwable t) { dirState = "err"; dirMsg = "读取文件夹失败"; dirBusy = false; }
+            return;
+        }
         if (req != REQ_FILE) { super.onActivityResult(req, res, data); return; }
         Uri[] out = null;
         try {
@@ -586,6 +819,9 @@ public class MainActivity extends Activity {
             String path = q >= 0 ? target.substring(0, q) : target;
 
             if (path.equals("/__vol")) { handleVol(c, query); return; }
+            if (path.equals("/__pickfolder")) { handlePickFolder(c, lines, method, query); return; }
+            if (path.equals("/__pickfolder/state")) { handlePickState(c, query); return; }
+            if (path.equals("/__doc")) { handleDoc(c, method, query); return; }
             if (path.equals("/__save")) { handleSave(c, in, lines, method, query); return; }
             if (path.equals("/__tts")) { handleTts(c, in, lines, method, query); return; }
             if (path.equals("/__ttsstate")) { handleTtsState(c, query); return; }

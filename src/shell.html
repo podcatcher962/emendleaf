@@ -40,6 +40,7 @@
       <span class="top-sep" aria-hidden="true"></span>
       <button class="tb" data-act="shelf" data-i18n="书架">书架</button>
       <button class="tb" data-act="import" data-i18n="导入">导入</button>
+      <button class="tb imp-dir" data-act="importDir" data-i18n="导入文件夹" data-i18n-title="导入文件夹（递归导入，按子文件夹建书架）" title="导入文件夹（递归导入，按子文件夹建书架）">导入文件夹</button>
       <button class="tb" data-act="toggleType" data-i18n="排版">排版</button>
       <button class="tb" data-act="toggleMenu" data-i18n="更多">更多</button>
     </div>
@@ -66,20 +67,27 @@
           <div id="gEditBar" class="g-tools g-edit"></div>
           <div class="g-tools">
             <div class="seg" id="gModeSeg">
-              <button data-gmode="force" data-i18n="全图">全图</button>
-              <button data-gmode="circle" data-i18n="环形">环形</button>
-              <button data-gmode="star" data-i18n="星图">星图</button>
-              <button data-gmode="tree" data-i18n="树">树</button>
+              <button data-gmode="force" data-i18n="全景图">全景图</button>
+              <button data-gmode="circle" data-i18n="分组图">分组图</button>
+              <button data-gmode="tree" data-i18n="树状图">树状图</button>
+              <button data-gmode="star" data-i18n="中心图">中心图</button>
             </div>
             <label class="g-select"><span data-i18n="中心">中心</span><select id="gCenter"></select></label>
           </div>
-          <div class="g-tools">
+          <div class="g-tools" id="gCoRow">
             <label class="sw" style="margin:0"><input type="checkbox" id="gCo"> <span data-i18n="显示同场推测（虚线）">显示同场推测（虚线）</span></label>
           </div>
-          <div class="g-tools">
+          <div class="g-tools" id="gLimitRow">
             <label class="g-select"><span data-i18n="显示">显示</span><select id="gLimit"><option value="top" data-i18n="前 30 位核心人物">前 30 位核心人物</option><option value="rel" data-i18n="只看有关系的">只看有关系的</option><option value="all" data-i18n="全部人物">全部人物</option></select></label>
           </div>
+          <div id="gPager"></div>
           <div id="graphBox"></div>
+          <div id="gLegend"></div>
+          <div class="g-tools g-exp">
+            <button type="button" class="btn small" data-act="graphExportPng" data-i18n="导出图片 PNG">导出图片 PNG</button>
+            <button type="button" class="btn small" data-act="graphExportSvg" data-i18n="导出 SVG">导出 SVG</button>
+            <span class="g-exp-note" data-i18n="浅色纸底 · 含图例">浅色纸底 · 含图例</span>
+          </div>
           <div id="gInfo" class="g-info"></div>
         </div>
         <div id="pane-story" class="pane"></div>
@@ -200,6 +208,9 @@
 </div>
 
 <div id="menuPop" class="drop hidden">
+  <button class="menu-item" data-act="importDir"><span class="m-ico">▤</span><span data-i18n="导入文件夹">导入文件夹</span><small data-i18n="递归导入 · 子文件夹建书架">递归导入 · 子文件夹建书架</small></button>
+  <button class="menu-item" data-act="importFromShelf"><span class="m-ico">＋</span><span data-i18n="导入文件">导入文件</span><small data-i18n="可多选 · 单本书">可多选 · 单本书</small></button>
+  <div class="drop-sep"></div>
   <button class="menu-item" data-act="lxOpen"><span class="m-ico">⬇</span><span data-i18n="离线模型下载">离线模型下载</span><small data-i18n="三档 · 一键下载并使用">三档 · 一键下载并使用</small></button>
   <button class="menu-item" data-act="doc" data-doc="help"><span class="m-ico">?</span><span data-i18n="使用说明">使用说明</span></button>
   <button class="menu-item" data-act="doc" data-doc="faq"><span class="m-ico">…</span><span data-i18n="常见问题">常见问题</span></button>
