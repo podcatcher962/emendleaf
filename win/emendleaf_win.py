@@ -42,8 +42,8 @@ import zipfile
 from pathlib import Path
 
 APP_NAME = 'Emendleaf'
-VERSION = '1.4.0'
-BUILD = '2026-12-20'
+VERSION = '1.4.1'
+BUILD = '2026-12-22'
 
 BG_RGB = (246, 244, 238)
 LOG_PATH = os.environ.get('EMENDLEAF_LOG', '').strip()
