@@ -1003,3 +1003,23 @@ html[data-theme="night"] .rc-msg.err,html[data-theme="ink"] .rc-msg.err,html[dat
 .rel-mid{color:var(--tx2);font-size:13px}
 .rel-hint{min-height:18px}
 #relAIStateBox .ai-state{flex-direction:column;align-items:stretch;gap:2px;margin:4px 0 8px}
+
+/* 1.4.1 加关系：人物搜索选择器 + 关系词快捷片 */
+.rel-pick-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px}
+.rel-pick-row .rel-mid{flex:0 0 auto}
+.rel-pick{position:relative;flex:1 1 140px;min-width:130px}
+.rel-pick-in{width:100%;box-sizing:border-box}
+.rel-pick-list{display:none;position:absolute;left:0;top:100%;z-index:20;margin-top:3px;min-width:200px;max-width:calc(100vw - 56px);background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);max-height:200px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.rel-pick-list.open{display:block}
+.rel-pick.rp-b .rel-pick-list{left:auto;right:0}
+.rel-pick-item{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--tx);font-size:13.5px;line-height:1.35;text-align:left;cursor:pointer}
+.rel-pick-item:last-child{border-bottom:0}
+.rel-pick-item:hover,.rel-pick-item.on{background:var(--acc-soft)}
+.rel-pick-item .ali{color:var(--tx2);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:48%}
+.rel-pick-man{font-style:normal;font-size:10.5px;color:var(--acc);border:1px solid var(--acc);border-radius:4px;padding:0 4px;margin-left:4px}
+.rel-pick-empty{padding:9px 11px;font-size:12.5px;color:var(--tx2);line-height:1.5}
+.rel-word-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.rel-word-chip{border:1px solid var(--line);background:var(--paper);color:var(--tx);font-size:12.5px;border-radius:14px;padding:4px 10px;line-height:1.3;cursor:pointer}
+.rel-word-chip:hover,.rel-word-chip:active{border-color:var(--acc);color:var(--acc)}
+
+.modal-foot.ai-foot{flex-wrap:wrap}
