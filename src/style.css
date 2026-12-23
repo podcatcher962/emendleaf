@@ -1029,6 +1029,17 @@ html[data-theme="night"] .rc-msg.err,html[data-theme="ink"] .rc-msg.err,html[dat
 .rel-src.s-ai{color:var(--warn,#9a6a12);border-color:var(--warn,#c9a85a)}
 .rel-x{color:var(--bad,#b23b3b);margin-left:6px;opacity:.85}
 .rel-x:hover{opacity:1}
+/* 1.5.1 别名可改可删 / 关系可编辑 / 人物可搜索选择 */
+.rel-e{color:var(--acc);margin-left:6px;opacity:.9}
+.rel-e:hover{opacity:1;text-decoration:underline}
+.chip-btn{border:0;cursor:pointer;font-family:inherit;line-height:1.5}
+.alias-list{display:flex;flex-direction:column;gap:6px;margin:6px 0 8px}
+.alias-row{display:flex;align-items:center;gap:6px}
+.alias-row input{flex:1;min-width:0}
+.alias-row-x{flex:0 0 auto;width:32px;height:32px;border-radius:9px;border:1px solid var(--line);background:var(--paper);color:var(--bad,#b23b3b);font-size:18px;line-height:1;cursor:pointer;padding:0}
+.alias-empty{margin:2px 0 6px}
+.pop .rel-pick{flex:1 1 100%}
+.pop .rel-pick-list{position:static;min-width:0;width:100%;max-width:none;margin-top:4px;box-shadow:none;border-radius:9px}
 .rel-scope{display:flex;flex-direction:column;gap:6px;margin:6px 0 2px}
 .rel-opt{display:flex;align-items:center;gap:6px;font-size:14px;line-height:1.5;flex-wrap:wrap;cursor:pointer}
 .rel-opt input[type=text]{flex:1;min-width:120px;max-width:220px}

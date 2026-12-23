@@ -86,8 +86,8 @@ LLAMA_SOS = [
 
 PKG = "com.lanlan.emendleaf"
 APP_NAME = "Emendleaf"
-VER_NAME = "1.5.0"
-VER_CODE = 150
+VER_NAME = "1.5.1"
+VER_CODE = 151
 # --debug：另装一个并存包（com.lanlan.emendleaf.dbg），debuggable + WebView 远程调试，
 # 供 adb forward + CDP 在真机上跑真实触摸事件；正式包不受影响。
 DBG = "--debug" in sys.argv
@@ -392,7 +392,7 @@ def main():
         ck("内嵌页面与源文件逐字节一致", raw == open(HTML, "rb").read(),
            "%d B / md5 %s" % (len(raw), hashlib.md5(raw).hexdigest()[:8]))
         txt = raw.decode("utf-8", "replace")
-        ck("页里是 1.5.0", "VERSION: '1.5.0'" in txt)
+        ck("页里是 1.5.1", "VERSION: '1.5.1'" in txt)
         ck("页里有段距设置", 'data-key="ps"' in txt)
         ck("页里有左右半屏翻页与长按编辑", "readerZone" in txt and "tapTurn" in txt)
         ck("页里有返回键钩子 __elBack", "__elBack" in txt)
@@ -419,7 +419,7 @@ def main():
            all(k in txt for k in ('function vpBind', 'VP.bound', '__elVoice', '__elVoiceShim')) is False
            and all(k in txt for k in ('function vpBind', 'VP.bound', '__elVoice')))
         ck("页里有 0.16 更强档 Qwen3.5-2B（三档）、0.17 角色声线 / 人物对话、0.18–0.20 导师团、1.0 人物/关系强化（三包，清朗已撤下）、1.1 扫描版 PDF 本机 OCR 与 1.2 安卓朗读 / 声线包文案",
-           all(k in txt for k in ('v1.5.0 · 单文件 HTML', '扫描版 PDF 本机 OCR', '1.2 做的是<b>安卓版的朗读</b>', '安卓 APK 与 Windows 版里内置', '安卓版接入手机自带的系统语音', 'pdfjs-dist', 'tesseract.js', "strong: { name: 'Qwen3.5-2B'", '1280835840',
+           all(k in txt for k in ('v1.5.1 · 单文件 HTML', '扫描版 PDF 本机 OCR', '1.2 做的是<b>安卓版的朗读</b>', '安卓 APK 与 Windows 版里内置', '安卓版接入手机自带的系统语音', 'pdfjs-dist', 'tesseract.js', "strong: { name: 'Qwen3.5-2B'", '1280835840',
                                   "['strong', 'main', 'small']", 'Qwen3.5-2B Q4_K_M 约 1.28 GB',
                                   'function vpOnMsg', 'function vttsSidFor', 'function roleSend',
                                   'data-act="vpDownload"', '和 TA 对话',
@@ -459,7 +459,7 @@ def main():
        all(k in txt for k in ('id="gStage"', 'function gBuildFocus', 'function gBuildGroup', 'function gBuildForce',
                               'function gBuildTree', 'function gBindView', 'function gViewInit', 'graphExportPNG',
                               'graphExportSVG', 'id="gPager"', 'id="gLegend"', '__elDirBridge', 'gPage'))
-       and "VERSION: '1.5.0'" in txt)
+       and "VERSION: '1.5.1'" in txt)
     ck("音量键交给页面：/__vol 开关 + onKeyDown 调 __elVol",
        "/__vol" in _code and "volKeys" in _code and "onKeyDown" in _code and "__elVol" in _code)
     ck("1.2 安卓壳接系统语音：/__tts 要令牌、只用本机 TTS、页面注入 shim 替代 speechSynthesis",

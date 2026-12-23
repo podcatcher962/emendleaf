@@ -1,5 +1,5 @@
 /*!
- * Emendleaf 1.5.0 — a local reading companion with AI-assisted reading (single-file HTML, bilingual zh / en)
+ * Emendleaf 1.5.1 — a local reading companion with AI-assisted reading (single-file HTML, bilingual zh / en)
  * Copyright (c) 2026 永远的兰兰 (Lanlan Eternal)
  * Released under the MIT License. Keep this copyright notice and the licence
  * notice in all copies or substantial portions of the Software.
@@ -996,6 +996,12 @@ function* analyzeBookGen(book){
   }
   fullText = '';
   names.forEach(function(n){ (manual[n] || []).forEach(function(f){ var arr = aliasOf[n] || (aliasOf[n] = []); if (arr.indexOf(f) < 0) arr.push(f); }); });
+  // 1.5.1：用户移除过的别名（BOOK.aliasDel）不再计入
+  var aliasDel = (book && book.aliasDel) || {};
+  names.forEach(function(n){
+    var hd = aliasDel[n]; if (!hd || !hd.length || !aliasOf[n]) return;
+    aliasOf[n] = aliasOf[n].filter(function(a){ return hd.indexOf(a) < 0; });
+  });
   // 自动识别出的绰号/别名（如「陆半城」）不再单列为人物，统一计入本名
   var aliasAuto = {};
   names.forEach(function(n){ (aliasOf[n] || []).forEach(function(a){ aliasAuto[a] = 1; }); });
@@ -1005,7 +1011,7 @@ function* analyzeBookGen(book){
   names.forEach(function(n){
     aliasMap[n] = n;
     (aliasOf[n] || []).forEach(function(a){ if (!aliasMap[a]) aliasMap[a] = n; });
-    (manual[n] || []).forEach(function(f){ if (!aliasMap[f]) aliasMap[f] = n; });
+    (manual[n] || []).forEach(function(f){ if (aliasDel[n] && aliasDel[n].indexOf(f) >= 0) return; if (!aliasMap[f]) aliasMap[f] = n; });
   });
   var tokens = Object.keys(aliasMap).sort(byLenDesc);
   var TOK_SRC = tokens.map(escRe).join('|');
@@ -2883,6 +2889,9 @@ function relSrcTag(f){
 function relDelBtn(idx){
   return '<button type="button" class="lnk rel-x" data-act="relDel" data-i="' + idx + '" title="' + escAttr(T('删除这条关系', 'Remove this relation')) + '">' + T('删除', 'Remove') + '</button>';
 }
+function relEditBtn(idx){
+  return '<button type="button" class="lnk rel-e" data-act="relEdit" data-i="' + idx + '" title="' + escAttr(T('修改这条关系', 'Edit this relation')) + '">' + T('编辑', 'Edit') + '</button>';
+}
 function relBase(){ return BASE_MODEL || MODEL || emptyModel(); }
 function relCloneBase(base){
   base = base || emptyModel();
@@ -2948,6 +2957,14 @@ function relApplyExtras(base){
   }
   var ign = {}; if (BOOK.ignore) BOOK.ignore.forEach(function(n){ ign[n] = 1; });
   if (ai && ai.chars) ai.chars.forEach(function(p){ if (p && p.name && !ign[p.name]) relEnsureChar(m, p.name, p.aliases || [], p.note || ''); });
+  // 1.5.1：用户移除过的别名不再计入（含模型带来的别名）
+  var adf = BOOK.aliasDel || {};
+  Object.keys(adf).forEach(function(cid){
+    var c = m.byId[cid]; if (!c) return;
+    var hd = adf[cid] || []; if (!hd.length) return;
+    c.aliases = (c.aliases || []).filter(function(a){ return hd.indexOf(a) < 0; });
+    hd.forEach(function(a){ if (m.aliasMap[a] === cid) delete m.aliasMap[a]; });
+  });
   var newOnes = m.chars.filter(function(c){ return c.src === 'ai'; });
   if (newOnes.length){
     var newMap = {};
@@ -3017,7 +3034,7 @@ function relAddPersonRecord(name, aliases){
   if (!name || name.length > 24) return {ok: false, err: T('名字请填 1–24 个字', 'Enter a name of 1–24 characters.')};
   var al = relSplitAliases(aliases).filter(function(a){ return a !== name; });
   var ex = (MODEL && MODEL.byId[name]) ? MODEL.byId[name] : ((MODEL && charByName) ? charByName(name) : null);
-  if (ex && !al.length) return {ok: false, err: T('「{1}」已经在人物列表里了；要加别名请用人物的「＋ 加别名」', '“{1}” is already in the list; use “Add alias” on the character to add other names.', ex.name)};
+  if (ex && !al.length) return {ok: false, err: T('「{1}」已经在人物列表里了；要加别名请点人物卡里的「编辑别名」', '“{1}” is already in the list; use “Edit aliases” on the character card to add other names.', ex.name)};
   BOOK.manual = BOOK.manual || {};
   if (ex){
     var arr0 = BOOK.manual[ex.id] || (BOOK.manual[ex.id] = []);
@@ -3031,9 +3048,16 @@ function relAddPersonRecord(name, aliases){
     var drop = {}; drop[name] = 1; al.forEach(function(a){ drop[a] = 1; });
     BOOK.ignore = BOOK.ignore.filter(function(x){ return !drop[x]; });
   }
+  if (BOOK.aliasDel) relClearHiddenAlias(ex ? ex.id : name, [name].concat(al));
   try{ reanalyze(); }catch(e){ return {ok: false, err: String((e && e.message) || e)}; }
   relAfterDataChange();
   return {ok: true, id: ex ? ex.id : name, n: al.length};
+}
+function relClearHiddenAlias(cid, words){
+  if (!BOOK.aliasDel || !BOOK.aliasDel[cid]) return;
+  var hd = BOOK.aliasDel[cid];
+  (words || []).forEach(function(a){ var i = hd.indexOf(a); if (i >= 0) hd.splice(i, 1); });
+  if (!hd.length) delete BOOK.aliasDel[cid];
 }
 function relAddAliases(cid, aliases){
   if (!BOOK || !MODEL || !MODEL.byId[cid]) return {ok: false, err: T('找不到这个人物', 'Character not found.')};
@@ -3050,9 +3074,44 @@ function relAddAliases(cid, aliases){
   });
   if (!added) return {ok: false, err: T('这些称呼已经在人物卡里了', 'Already listed for this character.')};
   if (BOOK.ignore && BOOK.ignore.length) BOOK.ignore = BOOK.ignore.filter(function(x){ return al.indexOf(x) < 0; });
+  relClearHiddenAlias(cid, al);
   try{ reanalyze(); }catch(e){ return {ok: false, err: String((e && e.message) || e)}; }
   relAfterDataChange();
   return {ok: true, n: added};
+}
+/* 1.5.1：整体保存某个人的别名列表（新增 / 改名 / 移除）；移除过的记进 BOOK.aliasDel，不再被规则或模型认回来 */
+function relSetAliases(cid, aliases){
+  if (!BOOK || !MODEL || !MODEL.byId[cid]) return {ok: false, err: T('找不到这个人物', 'Character not found.')};
+  var c = MODEL.byId[cid];
+  var raw = relSplitAliases(aliases), want = [];
+  raw.forEach(function(a){ if (a && a !== cid && want.indexOf(a) < 0) want.push(a); });
+  var cur = (c.aliases || []).slice();
+  var removed = cur.filter(function(a){ return want.indexOf(a) < 0; });
+  var added = want.filter(function(a){ return cur.indexOf(a) < 0; });
+  if (!removed.length && !added.length) return {ok: true, same: true};
+  BOOK.manual = BOOK.manual || {};
+  BOOK.aliasDel = BOOK.aliasDel || {};
+  removed.forEach(function(a){
+    var arr = BOOK.manual[cid];
+    if (arr){ var i = arr.indexOf(a); if (i >= 0) arr.splice(i, 1); }
+    var hd = BOOK.aliasDel[cid] || (BOOK.aliasDel[cid] = []);
+    if (hd.indexOf(a) < 0) hd.push(a);
+  });
+  var arr = BOOK.manual[cid] || (BOOK.manual[cid] = []);
+  var addN = 0;
+  added.forEach(function(a){
+    relClearHiddenAlias(cid, [a]);
+    if (arr.indexOf(a) < 0){ arr.push(a); addN++; }
+    if (BOOK.manual[a] && a !== cid){
+      BOOK.manual[a].forEach(function(x){ if (x !== cid && arr.indexOf(x) < 0) arr.push(x); });
+      delete BOOK.manual[a];
+    }
+  });
+  if (BOOK.ignore && BOOK.ignore.length) BOOK.ignore = BOOK.ignore.filter(function(x){ return added.indexOf(x) < 0; });
+  if (BOOK.aliasDel[cid] && !BOOK.aliasDel[cid].length) delete BOOK.aliasDel[cid];
+  try{ reanalyze(); }catch(e){ return {ok: false, err: String((e && e.message) || e)}; }
+  relAfterDataChange();
+  return {ok: true, added: addN, removed: removed.length};
 }
 function relFindQuoteInBook(q){
   if (!BOOK) return null;
@@ -3102,6 +3161,7 @@ function relAddManual(a, b, word, quote){
 }
 /* 1.4.1 加关系弹窗：人物可打字搜索（含手动加的人物与别名），默认带出当前人物 */
 var RPICK = {a: '', b: ''};
+var REDIT = null;
 function relPickName(cid){
   var c = MODEL && MODEL.byId && MODEL.byId[cid];
   return c ? c.name : '';
@@ -3163,6 +3223,54 @@ function relPickChoose(which, cid){
   RPICK[which] = cid;
   relPickClose();
 }
+/* 1.5.1：通用的人物搜索选择器（「标为人名 / 别名」→ 并入已有人物；人物卡 → 把 TA 并入所选人物） */
+var CPK = {cur: {}, excl: {}};
+function cpickInputId(key){ return key === 'merge' ? 'mergeSel' : 'mkNameTarget'; }
+function cpickListId(key){ return key === 'merge' ? 'mergePickList' : 'mkPickList'; }
+function cpickMatch(key, q){
+  var ex = CPK.excl[key] || '';
+  return relPickMatch(q).filter(function(c){ return c.id !== ex; });
+}
+function cpickListHTML(key, q){
+  var cs = cpickMatch(key, q);
+  if (!cs.length){
+    return '<div class="rel-pick-empty">' + T('没找到这个名字。名单里真没有的话，先关掉这个窗口点「＋ 加人物」手动添加。', 'No match. If the character is not in the list yet, close this and press “Add character”.') + '</div>';
+  }
+  var cur = CPK.cur[key] || '';
+  return cs.map(function(c){
+    var man = c.count === 0;
+    var al = (c.aliases && c.aliases.length) ? '<span class="ali">' + escHtml(c.aliases.slice(0, 4).join(LANG === 'en' ? ', ' : '、')) + '</span>' : '';
+    return '<button type="button" class="rel-pick-item' + (c.id === cur ? ' on' : '') + '" data-act="cpickItem" data-key="' + key + '" data-cid="' + escAttr(c.id) + '"><span>' + escHtml(c.name) + (man ? ' <em class="rel-pick-man">' + T('手动', 'manual') + '</em>' : '') + '</span>' + al + '</button>';
+  }).join('');
+}
+function cpickRender(key){
+  var inp = $('#' + cpickInputId(key)), box = $('#' + cpickListId(key));
+  if (!inp || !box) return;
+  var ob = $('#' + cpickListId(key === 'merge' ? 'mk' : 'merge')); if (ob) ob.classList.remove('open');
+  var q = inp.value;
+  if (CPK.cur[key] && relPickName(CPK.cur[key]) === q) q = '';
+  box.innerHTML = cpickListHTML(key, q);
+  box.classList.add('open');
+}
+function cpickClose(key){ var box = $('#' + cpickListId(key)); if (box) box.classList.remove('open'); }
+function cpickChoose(key, cid){
+  var c = MODEL && MODEL.byId && MODEL.byId[cid]; if (!c) return;
+  var inp = $('#' + cpickInputId(key)); if (inp) inp.value = c.name;
+  CPK.cur[key] = cid;
+  cpickClose(key);
+}
+function cpickResolve(key){
+  var inp = $('#' + cpickInputId(key));
+  var txt = String((inp && inp.value) || '').trim();
+  if (!txt) return '';
+  var cur = CPK.cur[key];
+  if (cur && MODEL.byId && MODEL.byId[cur] && MODEL.byId[cur].name === txt) return cur;
+  var c = (MODEL.byId && MODEL.byId[txt]) || charByName(txt);
+  if (c) return c.id;
+  var cs = cpickMatch(key, txt), seen = {}, one = null, n = 0;
+  cs.forEach(function(x){ if (!seen[x.id]){ seen[x.id] = 1; n++; one = x; } });
+  return n === 1 ? one.id : '';
+}
 function relPickResolve(which){
   var inp = $(which === 'a' ? '#relEditA' : '#relEditB');
   var txt = String((inp && inp.value) || '').trim();
@@ -3196,40 +3304,91 @@ function relPickBind(){
     if (!t || !t.closest || !t.closest('.rel-pick')) relPickClose();
   });
 }
-function relEditOpen(a, b){
+function relEditOpen(a, b, editIdx){
   if (!BOOK || !MODEL || !MODEL.chars.length){ toast(T('先打开一本书，并至少有一个可识别（或手动添加）的人物', 'Open a book with at least one character first.')); return; }
   var chars = MODEL.chars;
+  var ed = null;
+  if (typeof editIdx === 'number' && editIdx >= 0 && MODEL.facts && MODEL.facts[editIdx]) ed = MODEL.facts[editIdx];
+  if (ed){ a = ed.sub; b = ed.obj; }
   if (!a || !MODEL.byId[a]) a = (b && MODEL.byId[b]) ? b : chars[0].id;
   if (!b || !MODEL.byId[b]) b = (chars[0].id === a ? (chars[1] ? chars[1].id : a) : chars[0].id);
+  REDIT = ed ? editIdx : null;
   RPICK = {a: a, b: b};
   var wtip = T('关系词：师父、表妹、仇人…可自己填', 'Relation: mentor, cousin, enemy… or type your own');
   var chips = ['师父', '父亲', '母亲', '儿子', '女儿', '哥哥', '姐姐', '弟弟', '妹妹', '丈夫', '妻子', '朋友', '仇人', '邻居'];
   var chipHtml = LANG === 'en' ? '' : '<div class="rel-word-chips">' + chips.map(function(w){ return '<button type="button" class="rel-word-chip" data-act="relWordPick" data-w="' + escAttr(w) + '">' + escHtml(w) + '</button>'; }).join('') + '</div>';
-  var html = '<p class="pane-note">' + T('手动补一条关系：先在「谁 / 谁的」里打字搜名字（点候选即可；只对得上一个人时不点也行），再填关系词，可附一句原文依据（会检查是否在书里）。保存后马上画进关系图，来源标为「手动」，随时可删。', 'Add a relation by hand: type to search a name in “who / whose” (tap a suggestion, or leave it when only one matches), fill in the relation word, optionally with a sentence from the book (checked against the text). It shows on the map right away, marked “manual”, and can be removed any time.') + '</p>'
+  var note = ed
+    ? T('修改这条关系：可以改人物、关系词或原文依据；保存后会替换原来那条（改过的关系来源标为「手动」，以后随时可再改或删）。', 'Edit this relation: change the people, the relation word or the quoted evidence; saving replaces the old one (an edited relation is marked “manual” and can be edited or removed again any time).')
+    : T('手动补一条关系：先在「谁 / 谁的」里打字搜名字（点候选即可；只对得上一个人时不点也行），再填关系词，可附一句原文依据（会检查是否在书里）。保存后马上画进关系图，来源标为「手动」，随时可改可删。', 'Add a relation by hand: type to search a name in “who / whose” (tap a suggestion, or leave it when only one matches), fill in the relation word, optionally with a sentence from the book (checked against the text). It shows on the map right away, marked “manual”, and can be edited or removed any time.');
+  var w0 = ed ? String(ed.rel || '') : '';
+  var q0 = ed && ed.ev && ed.ev[0] ? String(ed.ev[0].quote || '') : '';
+  var html = '<p class="pane-note">' + note + '</p>'
     + '<div class="rel-pick-row">'
     + '<div class="rel-pick"><input type="text" id="relEditA" class="rel-pick-in" autocomplete="off" maxlength="24" value="' + escAttr(relPickName(a)) + '" placeholder="' + escAttr(T('谁：打字搜名字', 'Who: type to search')) + '" aria-label="' + escAttr(T('人物一', 'First character')) + '"><div class="rel-pick-list" id="relPickListA"></div></div>'
     + '<span class="rel-mid">' + T('是', 'is') + '</span>'
     + '<div class="rel-pick rp-b"><input type="text" id="relEditB" class="rel-pick-in" autocomplete="off" maxlength="24" value="' + escAttr(relPickName(b)) + '" placeholder="' + escAttr(T('谁的：打字搜名字', 'Whose: type to search')) + '" aria-label="' + escAttr(T('人物二', 'Second character')) + '"><div class="rel-pick-list" id="relPickListB"></div></div>'
     + '<span class="rel-mid">' + T('的', '’s') + '</span>'
     + '</div>'
-    + '<div class="field-row"><input type="text" id="relEditWord" list="relWords" maxlength="12" placeholder="' + escAttr(wtip) + '"><datalist id="relWords">' + RELS.map(function(r){ return '<option value="' + escAttr(r) + '"></option>'; }).join('') + '</datalist></div>'
+    + '<div class="field-row"><input type="text" id="relEditWord" list="relWords" maxlength="12" value="' + escAttr(w0) + '" placeholder="' + escAttr(wtip) + '"><datalist id="relWords">' + RELS.map(function(r){ return '<option value="' + escAttr(r) + '"></option>'; }).join('') + '</datalist></div>'
     + chipHtml
-    + '<div class="field-row"><input type="text" id="relEditQuote" maxlength="160" placeholder="' + escAttr(T('原文依据（可选）：从书里复制一句', 'Evidence sentence from the book (optional)')) + '"></div>'
-    + '<div class="modal-foot"><button class="btn" data-act="closeModal">' + T('取消', 'Cancel') + '</button><button class="btn primary" data-act="relEditSave">' + T('保存关系', 'Save relation') + '</button></div>';
-  openModal(T('手动添加关系', 'Add a relation by hand'), html);
+    + '<div class="field-row"><input type="text" id="relEditQuote" maxlength="160" value="' + escAttr(q0) + '" placeholder="' + escAttr(T('原文依据（可选）：从书里复制一句', 'Evidence sentence from the book (optional)')) + '"></div>'
+    + '<div class="modal-foot"><button class="btn" data-act="closeModal">' + T('取消', 'Cancel') + '</button><button class="btn primary" data-act="relEditSave">' + (ed ? T('保存修改', 'Save changes') : T('保存关系', 'Save relation')) + '</button></div>';
+  openModal(ed ? T('编辑关系', 'Edit relation') : T('手动添加关系', 'Add a relation by hand'), html);
   relPickBind();
+}
+function relEditFactOpen(idx){
+  if (!MODEL || !MODEL.facts || !MODEL.facts[idx]){ toast(T('找不到这条关系，可能已被删除', 'Relation not found (it may have been removed).')); return; }
+  var f = MODEL.facts[idx];
+  relEditOpen(f.sub, f.obj, idx);
 }
 function relEditSave(){
   var a = relPickResolve('a'), b = relPickResolve('b');
   if (!a || !b){ toast(T('两个人物都要从名单里选：在「谁 / 谁的」框里打字，再点一下候选名字', 'Pick both characters from the list: type in the “who / whose” fields and tap a suggestion.'), 3200); return; }
   var w = ($('#relEditWord') || {}).value, q = ($('#relEditQuote') || {}).value;
+  if (REDIT !== null && typeof REDIT === 'number'){
+    var idx = REDIT; REDIT = null;
+    var r2 = relEditFact(idx, a, b, w, q);
+    if (!r2.ok){ toast(r2.err || T('保存失败', 'Could not save.')); return; }
+    closeModal();
+    if (r2.same) toast(T('没有改动', 'No changes.'));
+    else if (r2.dup) toast(T('已保存；新的关系词和另一条关系重复了，请在图上确认', 'Saved; the new wording matches another relation — check the map.'), 3000);
+    else if (r2.notFound) toast(T('已保存修改；引用的原句没在书里找到，所以没有「看原文」链接', 'Saved; the quoted sentence was not found in the text, so there is no “show in text” link.'), 3000);
+    else toast(T('已保存修改', 'Relation updated.'), 2400);
+    return;
+  }
   var r = relAddManual(a, b, w, q);
   if (!r.ok){ toast(r.err || T('保存失败', 'Could not save.')); return; }
   closeModal();
   if (r.dup) toast(T('这条关系已经有了', 'That relation already exists.'));
   else toast(r.notFound ? T('已添加关系；引用的原句没在书里找到，所以没有「看原文」链接', 'Relation added; the quoted sentence was not found in the text, so there is no “show in text” link.') : T('已添加关系并画进关系图', 'Relation added to the map.'), 2800);
 }
-
+function relEditFact(idx, a, b, word, quote){
+  if (!BOOK || !MODEL || !MODEL.byId[a] || !MODEL.byId[b]) return {ok: false, err: T('请选择两个人物', 'Pick two characters.')};
+  if (a === b) return {ok: false, err: T('两边不能是同一个人', 'Pick two different characters.')};
+  var f = MODEL.facts && MODEL.facts[idx]; if (!f) return {ok: false, err: T('找不到这条关系，可能已被删除', 'Relation not found (it may have been removed).')};
+  word = String(word || '').trim().replace(/^的+|的+$/g, '').slice(0, 12);
+  if (!word) return {ok: false, err: T('请填关系词', 'Enter a relation word.')};
+  quote = String(quote || '').trim();
+  var oldEv = f.ev && f.ev[0] ? String(f.ev[0].quote || '') : '';
+  if (f.sub === a && f.obj === b && f.rel === word && oldEv === quote) return {ok: true, same: true};
+  var ur = relUserStore();
+  var oldKey = relKey(f.sub, f.rel, f.obj);
+  ur.rels = ur.rels.filter(function(r){ return relKey(r.sub, r.rel, r.obj) !== oldKey; });
+  if (ur.del.indexOf(oldKey) < 0) ur.del.push(oldKey);
+  if (BOOK.relAI && BOOK.relAI.rels) BOOK.relAI.rels = BOOK.relAI.rels.filter(function(r){ return relKey(r.a, r.rel, r.b) !== oldKey; });
+  var loc = null; if (quote) loc = relFindQuoteInBook(quote);
+  var key = relKey(a, word, b);
+  ur.del = ur.del.filter(function(k){ return k !== key; });
+  if (ur.rels.some(function(r){ return relKey(r.sub, r.rel, r.obj) === key; })){
+    relRefreshModel(true);
+    try{ saveBookRemote(); }catch(e){}
+    return {ok: true, dup: true, notFound: !!quote && !loc};
+  }
+  ur.rels.push({id: uid('ur'), sub: a, rel: word, obj: b, quote: quote, ch: (loc ? loc.ch : -1), ts: Date.now()});
+  relRefreshModel(true);
+  try{ saveBookRemote(); }catch(e){}
+  return {ok: true, notFound: !!quote && !loc};
+}
 function pplAddOpen(){
   if (!BOOK){ toast(T('先打开一本书', 'Open a book first.')); return; }
   var html = '<p class="pane-note">' + T('离线规则认不出的人物（少见姓氏、西幻或音译名、只以称呼出现的人）可以在这里手动添上：填本名，再填别名 / 其他称呼（用顿号、逗号分开）。添加后正文里会标出这个名字，人物列表与关系图里也会出现。', 'If the offline rule missed someone (uncommon or translated names, characters only ever called by a title), add them here: the name, then any aliases separated by commas. The name is then marked in the text and appears in People and the relations map.') + '</p>'
@@ -3249,32 +3408,59 @@ function pplAddSave(){
 }
 function aliasEditOpen(cid){
   var c = MODEL && MODEL.byId[cid]; if (!c) return;
-  var html = '<p class="pane-note">' + T('给「{1}」加别名、小名、绰号或其他称呼（用顿号、逗号分开）。添加后正文里这些称呼也会弹同一个人的卡片；如果填的是另一个被误拆出来的人物名，会合并到「{1}」下。', 'Add aliases, pet names, nicknames or other forms of address for “{1}” (separate with commas). They will open the same card in the text; if an alias is another entry split off by mistake, it is merged into “{1}”.', escHtml(c.name)) + '</p>'
-    + (c.aliases && c.aliases.length ? '<p class="pane-note">' + T('现有别名：{1}', 'Current aliases: {1}', escHtml(c.aliases.join(LANG === 'en' ? ', ' : '、'))) + '</p>' : '')
-    + '<div class="field-row"><input type="text" id="aliasIn" maxlength="80" placeholder="' + escAttr(T('如：黛玉、林妹妹', 'e.g. Beth, little sister')) + '"></div>'
+  var rows = (c.aliases || []).map(function(a){
+    return '<div class="alias-row"><input type="text" class="alias-row-in" maxlength="24" autocomplete="off" value="' + escAttr(a) + '" placeholder="' + escAttr(T('别名', 'Alias')) + '"><button type="button" class="alias-row-x" data-act="aliasRowDel" aria-label="' + escAttr(T('移除这个别名', 'Remove this alias')) + '" title="' + escAttr(T('移除这个别名', 'Remove this alias')) + '">×</button></div>';
+  }).join('');
+  var html = '<p class="pane-note">' + T('别名是「{1}」的其他称呼（小名、绰号、简称…），不是新建人物。正文里出现这些称呼会弹出同一个人的卡片；改成另一个人物的本名时会把他并进「{1}」。可以直接在框里改字，点右边的 × 移除某个别名，再点「＋ 添加别名」加新的。', 'Aliases are other names for “{1}” (pet names, nicknames, short forms…) — not new characters. In the text they open the same card; entering another character’s name merges that character into “{1}”. Edit the boxes directly, tap × to remove one, or “Add alias” to add more.', escHtml(c.name)) + '</p>'
+    + '<div class="alias-list" id="aliasList">' + rows + '</div>'
+    + '<div class="pane-note alias-empty" id="aliasEmpty"' + (rows ? ' style="display:none"' : '') + '>' + T('现在还没有别名。点下面「＋ 添加别名」添一个。', 'No aliases yet — press “Add alias” below.') + '</div>'
+    + '<div class="btn-row"><button type="button" class="btn small" data-act="aliasRowAdd">＋ ' + T('添加别名', 'Add alias') + '</button></div>'
     + '<div class="modal-foot"><button class="btn" data-act="closeModal">' + T('取消', 'Cancel') + '</button><button class="btn primary" data-act="aliasSave" data-cid="' + escAttr(cid) + '">' + T('保存别名', 'Save aliases') + '</button></div>';
-  openModal(T('给「{1}」加别名', 'Add aliases for “{1}”', c.name), html);
-  var el = $('#aliasIn'); if (el) setTimeout(function(){ try{ el.focus(); }catch(e){} }, 40);
+  openModal(T('「{1}」的别名', 'Aliases for “{1}”', c.name), html);
+  if (!c.aliases || !c.aliases.length) aliasRowAdd();
+}
+function aliasRowAdd(){
+  var list = $('#aliasList'); if (!list) return;
+  var row = document.createElement('div'); row.className = 'alias-row';
+  row.innerHTML = '<input type="text" class="alias-row-in" maxlength="24" autocomplete="off" placeholder="' + escAttr(T('如：黛玉、林妹妹（多个用顿号或逗号分开）', 'e.g. Beth, little sister (separate with commas)')) + '"><button type="button" class="alias-row-x" data-act="aliasRowDel" aria-label="' + escAttr(T('移除这个别名', 'Remove this alias')) + '">×</button>';
+  list.appendChild(row);
+  aliasRowsSyncEmpty();
+  var inp = row.querySelector('input'); if (inp) setTimeout(function(){ try{ inp.focus(); }catch(e){} }, 30);
+}
+function aliasRowDel(btn){
+  var row = btn && btn.closest ? btn.closest('.alias-row') : null;
+  if (row && row.parentNode) row.parentNode.removeChild(row);
+  aliasRowsSyncEmpty();
+}
+function aliasRowsSyncEmpty(){
+  var list = $('#aliasList'), emp = $('#aliasEmpty');
+  if (!list || !emp) return;
+  emp.style.display = list.querySelectorAll('.alias-row').length ? 'none' : '';
 }
 function aliasSave(el){
   var cid = el.getAttribute('data-cid') || '';
-  var v = ($('#aliasIn') || {}).value || '';
-  var r = relAddAliases(cid, v);
+  if (!BOOK || !MODEL || !MODEL.byId[cid]){ toast(T('找不到这个人物', 'Character not found.')); return; }
+  var rows = $$('#aliasList .alias-row'), vals = [];
+  rows.forEach(function(r){ var v = r.querySelector('input'); if (v) vals.push(v.value); });
+  var r = relSetAliases(cid, vals.join('、'));
   if (!r.ok){ toast(r.err || T('保存失败', 'Could not save.')); return; }
   closeModal();
-  toast(T('已给「{1}」加上 {2} 个别名：正文与人物卡会一并识别', 'Added {2} alias(es) to “{1}”: recognised in the text and card.', cid, r.n), 2600);
+  if (r.same) toast(T('没有改动', 'No changes.'), 1800);
+  else toast(T('已保存「{1}」的别名（改 / 删 {2} 个、新增 {3} 个）：正文与人物卡会一并识别', 'Saved aliases for “{1}” ({2} changed/removed, {3} added): recognised in the text and card.', cid, r.removed || 0, r.added || 0), 2800);
 }
 function markNameOpen(word){
   if (!BOOK || !MODEL){ toast(T('先打开一本书', 'Open a book first.')); return; }
   word = String(word || '').trim(); if (!word) return;
-  var chars = (MODEL.chars || []).slice(0, 200);
-  var opts = chars.map(function(c){ return '<option value="' + escAttr(c.id) + '"' + (c.name === word || (c.aliases || []).indexOf(word) >= 0 ? ' selected' : '') + '>' + escHtml(c.name) + '</option>'; }).join('');
+  var hasChars = !!(MODEL.chars && MODEL.chars.length);
   var html = '<p class="pane-note">' + T('把选中的「{1}」标成人物。离线规则没认出的人名，可以在下面作为新人物加入（全书会标出它）；如果它其实是某个人物的别称或被误拆出来的，直接并入那位人物。', 'Mark the selected “{1}” as a character. If the offline rule missed the name, add it as a new character below; if it is really an alias of someone already listed, merge it into that character.', escHtml(word)) + '</p>'
     + '<div class="sec-title">' + T('作为新人物', 'As a new character') + '</div>'
     + '<div class="field-row"><input type="text" id="mkNameMain" maxlength="24" value="' + escAttr(word) + '" placeholder="' + escAttr(T('本名', 'Name')) + '"><input type="text" id="mkNameAlias" maxlength="80" placeholder="' + escAttr(T('别名 / 其他称呼（可选）', 'Aliases (optional)')) + '"></div>'
     + '<div class="btn-row"><button class="btn primary" data-act="markNameSave">' + T('加为新人物', 'Add as a new character') + '</button></div>'
-    + (chars.length ? '<div class="sec-title">' + T('或作为别名并入已有人物', 'Or merge as an alias of an existing character') + '</div><div class="field-row"><select id="mkNameTarget">' + opts + '</select><button class="btn" data-act="markNameMerge">' + T('并入', 'Merge into') + '</button></div>' : '')
+    + (hasChars ? '<div class="sec-title">' + T('或作为别名并入已有人物', 'Or merge as an alias of an existing character') + '</div>' + '<p class="pane-note">' + T('别名就是同一个人的另一个称呼（小名、绰号、简称），不是新建人物：并入后点这个词也会弹出那个人的卡片。', 'An alias is another name for the same person (pet name, nickname, short form…) — not a new character: once merged, tapping this word opens that person’s card too.') + '</p>'
+      + '<div class="field-row"><div class="rel-pick"><input type="text" id="mkNameTarget" class="rel-pick-in" autocomplete="off" maxlength="24" placeholder="' + escAttr(T('打字搜人物名或别名，点候选选中', 'Type to search a name or alias, tap a suggestion')) + '"><div class="rel-pick-list" id="mkPickList"></div></div></div>'
+      + '<div class="btn-row"><button class="btn" data-act="markNameMerge">' + T('并入所选人物', 'Merge into the chosen character') + '</button></div>' : '')
     + '<div class="modal-foot"><button class="btn" data-act="closeModal">' + T('取消', 'Cancel') + '</button></div>';
+  CPK.cur.mk = ''; CPK.excl.mk = '';
   openModal(T('标为人名 / 别名', 'Mark as a character or alias'), html);
 }
 function markNameSave(){
@@ -3285,9 +3471,10 @@ function markNameSave(){
   toast(T('已把「{1}」标为人物：全书会标出这个名字', 'Marked “{1}” as a character.', r.id), 2600);
 }
 function markNameMerge(){
-  var cid = ($('#mkNameTarget') || {}).value || '';
+  var cid = cpickResolve('mk');
   var w = ($('#mkNameMain') || {}).value || '';
-  if (!cid || !w.trim()) return;
+  if (!w.trim()){ toast(T('先填别名（要并入的词）', 'Enter the name to merge first.')); return; }
+  if (!cid){ toast(T('先在框里打字搜名字，点候选选中要并入的人物，再点「并入所选人物」', 'Type in the box, tap a suggestion to pick the character, then press “Merge into the chosen character”.'), 3400); return; }
   var r = relAddAliases(cid, w);
   if (!r.ok){ toast(r.err || T('并入失败', 'Could not merge.')); return; }
   closeModal();
@@ -4815,8 +5002,8 @@ function setGraphHint(){
     var shownN = $$('#graphSvg .gnode').length, totN = (MODEL.chars || []).length;
     if (totN > shownN && S.graphMode !== 'star') gnote = '<div class="g-limit">' + T('当前选出 <b>{1}</b> 位人物（共 {2} 位）。可在上方「显示」里切换「只看有关系的 / 全部人物」。', 'Showing <b>{1}</b> selected characters (of {2}). Switch “with relations / all” under Show above.', shownN, totN) + '</div>';
   }catch(e){}
-  info.innerHTML = gnote + T('点<b>人物卡</b>看卡片与依据，点<b>连线</b>看原文依据与来源（离线规则 / 模型 / 手动），每条关系都能删除。<br>大卡是主角 / 当前中心，中卡是主要人物，小标签是配角；中心图的连线颜色按关系类别（亲属 / 感情 / 师友 / 对立 / 其他），虚线只是同场推测，不等于有关系。<br>双指或滚轮缩放、拖动平移（画布下方右侧也有 ＋ / － / ⤢）；「中心图」每张最多 6 人，人多可翻页；「分组图」按关系圈分组；「全景图」以中心为圆心一圈圈向外排开；「树状图」按层级排开主干（其他关系看全景图）。识别不全或不准？点上方「✦ 用模型修正关系」或「＋ 加人物 / ＋ 加关系」自己改。',
-    'Click a <b>character card</b> for its card, a <b>line</b> for the evidence and its source (rule / model / manual); every relation can be removed.<br>Big card = lead / focus, medium = major, small tag = supporting; in Focus, line colours follow the kind of relation (family / romance / mentor-friend / rival / other); dashed lines are co-mention guesses, not relations.<br>Pinch or wheel to zoom, drag to pan (or use ＋ / － / ⤢ below the map on the right); Focus shows up to 6 people per sheet with paging, Groups clusters relation circles, Network lays the cast out in rings around the centre, Tree lays out the parent → child trunk (see Network for other links). Missing or wrong? Press “✦ Refine with model” above, or “＋ Add character / ＋ Add relation” to fix it by hand.');
+  info.innerHTML = gnote + T('点<b>人物卡</b>看卡片与依据，点<b>连线</b>看原文依据与来源（离线规则 / 模型 / 手动），每条关系都能编辑或删除。<br>大卡是主角 / 当前中心，中卡是主要人物，小标签是配角；中心图的连线颜色按关系类别（亲属 / 感情 / 师友 / 对立 / 其他），虚线只是同场推测，不等于有关系。<br>双指或滚轮缩放、拖动平移（画布下方右侧也有 ＋ / － / ⤢）；「中心图」每张最多 6 人，人多可翻页；「分组图」按关系圈分组；「全景图」以中心为圆心一圈圈向外排开；「树状图」按层级排开主干（其他关系看全景图）。识别不全或不准？点上方「✦ 用模型修正关系」或「＋ 加人物 / ＋ 加关系」自己改。',
+    'Click a <b>character card</b> for its card, a <b>line</b> for the evidence and its source (rule / model / manual); every relation can be edited or removed.<br>Big card = lead / focus, medium = major, small tag = supporting; in Focus, line colours follow the kind of relation (family / romance / mentor-friend / rival / other); dashed lines are co-mention guesses, not relations.<br>Pinch or wheel to zoom, drag to pan (or use ＋ / － / ⤢ below the map on the right); Focus shows up to 6 people per sheet with paging, Groups clusters relation circles, Network lays the cast out in rings around the centre, Tree lays out the parent → child trunk (see Network for other links). Missing or wrong? Press “✦ Refine with model” above, or “＋ Add character / ＋ Add relation” to fix it by hand.');
 }
 function showGraphInfo(type, key, silent){
   var info = $('#gInfo'); if (!info || !MODEL) return;
@@ -4828,7 +5015,7 @@ function showGraphInfo(type, key, silent){
     var html = '<b>' + escHtml(c.name) + '</b>' + (c.aliases.length ? T('（{1}）', ' (aka {1})', escHtml(c.aliases.join(LANG === 'en' ? ', ' : '、'))) : '') + T(' · 出现 {1} 次', ' · mentioned ×{1}', c.count) + (fc ? T(' · 首见「{1}」', ' · first in “{1}”', escHtml(fc)) : '');
     if (fl.length){
       fl.slice(0, 6).forEach(function(f){
-        html += '<div class="fact">' + stmtHTML(f.fact, key) + ' ' + relSrcTag(f.fact) + (f.fact.ev[0] ? '<div class="quote">“' + escHtml(trunc(f.fact.ev[0].quote, 70)) + '”</div>' : '') + ' ' + relDelBtn(f.idx) + '</div>';
+        html += '<div class="fact">' + stmtHTML(f.fact, key) + ' ' + relSrcTag(f.fact) + (f.fact.ev[0] ? '<div class="quote">“' + escHtml(trunc(f.fact.ev[0].quote, 70)) + '”</div>' : '') + ' ' + relEditBtn(f.idx) + relDelBtn(f.idx) + '</div>';
       });
     } else html += '<div class="fact">' + T('还没有这条人物的关系。可看虚线推测或原文，也可以点下面「＋ 加关系」手动补一条。', 'No relations for this character yet. Check the dashed guesses or the text, or add one by hand below.') + '</div>';
     html += (c.note ? '<div class="pane-note" style="margin:4px 0 0">' + escHtml(c.note) + '</div>' : '');
@@ -4845,7 +5032,7 @@ function showGraphInfo(type, key, silent){
     var h = '<b>' + escHtml(p.a) + T(' 与 ', ' &amp; ') + escHtml(p.b) + '</b>' + T(' 的原文依据：', ' — evidence from the text:');
     p.facts.forEach(function(fi){
       var f = MODEL.facts[fi]; if (!f) return;
-      h += '<div class="fact">' + stmtHTML(f) + ' ' + relSrcTag(f) + (f.ev[0] ? '<div class="quote">“' + escHtml(trunc(f.ev[0].quote, 80)) + '”</div>' : '') + '<button class="lnk" data-act="factGo" data-i="' + fi + '">' + T('看原文', 'Show in text') + '</button>' + relDelBtn(fi) + '</div>';
+      h += '<div class="fact">' + stmtHTML(f) + ' ' + relSrcTag(f) + (f.ev[0] ? '<div class="quote">“' + escHtml(trunc(f.ev[0].quote, 80)) + '”</div>' : '') + '<button class="lnk" data-act="factGo" data-i="' + fi + '">' + T('看原文', 'Show in text') + '</button>' + relEditBtn(fi) + relDelBtn(fi) + '</div>';
     });
     h += '<div class="pop-row"><button type="button" class="btn small primary" data-act="relRead" data-a="' + escAttr(p.a) + '" data-b="' + escAttr(p.b) + '">✦ ' + T('关系解读', 'Read this relation') + '</button><button type="button" class="btn small" data-act="relEditOpen" data-cid="' + escAttr(p.a) + '">＋ ' + T('再加一条', 'Add another') + '</button></div>';
     info.innerHTML = h;
@@ -4954,9 +5141,9 @@ function cardHTML(id){
   var fl = factsFor(id);
   var relHtml = fl.map(function(f){
     var ev = f.fact.ev[0] || {ch: 0, quote: ''};
-    return '<li><span class="rel-tx">' + stmtHTML(f.fact, id) + '</span> ' + relSrcTag(f.fact) + (ev.quote ? '<span class="quote">“' + escHtml(trunc(ev.quote, 56)) + '”</span>' : '') + '<button class="lnk" data-act="factGo" data-i="' + f.idx + '">' + T('看原文', 'Show in text') + '</button>' + relDelBtn(f.idx) + '</li>';
+    return '<li><span class="rel-tx">' + stmtHTML(f.fact, id) + '</span> ' + relSrcTag(f.fact) + (ev.quote ? '<span class="quote">“' + escHtml(trunc(ev.quote, 56)) + '”</span>' : '') + '<button class="lnk" data-act="factGo" data-i="' + f.idx + '">' + T('看原文', 'Show in text') + '</button>' + relEditBtn(f.idx) + relDelBtn(f.idx) + '</li>';
   }).join('');
-  var aliases = c.aliases.length ? '<div class="pop-alias">' + c.aliases.map(function(a){ return '<span class="chip">' + escHtml(a) + '</span>'; }).join('') + '</div>' : '';
+  var aliases = c.aliases.length ? '<div class="pop-alias">' + c.aliases.map(function(a){ return '<button type="button" class="chip chip-btn" data-act="aliasEditOpen" data-cid="' + escAttr(id) + '" title="' + escAttr(T('点别名可改 / 删', 'Tap an alias to edit or remove')) + '">' + escHtml(a) + '</button>'; }).join('') + '</div>' : '';
   var chc = (MODEL.chCounts && MODEL.chCounts[id]) || {};
   var nCh = (BOOK && BOOK.chapters) ? BOOK.chapters.length : 0;
   var cells = '';
@@ -4976,13 +5163,14 @@ function cardHTML(id){
     + '<div class="pop-sec">' + T('人物关系（原文依据）', 'RELATIONS (WITH EVIDENCE)') + '</div>'
     + (relHtml ? '<ul class="rel-list">' + relHtml + '</ul>' : '<div class="pane-note" style="margin:0">' + T('还没有这条人物的关系。点下面「＋ 加关系」手动补一条，或用「✦ 用模型修正关系」让模型读原文补全。', 'No relations for this character yet. Add one by hand below, or refine with the model.') + '</div>')
     + '<div class="pop-sec">' + T('操作', 'ACTIONS') + '</div>'
-    + '<div class="pop-row"><button class="btn small primary" data-act="bioOpen" data-cid="' + escAttr(id) + '">✦ ' + T('人物小传', 'Portrait') + '</button><button class="btn small" data-act="paOpen" data-cid="' + escAttr(id) + '">✦ ' + T('问 TA 的事', 'Ask about them') + '</button><button class="btn small" data-act="relEditOpen" data-cid="' + escAttr(id) + '">＋ ' + T('加关系', 'Add relation') + '</button><button class="btn small" data-act="aliasEditOpen" data-cid="' + escAttr(id) + '">＋ ' + T('加别名', 'Add alias') + '</button><button class="btn small" data-act="centerGo" data-cid="' + escAttr(id) + '">' + T('关系图居中', 'Center in map') + '</button><button class="btn small" data-act="findGo" data-cid="' + escAttr(id) + '">' + T('查找此人', 'Find this name') + '</button><button class="btn small" data-act="roleChat" data-cid="' + escAttr(id) + '">' + T('和 TA 对话', 'Chat with them') + '</button><button class="btn small" data-act="ignoreName" data-cid="' + escAttr(id) + '">' + T('不是人名（忽略）', 'Not a name (ignore)') + '</button></div>'
-    + (others.length ? '<div class="pop-row"><select id="mergeSel" title="' + escAttr(T('选择要并入的人物', 'Choose the character to merge into')) + '">' + opts + '</select><button class="btn small" data-act="mergeGo" data-cid="' + escAttr(id) + '">' + T('把 TA 并入所选人物', 'Merge into selected') + '</button></div><p class="pane-note" style="margin:5px 0 0;font-size:11.5px">' + T('若同一个人被误拆成两条，可在这里合并（保留所选人物的本名）。', 'If one person was split into two entries, merge them here (the selected name is kept).') + '</p>' : '');
+    + '<div class="pop-row"><button class="btn small primary" data-act="bioOpen" data-cid="' + escAttr(id) + '">✦ ' + T('人物小传', 'Portrait') + '</button><button class="btn small" data-act="paOpen" data-cid="' + escAttr(id) + '">✦ ' + T('问 TA 的事', 'Ask about them') + '</button><button class="btn small" data-act="relEditOpen" data-cid="' + escAttr(id) + '">＋ ' + T('加关系', 'Add relation') + '</button><button class="btn small" data-act="aliasEditOpen" data-cid="' + escAttr(id) + '">' + T('编辑别名', 'Edit aliases') + '</button><button class="btn small" data-act="centerGo" data-cid="' + escAttr(id) + '">' + T('关系图居中', 'Center in map') + '</button><button class="btn small" data-act="findGo" data-cid="' + escAttr(id) + '">' + T('查找此人', 'Find this name') + '</button><button class="btn small" data-act="roleChat" data-cid="' + escAttr(id) + '">' + T('和 TA 对话', 'Chat with them') + '</button><button class="btn small" data-act="ignoreName" data-cid="' + escAttr(id) + '">' + T('不是人名（忽略）', 'Not a name (ignore)') + '</button></div>'
+    + (others.length ? '<div class="pop-row"><div class="rel-pick" style="flex:1 1 130px"><input type="text" id="mergeSel" class="rel-pick-in" autocomplete="off" maxlength="24" placeholder="' + escAttr(T('打字搜要并入的人物', 'Type to search the character to merge into')) + '" aria-label="' + escAttr(T('选择要并入的人物', 'Choose the character to merge into')) + '"><div class="rel-pick-list" id="mergePickList"></div></div><button class="btn small" data-act="mergeGo" data-cid="' + escAttr(id) + '">' + T('把 TA 并入所选人物', 'Merge into chosen') + '</button></div><p class="pane-note" style="margin:5px 0 0;font-size:11.5px">' + T('若同一个人被误拆成两条，可在这里合并（保留所选人物的本名）：在框里打字搜名字，点候选选中后点右边按钮。', 'If one person was split into two entries, merge them here (the selected name is kept): type to search in the box, tap a suggestion, then press the button.') + '</p>' : '');
 }
 function showCharPop(id, rect){
   if (!MODEL || !MODEL.byId[id]) return;
   var pop = $('#pop');
   pop.setAttribute('data-cid', id);
+  CPK.cur.merge = ''; CPK.excl.merge = id;
   pop.innerHTML = cardHTML(id);
   pop.classList.remove('hidden');
   var w = pop.offsetWidth, h = pop.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
@@ -5114,7 +5302,7 @@ var DOCS = {
     + '<h3>三步上手</h3><ol>'
     + '<li><b>导入</b>：点顶栏「导入」选 TXT、EPUB、PDF、MOBI / AZW3、DOCX、HTML 或 ZIP 书箱（ZIP 会解开逐本导入；也可以把文件直接拖进窗口）。点「书架 → 导入文件夹」或把文件夹直接拖进窗口，可以一次导入整个文件夹：每个一级子文件夹自动建成同名书架，子文件夹里的书归到对应书架；选中的文件夹根下直接放书（没有子文件夹）时，用这个文件夹名建一个书架；ZIP 里的书进「全部」。电脑版（网页版 / Windows 桌面版）点顶栏「导入文件夹」（窄窗口时在「更多」菜单顶部，欢迎屏和书架里也有）会打开系统的文件夹选择器；安卓版点「导入文件夹」会打开系统的文件夹选择器，选中的文件夹同样会逐层读出书（1.5.0）。已有的书在「书架」里：有封面缩略图，点「书名 / 作者」可改书架显示的书名与作者（不改正文），点「批量管理」可勾选多本批量归架或删除，搜索框同时搜书名、作者与所有书的划线和想法。</li>'
     + '<li><b>阅读</b>：默认翻页——<b>点屏幕左侧上一页、右侧下一页</b>（手机也可左右滑动；底栏按钮与 <span class="kbd">←</span> <span class="kbd">→</span>、<span class="kbd">PageUp</span> <span class="kbd">PageDown</span>、空格同样能翻；安卓版可用音量键翻页）；<b>点屏幕正中（或滚动模式下直接点句子）</b>会选中这一句，弹出句读卡。「排版」里可改滚动 / 翻页、翻页动画（滑动 / 淡入淡出 / 无动画）、单双栏、字号、行距、段距、字体、主题、纸张宽度、点击区域（标准 / 窄边 / 不轻点翻页）、简繁显示（只改显示，不改原文）、首行缩进两字、两端对齐、跟随系统浅色 / 深色、界面语言（中文 / English / 中英双语）和自动阅读速度；底栏 ☆ 给当前页加书签、▶ 开始 / 暂停自动阅读，「目录」面板顶部列出书签，句读卡里也能给选中的句子加书签。</li>'
-    + '<li><b>辅助阅读</b>：正文人名自动标出，点名字弹人物卡；顶栏「人物」可搜索、可忽略不是人名的词，「关系」是关系图（1.5.0 重做：默认「全景图」——以中心人物为圆心、按关系远近把人物一圈圈向外排开，同一关系圈同色，没连进关系网的人物收在下方虚线框，同场推测虚线默认关闭、勾选后才画；从左到右还能切「分组图 / 树状图 / 中心图」——分组图把同一关系圈的人框在一起，树状图以中心人物为根按层级展开，中心图以大卡突出当前中心人物、中卡是主要人物、小标签是其他人物，关系词从中心人物这一侧读，每张最多 6 人、人多可翻页；双指捏合或滚轮缩放、拖动平移，「＋ / － / ⤢」在画布下方右侧，并可导出图片 PNG 或 SVG；上方可用「✦ 用模型修正关系」或手动加人物 / 加别名 / 加关系，见下文 1.3 小节），「脉络」按章列出出场人物、关系线索与关键句（离线规则摘录），「伴读」见下。</li>'
+    + '<li><b>辅助阅读</b>：正文人名自动标出，点名字弹人物卡；顶栏「人物」可搜索、可忽略不是人名的词，「关系」是关系图（1.5.0 重做：默认「全景图」——以中心人物为圆心、按关系远近把人物一圈圈向外排开，同一关系圈同色，没连进关系网的人物收在下方虚线框，同场推测虚线默认关闭、勾选后才画；从左到右还能切「分组图 / 树状图 / 中心图」——分组图把同一关系圈的人框在一起，树状图以中心人物为根按层级展开，中心图以大卡突出当前中心人物、中卡是主要人物、小标签是其他人物，关系词从中心人物这一侧读，每张最多 6 人、人多可翻页；双指捏合或滚轮缩放、拖动平移，「＋ / － / ⤢」在画布下方右侧，并可导出图片 PNG 或 SVG；上方可用「✦ 用模型修正关系」或手动加人物 / 加别名 / 加关系（人物卡里点别名可改可删，每条关系都能「编辑」或删除，1.5.1），见下文 1.3 小节），「脉络」按章列出出场人物、关系线索与关键句（离线规则摘录），「伴读」见下。</li>'
     + '</ol>'
     + '<h3>书架、文件夹与格式</h3><ul>'
     + '<li><b>封面与书名</b>：书架里每本书显示封面缩略图——EPUB 自带封面会自动读取并缩小保存，其它书用首字加格式的纯色书脊；点「书名 / 作者」只改书架里显示的书名与作者，不改正文。</li>'
@@ -5153,7 +5341,7 @@ var DOCS = {
     + '<li><b>边界</b>：以上全部由 AI 生成，<b>可能有错误、遗漏或误读</b>，只是陪读视角，请以原书与可靠资料为准；费用按你选的接口计。本机离线小模型只适合单导师短问答与追问，圆桌、章节思考题与读后复盘建议用在线接口（界面会提示）。导师记录与自定义导师存在这台设备上，清理应用数据会一起清掉。</li>'
     + '</ul>'
     + '<h3>人物与关系强化（1.0 · 可选 · 用伴读接口或本机模型）</h3><ul>'
-    + '<li><b>用模型修正关系（1.3）</b>：关系图上方或人物面板点「✦ 用模型修正关系」，用伴读接口或本机模型按章分批读原文，抽出人物（本名、别名、一句身份短注）与明确关系；每条关系都要附一句能在原文里逐字找到的原句，找不到就丢弃。可选前 6 章、全书（自动分批，最多 40 批）或指定章节（如 1-12、1,3,5），每批约 1800 字，可随时停止并保留已抽到的；结果来源标为「模型」，可在关系图 / 人物卡里逐条删除，或在对话框里「清除模型结果」（只清模型的）。也可手动加人物、加别名、加关系（可附原文依据，会检查是否在书里）；正文里选中名字右键可「标为人名 / 别名」。只发所选章节的原文与已识别人名，不发全书其他内容、不带设备标识。</li>'
+    + '<li><b>用模型修正关系（1.3）</b>：关系图上方或人物面板点「✦ 用模型修正关系」，用伴读接口或本机模型按章分批读原文，抽出人物（本名、别名、一句身份短注）与明确关系；每条关系都要附一句能在原文里逐字找到的原句，找不到就丢弃。可选前 6 章、全书（自动分批，最多 40 批）或指定章节（如 1-12、1,3,5），每批约 1800 字，可随时停止并保留已抽到的；结果来源标为「模型」，可在关系图 / 人物卡里逐条删除，或在对话框里「清除模型结果」（只清模型的）。也可手动加人物、加别名、加关系（可附原文依据，会检查是否在书里）；正文里选中名字右键可「标为人名 / 别名」。别名是同一个人物的其他称呼（小名、绰号、简称），不是新建人物：人物卡里点别名或「编辑别名」可以逐个改、删、加，删掉的别名不会被规则或模型再认回来；每条关系都能点「编辑」改人物、关系词或原文依据（1.5.1）。只发所选章节的原文与已识别人名，不发全书其他内容、不带设备标识。</li>'
     + '<li><b>人物小传</b>：入口有四处——顶栏「小传」（一键列出人物并标出已写 / 未写，点一行直接写或看，还可「导出全部小传 Markdown」）、「人物」面板每行右侧「✦ 小传」、人物卡里「✦ 人物小传」、正文里选中人名时浮条或右键菜单的「小传 / 人物卡」。先在本机离线整理人物名与别名、出现次数与章节、原文抽出的关系句与最多 12 句相关原句，再交给伴读接口或本机模型写「身份与处境 / 关系与变化 / 读时留意」三段；只发这些资料与少量已有预读片段，不发全书、不带设备标识。写出后存在本机，可重新生成、复制、存成想法（带「人物」标签）、<b>导出 .md</b>（单篇在人物小传弹窗里点「导出 .md」；全部在「更多 → 导出人物小传 Markdown」、人物面板或顶栏「小传」里导出），也能点「看依据」回原文。</li>'
     + '<li><b>关系解读</b>：在关系图里点一条实线 → 点「✦ 关系解读」。只发两人之间原文抽出的关系句、同场句与各自资料，请模型说清关系怎么呈现、前后有没有变化、有没有反证或原文没写明的地方；虚线只是同场推测，不算关系。</li>'
     + '<li><b>问 TA 的事</b>：人物卡点「✦ 问 TA 的事」，可点快捷问题或自己写（回车发送）；只发 TA 的资料、相关原句与你的问题，回答下方有可点回原文的「看依据」。</li>'
@@ -5187,7 +5375,7 @@ var DOCS = {
     + '<h3>Three steps</h3><ol>'
     + '<li><b>Import</b>: click “Import” on the top bar and choose a TXT, EPUB, PDF, MOBI / AZW3, DOCX, HTML or ZIP book box (ZIP archives are unpacked book by book; you can also drag a file into the window). On the web and Windows builds the top bar also has “Import folder” (in the “More” menu on narrow windows), and the welcome screen and shelf offer it; use either or drag a folder into the window to bring in a whole folder at once: each top-level subfolder becomes a shelf of the same name and books in its subfolders join that shelf; if the picked folder holds books directly (no subfolder), a shelf named after that folder is made; books inside ZIP archives stay in “All”. Books already here are in “Shelf”: each has a cover thumbnail, “Title / author” edits only what the shelf shows (never the text), “Select” lets you tick several books to add them to shelves or delete them together, and the search box looks through titles, authors and every book’s highlights and notes.</li>'
     + '<li><b>Read</b>: page-turning is the default — <b>tap the left side for the previous page, the right side for the next</b> (swiping left / right works on a phone; the bottom buttons and <span class="kbd">←</span> <span class="kbd">→</span>, <span class="kbd">PageUp</span> <span class="kbd">PageDown</span>, Space work too; on Android the volume keys turn pages as well); <b>tap the middle of the screen</b> (or just tap a sentence in scroll mode) to pick that sentence and open the sentence card. “Layout” holds scroll/paged, page-turn animation (slide / fade / none), columns, font size, line height, paragraph gap, typeface, theme, page width, tap zones (standard / edges / no tap-turn), script display (traditional characters shown only, the text is untouched), first-line indent, justified text, follow system light / dark, language (中文 / English / bilingual) and auto-read speed; the ☆ button on the bottom bar bookmarks the current page and ▶ starts / pauses auto-read; the “Contents” panel lists your bookmarks, and the sentence card can bookmark the chosen sentence.</li>'
-    + '<li><b>Reading aids</b>: names are marked automatically — click one for its character card. “People” can be searched and non-name words ignored; “Relations” draws the map (rebuilt in 1.5.0: “Network” by default — rings radiate from the centre character, the closer the ring the more direct the link, same colour = one relation circle, characters not linked to the network sit in a dashed box below, co-mention dashes are off unless ticked; “Focus” draws a big card for the focus character, medium cards for major figures and small tags for the rest, lines coloured by kind of relation, relation words read from the focus side, up to 6 people per sheet with paging; also “Groups / Tree”, pinch or wheel to zoom, drag to pan, ＋ / － / reset below the map on the right, and export as PNG or SVG; above it you can press “✦ Refine relations with the model” or add characters / aliases / relations by hand — see 1.3 below); “Story” outlines each chapter by offline rules; “Companion” is described below.</li>'
+    + '<li><b>Reading aids</b>: names are marked automatically — click one for its character card. “People” can be searched and non-name words ignored; “Relations” draws the map (rebuilt in 1.5.0: “Network” by default — rings radiate from the centre character, the closer the ring the more direct the link, same colour = one relation circle, characters not linked to the network sit in a dashed box below, co-mention dashes are off unless ticked; “Focus” draws a big card for the focus character, medium cards for major figures and small tags for the rest, lines coloured by kind of relation, relation words read from the focus side, up to 6 people per sheet with paging; also “Groups / Tree”, pinch or wheel to zoom, drag to pan, ＋ / － / reset below the map on the right, and export as PNG or SVG; above it you can press “✦ Refine relations with the model” or add characters / aliases / relations by hand (aliases can be edited or removed on a character card, and every relation has “Edit” or Delete — 1.5.1) — see 1.3 below); “Story” outlines each chapter by offline rules; “Companion” is described below.</li>'
     + '</ol>'
     + '<h3>Shelf, folders &amp; formats</h3><ul>'
     + '<li><b>Covers and titles</b>: every book on the shelf shows a cover thumbnail — an EPUB cover image is read and shrunk automatically, other books get a coloured spine with the first character and format; “Title / author” only changes what the shelf shows, never the text.</li>'
@@ -5226,7 +5414,7 @@ var DOCS = {
     + '<li><b>Limits</b>: all of it is AI-generated and <b>may be wrong, incomplete or misleading</b> — a reading lens only; trust the book and reliable references. Your provider bills you. A small local model suits single-mentor short Q&amp;A and Socratic turns; the roundtable, chapter questions and review are better on an online endpoint (the dialog says so). Mentor records and custom mentors live on this device and go with cleared app data.</li>'
     + '</ul>'
     + '<h3>Characters &amp; relations, stronger (1.0 · optional · uses the companion endpoint or local model)</h3><ul>'
-    + '<li><b>Refine relations with the model (1.3)</b>: press “✦ Refine relations with the model” above the relations map or in the People panel; your companion endpoint or local model reads the text in chapter batches and returns characters (name, aliases, a short note) and explicit relations, each with a sentence that must appear word for word in the passage (otherwise dropped). Pick the first 6 chapters, the whole book (batched, at most 40 batches) or specific chapters (e.g. 1-12 or 1,3,5); about 1,800 characters per batch; stop any time and keep what was found. Results are marked “model” and can be removed one by one from the map or a character card, or cleared together (“Clear model results”; rule-based and manual ones stay). You can also add characters, aliases and relations by hand (an optional quoted sentence is checked against the text), and select a name in the text and right-click “Mark as a character name”. Only the selected chapters’ passages and the names found so far are sent — never the rest of the book, no device identifiers.</li>'
+    + '<li><b>Refine relations with the model (1.3)</b>: press “✦ Refine relations with the model” above the relations map or in the People panel; your companion endpoint or local model reads the text in chapter batches and returns characters (name, aliases, a short note) and explicit relations, each with a sentence that must appear word for word in the passage (otherwise dropped). Pick the first 6 chapters, the whole book (batched, at most 40 batches) or specific chapters (e.g. 1-12 or 1,3,5); about 1,800 characters per batch; stop any time and keep what was found. Results are marked “model” and can be removed one by one from the map or a character card, or cleared together (“Clear model results”; rule-based and manual ones stay). You can also add characters, aliases and relations by hand (an optional quoted sentence is checked against the text), and select a name in the text and right-click “Mark as a character name”. An alias is another name for the same character (pet name, nickname, short form…), not a new character: on a character card, tap an alias chip or “Edit aliases” to change, remove or add them one by one, and a removed alias is not brought back by the rules or the model; every relation has “Edit” for the two people, the relation word or the quoted sentence (1.5.1). Only the selected chapters’ passages and the names found so far are sent — never the rest of the book, no device identifiers.</li>'
     + '<li><b>Character portrait</b>: press “✦ Portrait” on a character card. The app first gathers notes offline — name and aliases, mention counts and chapters, relation sentences from the text and up to 12 related sentences — then asks the companion endpoint or local model for three short paragraphs: “Identity &amp; situation: / Relationships &amp; change: / What to watch:”. Only those notes and a little existing pre-read are sent; never the whole book, no device identifiers. Results are cached on this device; regenerate, copy, save as a note (Character tag), or open “Sources” to jump back to the text.</li>'
     + '<li><b>Relation reading</b>: click a solid edge in the map, then “✦ Read this relation”. Only the explicit relation sentences between the two, co-mention sentences and each character’s notes are sent; the model says how the relation is framed, whether it changes across the book, and any counter-evidence or gaps. Dashed lines remain co-mention guesses only.</li>'
     + '<li><b>Ask about them</b>: press “✦ Ask about them” on a character card, tap a quick question or type your own (Enter sends); only their notes, related sentences and your question are sent, with clickable “Sources” underneath.</li>'
@@ -5267,7 +5455,8 @@ var DOCS = {
     + '<h3>离线小词典收了什么？</h3><p>内置约 170 条常见条目：官职（太守、刺史、尚书令、中郎将…）、制度（察举、九品中正、屯田…）、地理（关中、江东、荆州、洛阳…）、民族与器物等，全部离线，不联网。句读卡会自动认出句中的词条并给出「词典」按钮。没有收录的词可以点「问伴读」让 AI 结合上下文解释。</p>'
     + '<h3>人物是怎么识别出来的？</h3><p>完全离线：常见姓氏 + 对话/动作提示词前的姓名出现次数统计，加上「名叫…」「A 是 B 的某某」这类句式；别名来自「绰号叫…」「都叫某某…」。不是大模型，不联网；可能出现漏识或误识，可在人物卡里合并被误拆的人、把不是人名的词「忽略」，或用「修改」统一人名。长书（如几百万字、上千章）会先在后台分片整理，界面不会卡住，整理完再提示识别到多少人物。</p>'
     + '<h3>关系图为什么只画了 30 个人？人物太多看不全怎么办？</h3><p>大书人物成百上千，全画出来会糊成一团。「全景图」（默认）以中心人物为圆心，按关系远近把人物一圈圈向外排开：越靠内关系越直接，同一关系圈同色，没连进关系网的人物收在下方虚线框；同场推测虚线默认关闭，勾选「显示同场推测（虚线）」才画；「全景图」「分组图」「树状图」默认只画前 30 位核心人物（按出现次数与关系数量挑），可在上方「显示」里切到「只看有关系的」或「全部人物」；「分组图」按关系圈分组，没有关系的收进「其他人物」；「树状图」以中心人物为根逐层展开；「中心图」只看当前中心人物和 TA 的直接关系，每张最多 6 人，人多时用上方「上一张 / 下一张」翻页。四种图都可以双指捏合 / 滚轮缩放、拖动平移，画布下方右侧的「＋ / － / ⤢」用来放大、缩小和回到合适大小；每个人物卡里仍有完整的出场章节与关系依据。想存下来：图下「导出图片 PNG」（2 倍高清、浅色纸底，含标题、图例与脚注）或「导出 SVG」（矢量，可放大打印）。</p>'
-    + '<h3>关系准吗？</h3><p>默认的明确关系只抽取「A 是 B 的某某」「A 的某某是 B」这类句子，并附原文原句，点一下就能跳回原文；关系图里的<b>虚线</b>只是同场推测（常出现在同一句），不等于真的有关系。觉得关系线太少或不准，可以点关系图上方的「✦ 用模型修正关系」（1.3）：让伴读接口或本机模型按章读原文，补充人物与关系，每条关系都必须附一句能在原文里逐字找到的原句，找不到就丢弃；抽到的结果标为「模型」，可逐条删除；也可以手动加人物、加别名、加关系（1.3）。模型仍可能看错或漏掉，重要人物设定请以原文为准。</p>'
+    + '<h3>关系准吗？</h3><p>默认的明确关系只抽取「A 是 B 的某某」「A 的某某是 B」这类句子，并附原文原句，点一下就能跳回原文；关系图里的<b>虚线</b>只是同场推测（常出现在同一句），不等于真的有关系。觉得关系线太少或不准，可以点关系图上方的「✦ 用模型修正关系」（1.3）：让伴读接口或本机模型按章读原文，补充人物与关系，每条关系都必须附一句能在原文里逐字找到的原句，找不到就丢弃；抽到的结果标为「模型」，可逐条删除；也可以手动加人物、加别名、加关系（1.3）；每条关系都能「编辑」或删除，人物卡里的别名能改能删（1.5.1）。模型仍可能看错或漏掉，重要人物设定请以原文为准。</p>'
+    + '<h3>「别名」是什么？和“手动添加人物”有什么区别？</h3><p><b>别名是同一个人物的其他称呼</b>（小名、绰号、简称、尊称…），不是新建人物，也不是「手动添加人物」里的「自定义人物」：把「小雾」填成沈晚的别名后，正文里点到「小雾」或「沈晚」弹出的都是沈晚的卡片，人物列表和关系图里仍然只有沈晚一个人。「手动添加人物」是给离线规则没认出来的人<b>新加一位人物</b>（可以顺手填 TA 的别名）；正文里选中名字右键「标为人名 / 别名」→「并入所选人物」，则适合把被误拆成两个人的称呼并回那个人。改别名：点人物卡里的别名小片或「编辑别名」，在弹窗里一行行改字、点右边的 × 删除、点「＋ 添加别名」添新的，最后「保存别名」；删掉的别名不会被离线规则或模型再认回来（1.5.1）。</p>'
     + '<h3>「脉络」是怎么来的？</h3><p>按章列出出场人物、把本章第一次出现的明确关系作为线索，再从原文里挑出最多 3 句关键句——全部是离线规则摘录，<b>不是完整摘要</b>，会漏掉线索，也不能代替读原文；顶部有前 8 位人物的出场热力条，可以一眼看到全书谁在场，点任意位置跳到那一章；下方每次显示当前章前后 20 章，可前后翻动。</p>'
     + '<h3>自定义书架怎么用？</h3><p>点顶栏「书架」→「＋ 新建书架」起名；在「全部」里点某本书的「书架」按钮，把它归到一个或多个书架；选中某个书架后可改名、清空、删除书架（只动分类，不删书）、把书移出，也可按书名/作者/划线想法搜索、按最近阅读/导入时间/书名/大小排序。点「批量管理」可勾选多本一次归入书架或删除；点「书名 / 作者」可改书架显示的书名与作者（不改正文）；每本书有封面缩略图（EPUB 自带封面会自动读取并缩小保存）。</p>'
     + '<h3>会改坏原书吗？</h3><p>不会直接写回你的文件：修改只发生在本机副本。第一次修改前会自动保留导入时的原始文本（可在「修改」或「更多」里下载原始备份，也可一键还原）。</p>'
@@ -5293,7 +5482,8 @@ var DOCS = {
     + '<h3>What is in the offline mini dictionary?</h3><p>About 170 built-in entries: official titles (governor, inspector, 尚书令, 中郎将…), institutions (recommendation system, nine-rank system, military colonies…), regions (Guanzhong, Jiangdong, Jingzhou, Luoyang…), peoples and objects — all offline. The sentence card recognises entries in a sentence and shows “dict” chips. If a word is missing, tap “Ask companion” to have the AI explain it in context.</p>'
     + '<h3>How are characters recognised?</h3><p>Fully offline: common Chinese surnames plus a count of names appearing in front of speech / action cues, along with patterns such as “named …” and “A is B’s …”; aliases come from “nicknamed …” and “everyone calls him …”. No large language model, no network; misreads and misses happen — merge a split character in its card, “ignore” words that are not names, or unify a name with “Edit”. Large books (millions of characters, over a thousand chapters) are organised in the background in slices so the interface stays responsive, then a notice tells you how many characters were found.</p>'
     + '<h3>Why does the map show only 30 people? What if the cast is too big to see?</h3><p>Big books have hundreds of characters and drawing them all makes a tangle. “Network” (the default) draws the top 30 core characters (by mentions and relations) in rings radiating from the centre character — the closer the ring, the more direct the link, same colour = one relation circle, unconnected characters gathered in a dashed box below; co-mention dashes are off unless you tick “Show co-mention guesses (dashed)”. Switch “Show” above to “with relations” or “all”. “Groups” clusters relation circles and puts unconnected characters under “Others”. “Tree” spreads level by level from the focus character. “Focus” draws the current focus character and their direct relations, up to 6 people per sheet — page with Prev / Next above when there are more. All four zoom with pinch or wheel and pan by dragging, and the ＋ / － / ⤢ buttons below the map on the right zoom in, zoom out and reset the view. Each character card still has the full chapter strip and relation evidence. To keep a copy: “Export PNG” under the map (2× crisp, light paper, title, legend and footnote included) or “Export SVG” (scalable, printable).</p>'
-    + '<h3>How reliable are the relations?</h3><p>By default, explicit relations are only taken from sentences shaped like “A is B’s …” or “A’s … is B”, and each one comes with its original sentence — click it to jump back to the text. <b>Dashed</b> lines in the map are only co-mention guesses (often in the same sentence) and do not mean a real relation. If the map feels sparse or wrong, press “✦ Refine relations with the model” above the map (1.3): your companion endpoint or local model reads the text chapter by chapter to add characters and relations, and every relation must come with a sentence that appears word for word in the text, otherwise it is dropped. Results are marked “model” and can be removed one by one; you can also add characters, aliases and relations by hand (1.3). A model can still misread or miss things — for anything that matters, trust the text itself.</p>'
+    + '<h3>How reliable are the relations?</h3><p>By default, explicit relations are only taken from sentences shaped like “A is B’s …” or “A’s … is B”, and each one comes with its original sentence — click it to jump back to the text. <b>Dashed</b> lines in the map are only co-mention guesses (often in the same sentence) and do not mean a real relation. If the map feels sparse or wrong, press “✦ Refine relations with the model” above the map (1.3): your companion endpoint or local model reads the text chapter by chapter to add characters and relations, and every relation must come with a sentence that appears word for word in the text, otherwise it is dropped. Results are marked “model” and can be removed one by one; you can also add characters, aliases and relations by hand (1.3); every relation can be edited or removed and aliases on a character card can be changed or removed (1.5.1). A model can still misread or miss things — for anything that matters, trust the text itself.</p>'
+    + '<h3>What is an “alias”? How is it different from “Add a character”?</h3><p><b>An alias is another name for the same character</b> (a pet name, nickname, short form or honorific). It is not a new character and not a “custom character” from “Add a character”: once “小雾” is an alias of 沈晚, tapping either name in the text opens 沈晚’s card, and People and the map still list 沈晚 only once. “Add a character” is for <b>adding someone the offline rule missed</b> (you can fill in their aliases there too); right-click “Mark as a character or alias” → “Merge into the chosen character” is for folding a wrongly split name back into the right person. To change aliases: tap an alias chip on the character card or “Edit aliases”, edit the lines, tap × to remove one, “Add alias” for a new one, then “Save aliases”; a removed alias is not brought back by the offline rules or the model (1.5.1).</p>'
     + '<h3>How is the “Story” outline made?</h3><p>Per chapter it lists who appears, the explicit relations first stated there, and up to 3 key lines picked from the text — all excerpted by offline rules. It is <b>not a full summary</b>, will miss things, and is no substitute for the text; click any line to jump back and check it. A heat strip at the top shows where the top 8 characters appear across the book (click to jump to that chapter), and the list below shows 20 chapters before and after the current one.</p>'
     + '<h3>How do custom shelves work?</h3><p>Press “Shelf” on the top bar → “New shelf” and name it; in “All”, press a book’s “Shelves” button to put it on one or more shelves. With a shelf selected you can rename it, clear it, delete it (labels only — books stay), remove books from it, search by title / author / highlights and notes, and sort by recently read, recently added, title or size. “Select” ticks several books at once to add them to shelves or delete them; “Title / author” edits what the shelf shows (not the text); every book has a cover thumbnail (an EPUB cover image is read and shrunk automatically).</p>'
     + '<h3>Will it damage my book?</h3><p>No: edits go to the copy on this device, never back to your file. The text as imported is kept automatically before your first change (download it from “Edit” or “More”, or restore it in one click).</p>'
@@ -5371,17 +5561,17 @@ var DOCS = {
   ] },
   about: { title: ['关于 Emendleaf', 'About Emendleaf'], html: [
     '<p><b>Emendleaf</b>（emend 校订 + leaf 书页）是一个本地阅读器（以 AI 伴读为辅）：排版够舒服，书架能一次导入整个文件夹、有封面、能改书名、能批量管理、能跨书搜划线和想法；点一句话就能划线、写想法，或让伴读解释、追问、查词；伴读还能按章预读，先告诉你这一章讲什么、有哪些生词典故；人物卡、关系图与脉络帮你随时看清“谁是谁”；也能就地把错字改掉；扫描版 PDF 可用本机 OCR 识别成文字；Windows 版与安卓版还能在「朗读设置」里按需下载半内置的<b>声线包</b>（多角色朗读或单人好声线，24 kHz / 44 kHz / 16 kHz，三个包任选），并在人物卡上和书中人物对话；以及 0.18–0.20 的<b>导师团</b>——历史 / 文学 / 科学三位现代学科导师（可自定义）、导师圆桌与领读员归纳、章节思考题、读后复盘与苏格拉底式追问，陪你逐句、逐章把书读进去。</p>'
-    + '<h3>版本</h3><p>v1.5.0 · 单文件 HTML（约 1159 KB）· Windows 桌面版（约 85 MB）· 安卓 APK（约 52 MB）· 平时离线 · 中文 / English / 中英双语</p>'
+    + '<h3>版本</h3><p>v1.5.1 · 单文件 HTML（约 1179 KB）· Windows 桌面版（约 85 MB）· 安卓 APK（约 52 MB）· 平时离线 · 中文 / English / 中英双语</p>'
     + '<h3>体积目标</h3><p>单文件 HTML、Windows 桌面版与安卓 APK 都尽量比同类商业阅读器小：不内置浏览器内核，不捆绑任何密钥；安装包<b>不含模型、声线包</b>：离线伴读的运行组件（llama.cpp；Windows 约 33 MB 的 DLL，安卓为 arm64 原生库、约 30.6 MB）与声线包的语音引擎（sherpa-onnx；Windows 约 28 MB，安卓为 arm64 原生库、约 37 MB）都随 Windows 版与安卓 APK 提供；模型（三档：约 1.28 GB / 0.99 GB / 0.40 GB）与声线包（三个包合计约 596 MB，单个 122–309 MB，任选）都在软件里按需下载；扫描版 PDF 的本机 OCR 组件（约 29 MB）在安卓 APK 与 Windows 版里内置，所以 APK 约 52 MB、Windows 版约 85 MB；网页版不含 OCR 组件、第一次识别扫描版时按需下载；只做阅读与辅助整理。</p>'
-    + '<h3>这一版新增</h3><p>1.5.0 重做了<b>人物关系图</b>：不再是满屏一样的圆圈，而是按书里人物关系示意图的样子来画——默认是「<b>全景图</b>」，以中心人物为圆心、按关系远近把人物一圈圈向外排开：同一关系圈同色，大卡是中心人物、中卡是主要人物、小标签是其他人物，没连进关系网的人物收在下方虚线框，同场推测虚线默认关闭、勾选后才画；按从左到右的顺序还有「<b>分组图</b>」把同一关系圈的人框在一起，没有关系的并入「其他人物」；「<b>树状图</b>」以中心人物为根逐层展开（子辈排在父辈下方，连线走左侧竖轨、不穿过卡片；没连进主干的人物收在下方虚线框）；「<b>中心图</b>」把当前中心人物画成大卡片（带首字头像和出现次数），主要人物是中卡，其余是小标签，连线按关系类别着色（亲属 / 感情 / 师友 / 对立 / 其他），关系词从中心人物这一侧读，每张最多 6 人、人多自动分成多张，用「上一张 / 下一张」翻页。四种图都能双指捏合 / 滚轮缩放、拖动平移，画布下方右侧有 ＋ / － / 回到合适大小（⤢），图下有图例和读法。做好的人物关系图可以<b>导出为 PNG 图片</b>（2 倍高清、浅色纸底，含标题、图例与脚注）或 <b>SVG 矢量图</b>（可放大打印）；人物小传单篇和全部都能导出 Markdown，还没写的小传也能导出这位人物的离线资料（关系与原句）。电脑版顶栏直接加了「导入文件夹」按钮（窄窗口时在「更多」菜单顶部，菜单里另有「导入文件」），不必先回欢迎屏。安卓版：书架「导入文件夹」现在真的能用了——用系统文件夹选择器选一个文件夹，应用逐层读出里面的书（TXT / EPUB / PDF / MOBI / AZW3 / DOCX / HTML），每个一级子文件夹照样建成同名书架，选的文件夹根下直接放书时用这个文件夹名建成一个书架；正在读书时按手机返回键，会先存好进度回到主页并打开书架，再按一次才退出应用。</p><p>1.4.1 重做了<b>添加关系</b>：人物一、人物二改成可打字搜索的输入框，名字和别名都能搜，自己手动加的人物也搜得到、排前面并标「手动」；从人物卡、关系图或人物小传里点「加关系」时默认带出当前人物，不用重选；关系词除了一排常用快捷词，也能自己填写。</p><p>1.4.0 让安卓版也能<b>半内置离线伴读</b>了：APK 内置开源的 llama.cpp 运行组件（arm64 原生库约 30.6 MB，不含模型），在「伴读与 AI · 接口设置」里点「下载并使用」把 Qwen 模型下到应用私有目录——三档任选：更强档 Qwen3.5-2B（约 1.28 GB）、主力档 Qwen2.5-1.5B-Instruct（约 0.99 GB）、最小档 Qwen3-0.6B（约 0.40 GB）；8 MB 分块多路并发下载、可断点续传、校验 sha256，下完在本机起 127.0.0.1 服务并自动接好，不填 key、内容不出手机；「用模型修正关系」、伴读预读、解释、导师团、和人物对话都能用它。另外修了<b>离线人物识别</b>：外国音译名（乌苏娜、奥雷连诺、阿玛兰塔…）与带「·」的名字（霍·阿·布恩蒂亚）不再被截断或漏掉，卷首人物表里的「X　Y之妻 / 之长子」这类关系句也能读出；「人物」列表每行加了「✦ 小传」直达入口；顶栏另有「小传」，一键列出人物并标出已写 / 未写，点一行直接写或看；正文里选中人名也能从浮条或右键菜单直达人物卡与小传；人物小传可导出 Markdown（单篇「导出 .md」，全部在「更多 → 导出人物小传 Markdown」或「小传」弹窗里）。<b>离线模型下载入口也提前了</b>：首页（欢迎屏）第一张卡「⬇ 离线模型」、「更多」菜单里的「离线模型下载」，点开就是三档「下载并使用」（安卓版与 Windows 版才有）。</p><p>1.3.0 重做了<b>人物关系</b>，针对「关系线不准、几乎没用」的问题：① 关系图上方和人物面板里新增「✦ 用模型修正关系」——用伴读接口或本机模型按章分批读原文，先认出人物（本名、别名、一句身份短注），再抽明确关系；可选前 6 章试效果、全书（自动分批，最多 40 批，超过时挑人物最集中的 40 批）或指定章节，每批约 1800 字、一次请求，随时可停、已抽到的保留；每条关系都必须附一句<b>能在原文里逐字找到的原句</b>，找不到原句的会被丢弃，不再只靠规则猜；模型认出的人名会补进人物表、在正文里标出；② 每条关系都标出来源——「离线规则」「模型」「手动」，关系图与人物卡里可逐条<b>删除</b>，修正对话框里可「清除模型结果」（只清模型抽的，离线与手动的不动）；③ 可<b>手动补</b>：加人物、加别名（把被拆错的称呼并回那个人）、加关系（可附原文依据，填了会检查是否在书里），正文里选中名字右键可「标为人名 / 别名」；④ 模型结果与手动修改都存在本机、跟着这本书走；平时不联网，只有点「用模型修正关系」时才把你所选章节的原文片段发给自己的接口或本机模型（按章分批、不发全书其他章节、不带设备标识）。1.2.3 把声线包下载地址改成始终跟随最新发布（releases/latest），清理旧版本不再影响声线包下载。1.2.2 修了「更多」下拉里「关于 Emendleaf」右侧的版本号——之前一直写死显示 v1.1，现在跟着当前版本走；1.2.1 修了手机上的两处点击问题：点屏幕两侧的伴读词条只弹解释不翻页，词条弹窗点外面任意处关闭（连同句读卡）。1.2 做的是<b>安卓版的朗读</b>：① 安卓版接入手机自带的系统语音，在本机离线朗读；② 安卓版也能用<b>角色声线包</b>了——APK 内置开源的 sherpa-onnx 语音引擎（2.0.4，arm64 原生库约 37 MB），三个声线包（高保真 · 24 kHz / 温润 · 44 kHz / 自然 · 16 kHz）仍在「朗读设置」里按需下载：只有主动点「下载」才联网，从 GitHub 发布页或镜像分块并发（6 路）下载、可断点续传、校验 sha256，解到应用私有目录的 voices 文件夹；合成全在本机完成，带多角色的包旁白与对白按说话人分声线，音频在本机播放、不上传内容；「停用」切回系统语音，也可以删除，不用不联网。</p><p>1.1 做的是<b>扫描版 PDF 本机 OCR</b>：以前导入没有文字层的 PDF 只会提示读不了，现在会先询问，确认后在本机逐页识别成文字再入书架，能像普通书一样分章、划线、写想法、就地改字。① 识别引擎是开源的 pdf.js（把每页渲染成约 1800 px 宽的图片）+ tesseract.js（简体中文标准精度 + 英文语言数据），版本固定；② 安卓 APK 与 Windows 版已内置 OCR 组件（合计约 29 MB，中文标准精度语言数据占大头），导入后直接识别；网页版在第一次识别前按需从 npm 公共 CDN 镜像（npmmirror / unpkg / jsDelivr）自动挑能用的下，逐个校验大小与 sha256，存进本机，之后离线也能再识别别的扫描版；③ 识别时弹窗显示进度：正在下载哪个文件、已下多少与速度；开始识别后显示「正在识别第 i / n 页」、进度条、已用时间与预计剩余，随时可停（停止后当前页完成即停），关掉进度窗也算停止；④ 识别在本机完成，不上传 PDF；约每页 1–3 秒（300 页的书大约 5–10 分钟）；结果会自动整理（去掉汉字间多余空格、把汉字旁的半角标点换成全角），但 OCR 难免有错字、漏字或串行，可随时在书里改；⑤ 带文字层的 PDF 不受影响，照旧直接读；扫描版识别失败或取消时仍会明确提示原因。</p><p>1.0 做的是<b>用本地模型强化人物 / 关系 / 脉络</b>：人物卡新增「✦ 人物小传」（只发人物名、别名、出现章节、离线关系摘要与最多 12 句原句，流式写「身份与处境 / 关系与变化 / 读时留意」，可重新生成、复制、存想法）、「✦ 问 TA 的事」（先离线整理 TA 的资料再作答，回答带可点回原文的「看依据」）；关系图实线可点「✦ 关系解读」（说明关系怎么呈现、前后有没有变化、有没有反证或原文没写明；虚线只是同场推测）；「脉络」每章可「✦ 补写本章人物动向」；另加纯离线的「今日回顾」、「按标签筛选」与「整书学习卡 Markdown」导出；选中一段后点「导师圆桌」可直接开谈，领读员归纳可单独导出并汇总成整本「阅读笔记 Markdown」。另修好了人物卡关系依据按人名匹配的旧问题，人物卡现在能显示原文抽出的关系句。此前 0.18–0.20 一起做的是<b>导师团</b>：历史（时代 · 制度 · 礼俗）、文学（叙述 · 意象 · 结构）、科学（事实 · 因果 · 证据）三位现代学科导师，不是书中人物也不是名人扮演，还可加自定义导师（名字 + 侧重点）。<b>问导师（0.18）</b>：点一句话、选一段或右键，导师先在本机离线收集所在段与前后段、章节标题、已有预读、人物关系摘要与全书相关原句（最多 12 句），再流式作答；引用可点回原文，「看依据」「复制」「存成想法（带「导师」标签）」，结果按「书 + 章 + 句」存本机，可在「导师记录」回看与导出 Markdown。<b>导师圆桌（0.19）</b>：三位导师独立作答 → 可选互评一轮 → 领读员归纳共识、分歧、值得回读的 2–3 句与留给读者的一个问题；面板先写明调用数（不互评 4 次、互评 7 次），可随时停止（已出的部分保留），圆桌结果同样存档、存想法与导出。<b>整书引领（0.20）</b>：按章出 3 道思考题（提示 + 参考思路，不是标准答案）、只发目录与已有预读的读后复盘、苏格拉底式追问（每次只问一个小问题，顺着你的回答追下去）。导师团默认关闭、不捆密钥，只在你点按钮时才把所选句段、少量离线检索原句、已有预读与问题发给你的接口或本机模型，不发全书、不带设备标识；AI 生成，可能有错误、遗漏或误读，请以原书为准。声音方面：<b>清朗 · 24 kHz</b> 因 int8 量化底噪偏重已撤下，现在保留三个声线包——高保真 · 24 kHz（309.0 MB）、温润 · 44 kHz（164.5 MB）、自然 · 16 kHz（122.0 MB），合计约 596 MB。0.17 的声线包朗读（半内置，按需下载，高保真包带旁白 + 12 种角色声线）与和人物对话、0.16 的更强档离线伴读 Qwen3.5-2B、0.15 的顶栏主题与语言 / 系统语音 / 自由选区划线 / 沉浸阅读、0.14 的 Windows 半内置离线伴读、0.13 的右键菜单 / 单键快捷键 / 解释人物，以及更早的文件夹导入、离线小词典、自动阅读、中英双语、书架封面 / 批量 / 跨书搜索都还在。</p>'
+    + '<h3>这一版新增</h3><p>1.5.1 照反馈把<b>人物编辑</b>做顺了：① 「<b>别名</b>」不是新建人物，也不是单独添加的「自定义人物」，而是同一个人的其他称呼（小名、绰号、简称…）——正文里出现这些称呼，点它弹出的还是同一个人的卡片。人物卡里点别名小片或「编辑别名」，可以一行行改字、点右边的 × 删掉某个别名、再「＋ 添加别名」加新的；删掉的别名不会被离线规则或模型再认回来（以前只能加，不能改、不能删）。② 每条关系都多了「<b>编辑</b>」（人物卡和关系图上点人物或连线都能看到），能改两个人、关系词和原文依据，不用删掉重加；改过的关系来源标为「手动」。③ 正文右键「标为人名 / 别名」里的「并入已有人物」，和人物卡底部「把 TA 并入所选人物」，都改成了打字搜索框：打一个字就列出候选人，点候选选中再确认，人多了不用在下拉框里翻。</p><p>1.5.0 重做了<b>人物关系图</b>：不再是满屏一样的圆圈，而是按书里人物关系示意图的样子来画——默认是「<b>全景图</b>」，以中心人物为圆心、按关系远近把人物一圈圈向外排开：同一关系圈同色，大卡是中心人物、中卡是主要人物、小标签是其他人物，没连进关系网的人物收在下方虚线框，同场推测虚线默认关闭、勾选后才画；按从左到右的顺序还有「<b>分组图</b>」把同一关系圈的人框在一起，没有关系的并入「其他人物」；「<b>树状图</b>」以中心人物为根逐层展开（子辈排在父辈下方，连线走左侧竖轨、不穿过卡片；没连进主干的人物收在下方虚线框）；「<b>中心图</b>」把当前中心人物画成大卡片（带首字头像和出现次数），主要人物是中卡，其余是小标签，连线按关系类别着色（亲属 / 感情 / 师友 / 对立 / 其他），关系词从中心人物这一侧读，每张最多 6 人、人多自动分成多张，用「上一张 / 下一张」翻页。四种图都能双指捏合 / 滚轮缩放、拖动平移，画布下方右侧有 ＋ / － / 回到合适大小（⤢），图下有图例和读法。做好的人物关系图可以<b>导出为 PNG 图片</b>（2 倍高清、浅色纸底，含标题、图例与脚注）或 <b>SVG 矢量图</b>（可放大打印）；人物小传单篇和全部都能导出 Markdown，还没写的小传也能导出这位人物的离线资料（关系与原句）。电脑版顶栏直接加了「导入文件夹」按钮（窄窗口时在「更多」菜单顶部，菜单里另有「导入文件」），不必先回欢迎屏。安卓版：书架「导入文件夹」现在真的能用了——用系统文件夹选择器选一个文件夹，应用逐层读出里面的书（TXT / EPUB / PDF / MOBI / AZW3 / DOCX / HTML），每个一级子文件夹照样建成同名书架，选的文件夹根下直接放书时用这个文件夹名建成一个书架；正在读书时按手机返回键，会先存好进度回到主页并打开书架，再按一次才退出应用。</p><p>1.4.1 重做了<b>添加关系</b>：人物一、人物二改成可打字搜索的输入框，名字和别名都能搜，自己手动加的人物也搜得到、排前面并标「手动」；从人物卡、关系图或人物小传里点「加关系」时默认带出当前人物，不用重选；关系词除了一排常用快捷词，也能自己填写。</p><p>1.4.0 让安卓版也能<b>半内置离线伴读</b>了：APK 内置开源的 llama.cpp 运行组件（arm64 原生库约 30.6 MB，不含模型），在「伴读与 AI · 接口设置」里点「下载并使用」把 Qwen 模型下到应用私有目录——三档任选：更强档 Qwen3.5-2B（约 1.28 GB）、主力档 Qwen2.5-1.5B-Instruct（约 0.99 GB）、最小档 Qwen3-0.6B（约 0.40 GB）；8 MB 分块多路并发下载、可断点续传、校验 sha256，下完在本机起 127.0.0.1 服务并自动接好，不填 key、内容不出手机；「用模型修正关系」、伴读预读、解释、导师团、和人物对话都能用它。另外修了<b>离线人物识别</b>：外国音译名（乌苏娜、奥雷连诺、阿玛兰塔…）与带「·」的名字（霍·阿·布恩蒂亚）不再被截断或漏掉，卷首人物表里的「X　Y之妻 / 之长子」这类关系句也能读出；「人物」列表每行加了「✦ 小传」直达入口；顶栏另有「小传」，一键列出人物并标出已写 / 未写，点一行直接写或看；正文里选中人名也能从浮条或右键菜单直达人物卡与小传；人物小传可导出 Markdown（单篇「导出 .md」，全部在「更多 → 导出人物小传 Markdown」或「小传」弹窗里）。<b>离线模型下载入口也提前了</b>：首页（欢迎屏）第一张卡「⬇ 离线模型」、「更多」菜单里的「离线模型下载」，点开就是三档「下载并使用」（安卓版与 Windows 版才有）。</p><p>1.3.0 重做了<b>人物关系</b>，针对「关系线不准、几乎没用」的问题：① 关系图上方和人物面板里新增「✦ 用模型修正关系」——用伴读接口或本机模型按章分批读原文，先认出人物（本名、别名、一句身份短注），再抽明确关系；可选前 6 章试效果、全书（自动分批，最多 40 批，超过时挑人物最集中的 40 批）或指定章节，每批约 1800 字、一次请求，随时可停、已抽到的保留；每条关系都必须附一句<b>能在原文里逐字找到的原句</b>，找不到原句的会被丢弃，不再只靠规则猜；模型认出的人名会补进人物表、在正文里标出；② 每条关系都标出来源——「离线规则」「模型」「手动」，关系图与人物卡里可逐条<b>删除</b>，修正对话框里可「清除模型结果」（只清模型抽的，离线与手动的不动）；③ 可<b>手动补</b>：加人物、加别名（把被拆错的称呼并回那个人）、加关系（可附原文依据，填了会检查是否在书里），正文里选中名字右键可「标为人名 / 别名」；④ 模型结果与手动修改都存在本机、跟着这本书走；平时不联网，只有点「用模型修正关系」时才把你所选章节的原文片段发给自己的接口或本机模型（按章分批、不发全书其他章节、不带设备标识）。1.2.3 把声线包下载地址改成始终跟随最新发布（releases/latest），清理旧版本不再影响声线包下载。1.2.2 修了「更多」下拉里「关于 Emendleaf」右侧的版本号——之前一直写死显示 v1.1，现在跟着当前版本走；1.2.1 修了手机上的两处点击问题：点屏幕两侧的伴读词条只弹解释不翻页，词条弹窗点外面任意处关闭（连同句读卡）。1.2 做的是<b>安卓版的朗读</b>：① 安卓版接入手机自带的系统语音，在本机离线朗读；② 安卓版也能用<b>角色声线包</b>了——APK 内置开源的 sherpa-onnx 语音引擎（2.0.4，arm64 原生库约 37 MB），三个声线包（高保真 · 24 kHz / 温润 · 44 kHz / 自然 · 16 kHz）仍在「朗读设置」里按需下载：只有主动点「下载」才联网，从 GitHub 发布页或镜像分块并发（6 路）下载、可断点续传、校验 sha256，解到应用私有目录的 voices 文件夹；合成全在本机完成，带多角色的包旁白与对白按说话人分声线，音频在本机播放、不上传内容；「停用」切回系统语音，也可以删除，不用不联网。</p><p>1.1 做的是<b>扫描版 PDF 本机 OCR</b>：以前导入没有文字层的 PDF 只会提示读不了，现在会先询问，确认后在本机逐页识别成文字再入书架，能像普通书一样分章、划线、写想法、就地改字。① 识别引擎是开源的 pdf.js（把每页渲染成约 1800 px 宽的图片）+ tesseract.js（简体中文标准精度 + 英文语言数据），版本固定；② 安卓 APK 与 Windows 版已内置 OCR 组件（合计约 29 MB，中文标准精度语言数据占大头），导入后直接识别；网页版在第一次识别前按需从 npm 公共 CDN 镜像（npmmirror / unpkg / jsDelivr）自动挑能用的下，逐个校验大小与 sha256，存进本机，之后离线也能再识别别的扫描版；③ 识别时弹窗显示进度：正在下载哪个文件、已下多少与速度；开始识别后显示「正在识别第 i / n 页」、进度条、已用时间与预计剩余，随时可停（停止后当前页完成即停），关掉进度窗也算停止；④ 识别在本机完成，不上传 PDF；约每页 1–3 秒（300 页的书大约 5–10 分钟）；结果会自动整理（去掉汉字间多余空格、把汉字旁的半角标点换成全角），但 OCR 难免有错字、漏字或串行，可随时在书里改；⑤ 带文字层的 PDF 不受影响，照旧直接读；扫描版识别失败或取消时仍会明确提示原因。</p><p>1.0 做的是<b>用本地模型强化人物 / 关系 / 脉络</b>：人物卡新增「✦ 人物小传」（只发人物名、别名、出现章节、离线关系摘要与最多 12 句原句，流式写「身份与处境 / 关系与变化 / 读时留意」，可重新生成、复制、存想法）、「✦ 问 TA 的事」（先离线整理 TA 的资料再作答，回答带可点回原文的「看依据」）；关系图实线可点「✦ 关系解读」（说明关系怎么呈现、前后有没有变化、有没有反证或原文没写明；虚线只是同场推测）；「脉络」每章可「✦ 补写本章人物动向」；另加纯离线的「今日回顾」、「按标签筛选」与「整书学习卡 Markdown」导出；选中一段后点「导师圆桌」可直接开谈，领读员归纳可单独导出并汇总成整本「阅读笔记 Markdown」。另修好了人物卡关系依据按人名匹配的旧问题，人物卡现在能显示原文抽出的关系句。此前 0.18–0.20 一起做的是<b>导师团</b>：历史（时代 · 制度 · 礼俗）、文学（叙述 · 意象 · 结构）、科学（事实 · 因果 · 证据）三位现代学科导师，不是书中人物也不是名人扮演，还可加自定义导师（名字 + 侧重点）。<b>问导师（0.18）</b>：点一句话、选一段或右键，导师先在本机离线收集所在段与前后段、章节标题、已有预读、人物关系摘要与全书相关原句（最多 12 句），再流式作答；引用可点回原文，「看依据」「复制」「存成想法（带「导师」标签）」，结果按「书 + 章 + 句」存本机，可在「导师记录」回看与导出 Markdown。<b>导师圆桌（0.19）</b>：三位导师独立作答 → 可选互评一轮 → 领读员归纳共识、分歧、值得回读的 2–3 句与留给读者的一个问题；面板先写明调用数（不互评 4 次、互评 7 次），可随时停止（已出的部分保留），圆桌结果同样存档、存想法与导出。<b>整书引领（0.20）</b>：按章出 3 道思考题（提示 + 参考思路，不是标准答案）、只发目录与已有预读的读后复盘、苏格拉底式追问（每次只问一个小问题，顺着你的回答追下去）。导师团默认关闭、不捆密钥，只在你点按钮时才把所选句段、少量离线检索原句、已有预读与问题发给你的接口或本机模型，不发全书、不带设备标识；AI 生成，可能有错误、遗漏或误读，请以原书为准。声音方面：<b>清朗 · 24 kHz</b> 因 int8 量化底噪偏重已撤下，现在保留三个声线包——高保真 · 24 kHz（309.0 MB）、温润 · 44 kHz（164.5 MB）、自然 · 16 kHz（122.0 MB），合计约 596 MB。0.17 的声线包朗读（半内置，按需下载，高保真包带旁白 + 12 种角色声线）与和人物对话、0.16 的更强档离线伴读 Qwen3.5-2B、0.15 的顶栏主题与语言 / 系统语音 / 自由选区划线 / 沉浸阅读、0.14 的 Windows 半内置离线伴读、0.13 的右键菜单 / 单键快捷键 / 解释人物，以及更早的文件夹导入、离线小词典、自动阅读、中英双语、书架封面 / 批量 / 跨书搜索都还在。</p>'
     + '<h3>隐私口径</h3><p><b>平时不发起任何网络请求</b>：不注册、不登录、不统计、不收集、不传内容。只在你主动做这些事时才联网：点「检查更新」时读取一次版本清单（约 100 KB，只说「我要最新版号」，不传书、不带设备标识）；在 Windows 版或安卓版点「下载并使用」时从 hf-mirror / Hugging Face 下载模型文件本身，在「朗读设置」里点某个声线包的「下载」时从 GitHub 发布页或其镜像下载该声线包本身（122–309 MB），都不传书、不带设备标识；在网页版导入没有文字层的 PDF 时点「下载并识别」，从 npm 公共 CDN 镜像（npmmirror / unpkg / jsDelivr）下载 OCR 组件本身（pdf.js、tesseract.js 及其核心与中英文语言数据，合计约 28.8 MB，带大小与 sha256 校验，只下这一次并缓存在本机）；安卓版组件随 APK 内置、Windows 版组件随 EXE 内置，不联网下载；只请求组件文件，不上传 PDF、不带设备标识；以及你自己在「AI 接口设置」里填了接口、又主动点了 AI 功能时——AI 改稿只发正在改的那一段；伴读预读只发那一章原文与上一章小结；解释、问词、追问只发那一句与问题；解释人物只发人物名、关系摘要与书中相关原句；和人物对话只发人物名、别名、关系摘要、书中相关原句与最近 14 条对话；导师团只发所选句段、离线检索到的少量相关原句、已有预读与你的问题（圆桌另发三位导师自己的看法，读后复盘只发目录、人物名与已有预读小结，不发全书原文）；人物小传只发人物名、别名、出现章节、离线关系摘要、相关原句与少量已有预读；关系解读只发两人之间的明确关系句、同场句与各自资料；问 TA 的事再带你的问题；「用模型修正关系」只发所选章节的原文片段与已识别的人名（按章分批），不发其他章节；脉络里每章「人物动向」只发本章关键句、出场与关系线索、已有预读；今日回顾完全离线；用本机 127.0.0.1 模型（软件内离线伴读或 Ollama / LM Studio）时内容不出这台设备（安卓版由应用内的 127.0.0.1 代理转给本机 llama-server）。不发全书、不带设备标识。不配置、不点击就一个请求都没有；点下载由系统浏览器打开官方发布页。所有解析、扫描版 PDF 的 OCR 识别、人物分析、划线与修改都在本机完成；系统语音朗读在本机发声，声线包下到本机后也在本机合成；两者都不联网。人物与关系默认来自离线规则，「用模型修正关系」的结果来自你自备的接口或本机模型并已逐条核对原句；伴读、解释与人物对话来自你自备的接口或本机模型，可能有错误、遗漏或误读；人物对话是 AI 扮演，可能偏离原文人物。</p>'
     + '<h3>许可与署名</h3><p><b>MIT License</b> · © 2026 永远的兰兰（Lanlan Eternal）· 永久免费</p>'
     + '<p class="muted">MIT 许可允许任何人免费使用、复制、修改、合并、发布、分发、再授权及销售本软件，<b>唯一的强制义务是保留版权声明与许可声明</b>：「© 2026 永远的兰兰（Lanlan Eternal）」署名与界面里的作者署名请勿移除或替换；软件按「现状」提供，不附带任何担保。完整 MIT 全文见「开源与许可」。</p>'
     + '<p class="sign">名字取“会校订的书页”。这一版先这样，功能和措辞都会继续改。</p>',
     '<p><b>Emendleaf</b> (emend + leaf) is a local reading companion with AI-assisted reading: comfortable typesetting; a shelf that can import a whole folder at once, shows cover thumbnails, lets you edit titles, manage books in batches and search highlights and notes across books; tap a sentence to highlight it, add a note, or have the companion explain it, take a follow-up or gloss a word; the companion can also pre-read chapter by chapter (what happens, hard words and allusions); character cards, a relations map and chapter threads keep “who’s who” at hand; you can fix typos right where you read; and scanned PDFs can be read with on-device OCR. On the Windows and Android builds you can also switch reading aloud to a half-built-in set of character voices (a narrator plus per-speaker dialogue voices) chat with a character from its card, and — new in 0.18–0.20 — the <b>mentor circle</b>: three modern subject mentors (History, Literature, Science; add your own), a three-mentor roundtable with a lead reader’s summary, chapter questions, a post-reading review and Socratic follow-ups.</p>'
-    + '<h3>Version</h3><p>v1.5.0 · single-file HTML (about 1159 KB) · Windows desktop build (about 85 MB) · Android APK (about 52 MB) · offline by default · 中文 / English / bilingual</p>'
+    + '<h3>Version</h3><p>v1.5.1 · single-file HTML (about 1179 KB) · Windows desktop build (about 85 MB) · Android APK (about 52 MB) · offline by default · 中文 / English / bilingual</p>'
     + '<h3>Size goal</h3><p>The single-file HTML, the Windows desktop build and the Android APK all aim to stay smaller than comparable commercial readers: no bundled browser engine, no bundled key; the installer <b>carries no model and no voice pack</b> — the Windows and Android builds ship the offline companion runner (llama.cpp; about 33 MB of DLLs on Windows, about 30.6 MB of arm64 native libraries in the Android APK), and the voice engine (sherpa-onnx; about 28 MB on Windows, about 37 MB of arm64 native libraries in the Android APK) also ships with the Windows and Android builds, while models (three tiers: about 1.28 GB / 0.99 GB / 0.40 GB) and voice packs (three packs, about 596 MB in all, 122–309 MB each, pick any) are downloaded on demand inside the app; the OCR pack for scanned PDFs (about 29 MB) is bundled in the Android APK (about 52 MB) and in the Windows build (about 85 MB), and in the web build it is downloaded the first time a scanned PDF is recognised. Just reading and study aids.</p>'
-    + '<h3>New in this version</h3><p>1.5.0 reworks the <b>relations map</b>: instead of a screen of identical circles, it now reads like a character map from a book — <b>Network</b> (the default) sets the centre character in the middle and lays the rest out in rings by how closely they relate — the closer the ring, the more direct the link, same colour = one relation circle, a big card for the centre, medium cards for major figures, small tags for the rest, characters not linked to the network gathered in a dashed box below, co-mention dashes off unless ticked; <b>Groups</b> frames each relation circle and gathers unconnected characters under “Others”; <b>Tree</b> spreads level by level from the focus character (children sit below their parent, connectors run on a left rail that never crosses a card; people not linked to the main tree gather in a dashed box below); <b>Focus</b> draws the current focus character as a big card (initial avatar and mention count), major figures as medium cards and the rest as small tags; lines are coloured by the kind of relation (family / romance / mentor-friend / rivals / other), relation words read from the focus character’s side, up to 6 people per sheet with Prev / Next paging when there are more. All four zoom with pinch or wheel and pan by dragging, with ＋ / － / reset below the map on the right, and a legend and reading notes under the map. A finished map can be <b>exported as a PNG image</b> (2× crisp, light paper, title, legend and footnote included) or an <b>SVG</b> (scalable, printable). Character portraits export as Markdown one by one or all at once, and an unwritten portrait can still export that character’s offline notes (relations and sentences). Web and Windows builds: the top bar now has an “Import folder” button (in the “More” menu on narrow windows), and the “More” menu lists “Import folder” and “Import files” at the top. Android: “Import folder” on the shelf now works — the system folder picker lets you choose a folder and the app walks it for books (TXT / EPUB / PDF / MOBI / AZW3 / DOCX / HTML), still turning each top-level subfolder into a shelf of its own (books sitting directly in the picked folder get a shelf named after that folder); while reading, the phone’s Back button saves your place and returns to the home screen with the shelf open, and a second press exits the app.</p><p>1.4.1 reworks <b>Add relation</b>: both names are now type-to-search boxes (names and aliases match; manually added characters show up too, listed first and tagged “manual”); opening it from a character card, the relation map or a character portrait pre-fills the current character; relation words come with quick-pick chips and accept anything you type.</p><p>1.4.0 brings the <b>half-built-in offline companion</b> to the Android build: the APK bundles the open-source llama.cpp runner (about 30.6 MB of arm64 native libraries, no model), and pressing “Download &amp; use” in “Companion &amp; AI settings” fetches a Qwen model into the app’s private storage — three tiers: the stronger Qwen3.5-2B (about 1.28 GB), the main Qwen2.5-1.5B-Instruct (about 0.99 GB) or the smallest Qwen3-0.6B (about 0.40 GB); 8 MB parallel chunks, resumable, sha256-checked, then a local 127.0.0.1 server starts and connects itself — no key, nothing leaves the phone; “Refine relations with the model”, companion pre-reads, explain, the mentor circle and character chats can all use it. Also fixes <b>offline character recognition</b>: translated names (Ursula, Aureliano, Amaranta…) and names with a middle dot (José Arcadio Buendía) are no longer clipped or missed, and a cast list such as “X — Y’s wife / eldest son” now yields relations; every row in the People list has a “✦ Bio” shortcut. The top bar also has “Portraits” — one tap lists every character (marked written / not yet) and opens a portrait straight away; selecting a name in the text offers Character card / Portrait from the toolbar or right-click menu; portraits can be exported as Markdown (one from the portrait dialog, all from More → Export portraits as Markdown or the Portraits dialog). <b>The offline-model download is one tap away too</b>: the first card on the home screen (“⬇ Offline model”) and “Offline model download” in the More menu open the three tiers with “Download &amp; use” straight away (Android and Windows builds).</p><p>1.3.0 reworks <b>character relations</b> for the “relation lines are inaccurate or nearly useless” problem: ① “✦ Refine relations with the model” (above the relations map and in the People panel) uses your companion endpoint or local model to read the text chapter by chapter — it first finds characters (full name, aliases, a one-phrase note) and then explicit relations. Choose the first 6 chapters for a quick try, the whole book (batched, at most 40 batches — the 40 with the most character mentions if there are more), or specific chapters; each batch is about 1,800 characters and one request, and you can stop at any time, keeping what was found. Every relation must come with a sentence that <b>appears word for word in the text</b>; anything without one is dropped instead of guessed by rules alone. New names found by the model are added to the cast and marked in the text. ② Each relation shows its source — “rule”, “model” or “manual” — and can be <b>removed</b> one by one from the map or a character card; “Clear model results” in the dialog removes only what the model added and keeps rule-based and manual ones. ③ You can <b>add by hand</b>: characters, aliases (merging a mis-split name back into the right person) and relations (with an optional sentence from the book, checked against the text); select a name in the text and right-click “Mark as a character name”. ④ Model results and manual edits are stored on this device with the book; nothing goes online by default — only pressing “Refine relations with the model” sends the selected chapters’ passages to your own endpoint or local model (one batch at a time, never other chapters, no device identifiers).  1.2.3 points voice-pack downloads at the latest release (releases/latest), so tidying old releases no longer affects voice-pack downloads. 1.2.2 fixes the version label beside “About Emendleaf” in the More menu: it used to stay at v1.1 and now follows the current version; 1.2.1 fixed two taps on phones (tapping a dotted companion term near either edge opens its gloss instead of turning the page, and tapping anywhere outside the term popup closes it together with the sentence card). 1.2 brings <b>reading aloud to the Android build</b>: ① Android now uses the phone’s own system text-to-speech (offline, on device); ② Android can also use <b>character voice packs</b> — the APK bundles the open-source sherpa-onnx engine (2.0.4, about 37 MB of arm64 native libraries), and the three packs (Hi-fi · 24 kHz / Warm · 44 kHz / Natural · 16 kHz) are still downloaded on demand from Read-aloud settings: online only when you tap “Download”, fetched from the GitHub release or its mirrors in parallel chunks (6 streams), resumable, sha256-checked and unpacked into the voices folder of the app’s private storage; synthesis runs on this device, a multi-voice pack voices narration and dialogue per speaker, and the audio is played on this device — nothing is uploaded. “Turn off” goes back to system voices, and a pack can be deleted any time.</p><p>1.1 adds <b>on-device OCR for scanned PDFs</b>: importing a PDF without a text layer used to end with “cannot be read”; now you are asked first, and once you confirm, the pages are recognised on this device and added to the shelf like any other book — chapter splitting, highlights, notes and in-place fixes all work. ① The engines are open source: pdf.js (renders each page to an image about 1800 px wide) plus tesseract.js (Simplified Chinese at standard accuracy, with English language data), pinned to fixed versions. ② The Android APK and the Windows build bundle the OCR pack (about 28.8 MB in all, mostly the standard-accuracy Chinese language data), so scans start right after import; the web build downloads it on demand before the first scan from public npm CDN mirrors (npmmirror / unpkg / jsDelivr), falling back automatically to whichever answers; each file is checked for size and sha256 and stored locally, so later scans work offline. ③ A progress dialog shows which file is downloading, how much has arrived and the speed; during recognition it shows “Recognising page i / n”, a progress bar, time used and time left, with a Stop button that takes effect right after the current page — closing the dialog also stops. ④ OCR runs on this device and the PDF is never uploaded; roughly 1–3 seconds per page (a 300-page book takes about 5–10 minutes); results are tidied (extra spaces between Chinese characters removed, half-width punctuation beside Chinese turned into full-width), but OCR can still misread, drop or reorder characters — fix them in place any time. ⑤ PDFs that do have a text layer skip OCR and read as before; if OCR is cancelled or finds no text, you still get a clear reason.</p><p>1.0 strengthened characters, relations and story threads with the local model / companion endpoint: a <b>character portrait</b> on every character card (sends only name, aliases, chapter mentions, offline relation notes and up to 12 related sentences; writes three short parts; regenerate, copy or save as a note), <b>ask about them</b> (offline notes first, answers with clickable sources), <b>read this relation</b> from a solid edge in the map (evidence, change, counter-evidence; dashed lines remain co-mention guesses only) and an optional <b>chapter movements</b> note under each chapter in the story outline; plus an offline <b>Today’s review</b>, tag filters and a one-file <b>study pack</b> export; select a passage and tap <b>Mentor roundtable</b> to brainstorm right away, export the lead reader’s summary on its own, and compile all of a book’s lead-reader summaries into one <b>Reading notes (Markdown)</b>. Also fixed relation evidence on character cards not matching names. Earlier, 0.17 added <b>reading aloud with voice packs</b> and <b>chatting with a character</b>, and 0.18–0.20 added the <b>mentor circle</b>: a single mentor’s answer with offline evidence and clickable quotes (0.18), a three-mentor roundtable with optional peer review and a lead reader’s consensus / disputes / re-read list — 4 calls without review, 7 with (0.19), chapter thinking questions, a post-reading review and Socratic follow-ups, plus custom mentors (0.20). Voice packs are half-built-in: the Windows installer and the Android APK carry the voice engine (sherpa-onnx, about 28 MB on Windows; about 37 MB of arm64 native libraries in the APK), while packs themselves are downloaded on demand from <b>Read-aloud settings</b> (the gear next to “▶ Read” on the bottom bar; three packs to pick from — all reading Chinese and English — at 24 kHz / 44 kHz / 16 kHz, about 596 MB in all: Hi-fi 24 kHz 309.0 MB, Warm 44 kHz 164.5 MB, Natural 16 kHz 122.0 MB; “Clear 24 kHz” was withdrawn over quantization noise; parallel streams, resumable, sha256-checked; skipping them keeps system-voice reading working). Speed, system voice and voice packs now live in the new Read-aloud settings popover (gear next to “▶ Read”, More → Read-aloud settings, right-click menu), no longer buried under Layout. With a multi-voice pack, narration uses the narrator voice and quoted dialogue gets a character voice per speaker automatically (one fixed voice per character within a book, up to 12; a misread speaker gets the wrong voice, and a voice may not suit the character — trust the text). Chatting with a character works from the “Chat with them” button on a character card: it uses the companion endpoint or local model you already set up and answers in the character’s voice; chats are stored on this device per book and character (AI role-play, may drift from the text and may be wrong, incomplete or misleading). Earlier, 0.16 added the stronger offline companion tier Qwen3.5-2B (about 1.28 GB; three tiers to pick from, 8 parallel streams + resume + sha256); 0.15 moved theme and language to the top bar, added system-voice reading, free selection highlighting and immersive mode; 0.14 brought the Windows half-built-in offline companion (llama.cpp runner inside the installer, one-click “Download &amp; use”); 0.13 brought the right-click menu, single-key shortcuts, explain character and the local-model entry; and still earlier: folder import, the offline mini dictionary, auto-read, bilingual interface, shelf covers / batch actions / cross-book search and more.</p>'
+    + '<h3>New in this version</h3><p>1.5.1 smooths out <b>editing characters</b> after feedback: ① An <b>alias</b> is not a new character and not a separately added “custom character” — it is another name for the same person (pet name, nickname, short form…); clicking it in the text opens that same person’s card. On a character card, tap an alias chip or “Edit aliases” to change one line at a time, tap × to remove an alias, or “Add alias” for a new one; a removed alias is not brought back by the offline rules or the model (before, aliases could only be added, never edited or removed). ② Every relation now has <b>Edit</b> (on character cards and when tapping a character or a line on the map) to change the two people, the relation word or the quoted sentence without deleting and re-adding; an edited relation is marked “manual”. ③ “Merge into the chosen character” in the right-click “Mark as a character or alias” dialog and “Merge into chosen” at the bottom of a character card are now type-to-search boxes: type a character, tap a suggestion, then confirm — no scrolling a long drop-down list.</p><p>1.5.0 reworks the <b>relations map</b>: instead of a screen of identical circles, it now reads like a character map from a book — <b>Network</b> (the default) sets the centre character in the middle and lays the rest out in rings by how closely they relate — the closer the ring, the more direct the link, same colour = one relation circle, a big card for the centre, medium cards for major figures, small tags for the rest, characters not linked to the network gathered in a dashed box below, co-mention dashes off unless ticked; <b>Groups</b> frames each relation circle and gathers unconnected characters under “Others”; <b>Tree</b> spreads level by level from the focus character (children sit below their parent, connectors run on a left rail that never crosses a card; people not linked to the main tree gather in a dashed box below); <b>Focus</b> draws the current focus character as a big card (initial avatar and mention count), major figures as medium cards and the rest as small tags; lines are coloured by the kind of relation (family / romance / mentor-friend / rivals / other), relation words read from the focus character’s side, up to 6 people per sheet with Prev / Next paging when there are more. All four zoom with pinch or wheel and pan by dragging, with ＋ / － / reset below the map on the right, and a legend and reading notes under the map. A finished map can be <b>exported as a PNG image</b> (2× crisp, light paper, title, legend and footnote included) or an <b>SVG</b> (scalable, printable). Character portraits export as Markdown one by one or all at once, and an unwritten portrait can still export that character’s offline notes (relations and sentences). Web and Windows builds: the top bar now has an “Import folder” button (in the “More” menu on narrow windows), and the “More” menu lists “Import folder” and “Import files” at the top. Android: “Import folder” on the shelf now works — the system folder picker lets you choose a folder and the app walks it for books (TXT / EPUB / PDF / MOBI / AZW3 / DOCX / HTML), still turning each top-level subfolder into a shelf of its own (books sitting directly in the picked folder get a shelf named after that folder); while reading, the phone’s Back button saves your place and returns to the home screen with the shelf open, and a second press exits the app.</p><p>1.4.1 reworks <b>Add relation</b>: both names are now type-to-search boxes (names and aliases match; manually added characters show up too, listed first and tagged “manual”); opening it from a character card, the relation map or a character portrait pre-fills the current character; relation words come with quick-pick chips and accept anything you type.</p><p>1.4.0 brings the <b>half-built-in offline companion</b> to the Android build: the APK bundles the open-source llama.cpp runner (about 30.6 MB of arm64 native libraries, no model), and pressing “Download &amp; use” in “Companion &amp; AI settings” fetches a Qwen model into the app’s private storage — three tiers: the stronger Qwen3.5-2B (about 1.28 GB), the main Qwen2.5-1.5B-Instruct (about 0.99 GB) or the smallest Qwen3-0.6B (about 0.40 GB); 8 MB parallel chunks, resumable, sha256-checked, then a local 127.0.0.1 server starts and connects itself — no key, nothing leaves the phone; “Refine relations with the model”, companion pre-reads, explain, the mentor circle and character chats can all use it. Also fixes <b>offline character recognition</b>: translated names (Ursula, Aureliano, Amaranta…) and names with a middle dot (José Arcadio Buendía) are no longer clipped or missed, and a cast list such as “X — Y’s wife / eldest son” now yields relations; every row in the People list has a “✦ Bio” shortcut. The top bar also has “Portraits” — one tap lists every character (marked written / not yet) and opens a portrait straight away; selecting a name in the text offers Character card / Portrait from the toolbar or right-click menu; portraits can be exported as Markdown (one from the portrait dialog, all from More → Export portraits as Markdown or the Portraits dialog). <b>The offline-model download is one tap away too</b>: the first card on the home screen (“⬇ Offline model”) and “Offline model download” in the More menu open the three tiers with “Download &amp; use” straight away (Android and Windows builds).</p><p>1.3.0 reworks <b>character relations</b> for the “relation lines are inaccurate or nearly useless” problem: ① “✦ Refine relations with the model” (above the relations map and in the People panel) uses your companion endpoint or local model to read the text chapter by chapter — it first finds characters (full name, aliases, a one-phrase note) and then explicit relations. Choose the first 6 chapters for a quick try, the whole book (batched, at most 40 batches — the 40 with the most character mentions if there are more), or specific chapters; each batch is about 1,800 characters and one request, and you can stop at any time, keeping what was found. Every relation must come with a sentence that <b>appears word for word in the text</b>; anything without one is dropped instead of guessed by rules alone. New names found by the model are added to the cast and marked in the text. ② Each relation shows its source — “rule”, “model” or “manual” — and can be <b>removed</b> one by one from the map or a character card; “Clear model results” in the dialog removes only what the model added and keeps rule-based and manual ones. ③ You can <b>add by hand</b>: characters, aliases (merging a mis-split name back into the right person) and relations (with an optional sentence from the book, checked against the text); select a name in the text and right-click “Mark as a character name”. ④ Model results and manual edits are stored on this device with the book; nothing goes online by default — only pressing “Refine relations with the model” sends the selected chapters’ passages to your own endpoint or local model (one batch at a time, never other chapters, no device identifiers).  1.2.3 points voice-pack downloads at the latest release (releases/latest), so tidying old releases no longer affects voice-pack downloads. 1.2.2 fixes the version label beside “About Emendleaf” in the More menu: it used to stay at v1.1 and now follows the current version; 1.2.1 fixed two taps on phones (tapping a dotted companion term near either edge opens its gloss instead of turning the page, and tapping anywhere outside the term popup closes it together with the sentence card). 1.2 brings <b>reading aloud to the Android build</b>: ① Android now uses the phone’s own system text-to-speech (offline, on device); ② Android can also use <b>character voice packs</b> — the APK bundles the open-source sherpa-onnx engine (2.0.4, about 37 MB of arm64 native libraries), and the three packs (Hi-fi · 24 kHz / Warm · 44 kHz / Natural · 16 kHz) are still downloaded on demand from Read-aloud settings: online only when you tap “Download”, fetched from the GitHub release or its mirrors in parallel chunks (6 streams), resumable, sha256-checked and unpacked into the voices folder of the app’s private storage; synthesis runs on this device, a multi-voice pack voices narration and dialogue per speaker, and the audio is played on this device — nothing is uploaded. “Turn off” goes back to system voices, and a pack can be deleted any time.</p><p>1.1 adds <b>on-device OCR for scanned PDFs</b>: importing a PDF without a text layer used to end with “cannot be read”; now you are asked first, and once you confirm, the pages are recognised on this device and added to the shelf like any other book — chapter splitting, highlights, notes and in-place fixes all work. ① The engines are open source: pdf.js (renders each page to an image about 1800 px wide) plus tesseract.js (Simplified Chinese at standard accuracy, with English language data), pinned to fixed versions. ② The Android APK and the Windows build bundle the OCR pack (about 28.8 MB in all, mostly the standard-accuracy Chinese language data), so scans start right after import; the web build downloads it on demand before the first scan from public npm CDN mirrors (npmmirror / unpkg / jsDelivr), falling back automatically to whichever answers; each file is checked for size and sha256 and stored locally, so later scans work offline. ③ A progress dialog shows which file is downloading, how much has arrived and the speed; during recognition it shows “Recognising page i / n”, a progress bar, time used and time left, with a Stop button that takes effect right after the current page — closing the dialog also stops. ④ OCR runs on this device and the PDF is never uploaded; roughly 1–3 seconds per page (a 300-page book takes about 5–10 minutes); results are tidied (extra spaces between Chinese characters removed, half-width punctuation beside Chinese turned into full-width), but OCR can still misread, drop or reorder characters — fix them in place any time. ⑤ PDFs that do have a text layer skip OCR and read as before; if OCR is cancelled or finds no text, you still get a clear reason.</p><p>1.0 strengthened characters, relations and story threads with the local model / companion endpoint: a <b>character portrait</b> on every character card (sends only name, aliases, chapter mentions, offline relation notes and up to 12 related sentences; writes three short parts; regenerate, copy or save as a note), <b>ask about them</b> (offline notes first, answers with clickable sources), <b>read this relation</b> from a solid edge in the map (evidence, change, counter-evidence; dashed lines remain co-mention guesses only) and an optional <b>chapter movements</b> note under each chapter in the story outline; plus an offline <b>Today’s review</b>, tag filters and a one-file <b>study pack</b> export; select a passage and tap <b>Mentor roundtable</b> to brainstorm right away, export the lead reader’s summary on its own, and compile all of a book’s lead-reader summaries into one <b>Reading notes (Markdown)</b>. Also fixed relation evidence on character cards not matching names. Earlier, 0.17 added <b>reading aloud with voice packs</b> and <b>chatting with a character</b>, and 0.18–0.20 added the <b>mentor circle</b>: a single mentor’s answer with offline evidence and clickable quotes (0.18), a three-mentor roundtable with optional peer review and a lead reader’s consensus / disputes / re-read list — 4 calls without review, 7 with (0.19), chapter thinking questions, a post-reading review and Socratic follow-ups, plus custom mentors (0.20). Voice packs are half-built-in: the Windows installer and the Android APK carry the voice engine (sherpa-onnx, about 28 MB on Windows; about 37 MB of arm64 native libraries in the APK), while packs themselves are downloaded on demand from <b>Read-aloud settings</b> (the gear next to “▶ Read” on the bottom bar; three packs to pick from — all reading Chinese and English — at 24 kHz / 44 kHz / 16 kHz, about 596 MB in all: Hi-fi 24 kHz 309.0 MB, Warm 44 kHz 164.5 MB, Natural 16 kHz 122.0 MB; “Clear 24 kHz” was withdrawn over quantization noise; parallel streams, resumable, sha256-checked; skipping them keeps system-voice reading working). Speed, system voice and voice packs now live in the new Read-aloud settings popover (gear next to “▶ Read”, More → Read-aloud settings, right-click menu), no longer buried under Layout. With a multi-voice pack, narration uses the narrator voice and quoted dialogue gets a character voice per speaker automatically (one fixed voice per character within a book, up to 12; a misread speaker gets the wrong voice, and a voice may not suit the character — trust the text). Chatting with a character works from the “Chat with them” button on a character card: it uses the companion endpoint or local model you already set up and answers in the character’s voice; chats are stored on this device per book and character (AI role-play, may drift from the text and may be wrong, incomplete or misleading). Earlier, 0.16 added the stronger offline companion tier Qwen3.5-2B (about 1.28 GB; three tiers to pick from, 8 parallel streams + resume + sha256); 0.15 moved theme and language to the top bar, added system-voice reading, free selection highlighting and immersive mode; 0.14 brought the Windows half-built-in offline companion (llama.cpp runner inside the installer, one-click “Download &amp; use”); 0.13 brought the right-click menu, single-key shortcuts, explain character and the local-model entry; and still earlier: folder import, the offline mini dictionary, auto-read, bilingual interface, shelf covers / batch actions / cross-book search and more.</p>'
     + '<h3>Privacy</h3><p><b>No network requests are made by default</b>: no sign-up, no login, no analytics, no collection, nothing uploaded. Only things you do yourself go online: pressing “Check for updates” fetches the version list once (about 100 KB; it just asks for the latest version number — no book, no device identifier); pressing “Download &amp; use” in the Windows or Android build fetches the model file itself from hf-mirror / Hugging Face, and pressing “Download” on a voice pack in Read-aloud settings fetches that pack archive itself from the GitHub release or its mirrors (122–309 MB) — neither sends your books or device identifiers; in the web build, pressing “Download &amp; OCR” for a scanned PDF fetches the OCR pack itself (pdf.js, tesseract.js, its core and Chinese/English language data, about 28.8 MB in all, size- and sha256-checked, downloaded once and cached locally) from public npm CDN mirrors (npmmirror / unpkg / jsDelivr) — the Android APK and the Windows build bundle the same pack, so nothing is fetched there; only the component files are ever requested, never your PDF, books or device identifiers; and if you enter your own endpoint in “AI settings” and press an AI feature yourself — AI rewrite sends the paragraph you are editing; a pre-read pack sends that chapter and the previous summary; explain / ask a word / follow-up send that sentence and your question; explaining a character sends the name, relation summary and related sentences from the book; chatting with a character sends the character’s name, aliases, relation notes, related sentences and the last 14 chat messages; the mentor circle sends only the chosen passage, a few related sentences found offline, existing pre-read material and your question (the roundtable adds the three mentors’ own views; the post-reading review sends only the title, outline, character names and existing pre-read summaries — never the full text). A character portrait sends only the name and aliases, chapter mentions, offline relation notes, related sentences from the book and a little existing pre-read; a relation reading sends the relation sentences between the two, co-mention sentences and each character’s notes; asking about a character adds your question; “Refine relations with the model” sends only the selected chapters’ passages and the names found so far, one chapter batch at a time, never other chapters; a chapter’s movements note sends only that chapter’s key lines, cast and relation clues and its pre-read; Today’s review is fully offline. With a local 127.0.0.1 model (the in-app offline companion, or Ollama / LM Studio) nothing leaves this device (on Android the page talks to an in-app 127.0.0.1 proxy that forwards to the local llama-server). Never the whole book, no device identifiers. Configure nothing, press nothing — no request at all. Download opens the official release page in your system browser. Parsing, OCR of scanned PDFs, character analysis, highlights and edits all happen on this device; reading aloud with system voices happens here, and voice packs are synthesised here once downloaded — both offline. Characters and relations come from offline rules by default; “Refine relations with the model” results come from your own endpoint or local model (each checked against a quoted sentence); companion, explanations and character chat come from your own endpoint or local model and may be wrong, incomplete or misleading; character chat is AI role-play and may drift from the character in the text; the three mentors are subject-lens AIs, not characters in the book and not celebrity role-play, and their disagreements and the lead reader’s summary are AI inference only.</p>'
     + '<h3>Licence &amp; attribution</h3><p><b>MIT License</b> · © 2026 永远的兰兰 (Lanlan Eternal) · free of charge</p>'
     + '<p class="muted">The MIT licence lets anyone use, copy, modify, merge, publish, distribute, sublicense and sell the software free of charge; <b>the only mandatory condition is keeping the copyright and licence notices</b>: do not remove or replace the credit “© 2026 永远的兰兰 (Lanlan Eternal)” or the author credit shown in the interface. The software is provided “as is”, without warranty of any kind. Full MIT text: see “Open source &amp; licence”.</p>'
@@ -5680,8 +5870,9 @@ function handleAct(act, el){
     case 'addDemoOpen': addDemoFromAnywhere(); break;
     case 'mergeGo': {
       var src = el.getAttribute('data-cid');
-      var sel = $('#mergeSel'); var dst = sel ? sel.value : '';
-      if (dst && dst !== src) mergeCharacters(src, dst);
+      var dst = cpickResolve('merge');
+      if (!dst){ toast(T('先在框里打字搜名字，点候选选中要并入的人物，再点这个按钮', 'Type in the box, tap a suggestion to pick the character, then press this button.'), 3200); break; }
+      if (dst !== src) mergeCharacters(src, dst);
       break;
     }
     case 'gZoom': {
@@ -6067,7 +6258,11 @@ function handleAct(act, el){
     case 'relAIClear': relAIClear(); break;
     case 'relEditOpen': relEditOpen(el.getAttribute('data-cid') || '', ''); break;
     case 'relEditSave': relEditSave(); break;
+    case 'relEdit': relEditFactOpen(parseInt(el.getAttribute('data-i'), 10)); break;
     case 'relPickItem': relPickChoose(el.getAttribute('data-which') || 'a', el.getAttribute('data-cid') || ''); break;
+    case 'cpickItem': cpickChoose(el.getAttribute('data-key') || 'mk', el.getAttribute('data-cid') || ''); break;
+    case 'aliasRowAdd': aliasRowAdd(); break;
+    case 'aliasRowDel': aliasRowDel(el); break;
     case 'relWordPick': { var rwi = $('#relEditWord'); if (rwi){ rwi.value = el.getAttribute('data-w') || ''; try{ rwi.focus(); }catch(e){} } break; }
     case 'relDel': relDeleteFactAt(parseInt(el.getAttribute('data-i'), 10)); break;
     case 'pplAddOpen': pplAddOpen(); break;
@@ -6151,6 +6346,7 @@ function bindGlobal(){
     var thBtn = t.closest('#themeBtns button');
     if (thBtn){ setTheme(thBtn.getAttribute('data-theme')); return; }
     // outside clicks
+    if (!t.closest('.rel-pick')) relPickClose();
     var pop2 = $('#pop');
     if (pop2 && !pop2.classList.contains('hidden') && !t.closest('#pop')){
       if (!t.closest('.cname')){ hidePop(); $$('.cname.on').forEach(function(x){ x.classList.remove('on'); }); }
@@ -6202,10 +6398,18 @@ function bindGlobal(){
   document.addEventListener('input', function(e){
     var t = e.target; if (!t) return;
     if (t.id === 'pplQ'){ PEOPLE_Q = t.value; renderPeopleList(); }
+    else if (t.id === 'mkNameTarget'){ cpickRender('mk'); }
+    else if (t.id === 'mergeSel'){ cpickRender('merge'); }
     else if (t.id === 'bioHubQ'){ BIO_HUB.q = t.value; bioHubListHTML(); }
     else if (t.id === 'relScopeIn'){ try{ relAIHint(); }catch(e){} }
     else if (t.id === 'shQ'){ SH.q = t.value; var sl0 = $('#shList'); if (sl0) sl0.innerHTML = shListHTML(); clearTimeout(shQTimer); shQTimer = setTimeout(function(){ shSearchMarks(); }, 180); }
     else if (t.id === 'ntQ'){ NTQ.q = t.value; ntRefreshBody(); }
+  });
+
+  document.addEventListener('focusin', function(e){
+    var t = e.target; if (!t) return;
+    if (t.id === 'mkNameTarget'){ cpickRender('mk'); }
+    else if (t.id === 'mergeSel'){ cpickRender('merge'); }
   });
 
   // click on reader: paragraph popover + double-click edit
@@ -7682,7 +7886,7 @@ var shQTimer = 0;
    只读版本号、包名、大小、sha256 与下载地址，不带任何本机信息。
    下载交给系统浏览器：安卓壳里 location.href 由 WebViewClient 交给浏览器，
    Windows 壳里 window.open 由宿主改为系统默认浏览器；页面自己不下载、不覆盖安装。 */
-var VER = '1.5.0';
+var VER = '1.5.1';
 (function(){var e=document.getElementById('moreAboutVer'); if(e) e.textContent='v'+VER;})();
 var UPD = { busy: false, last: null };
 var UPD_SRC = [
@@ -8165,7 +8369,7 @@ function hydrateModel(m){
 }
 function plainModel(m){ var o = {}; for (var k in m){ if (k === '_re') continue; o[k] = m[k]; } return o; }
 function totalChars(book){ var n = 0, cc = (book && book.chapters) || []; for (var i = 0; i < cc.length; i++) n += (cc[i].text || '').length; return n; }
-function modelSig(book){ return 'r2:' + (book.chapters || []).length + ':' + totalChars(book) + ':' + JSON.stringify(book.manual || {}) + ':' + JSON.stringify(book.ignore || []); }
+function modelSig(book){ return 'r2:' + (book.chapters || []).length + ':' + totalChars(book) + ':' + JSON.stringify(book.manual || {}) + ':' + JSON.stringify(book.ignore || []) + ':' + JSON.stringify(book.aliasDel || {}); }
 function cacheModelSoon(){
   if (MODEL_CACHE_T) clearTimeout(MODEL_CACHE_T);
   MODEL_CACHE_T = setTimeout(function(){ MODEL_CACHE_T = 0; cacheModelNow(); }, 350);
@@ -8409,8 +8613,8 @@ function renderPeople(){
       'No characters recognised yet.<br>The offline rule relies on names before speech / action cues, relation sentences and common surnames, so very short texts or unusual / translated names may yield nothing. Use “Add a character” above (or right-click a selected name in the text → “Mark as a character name”), or “Refine with model” to have the model find them in the text.') + '</div>' + peopleIgnHTML();
     return;
   }
-  box.innerHTML = pplTools + '<p class="pane-note">' + T('共识别出 <b>{1}</b> 个人物（离线规则为主，可能出现误识；可点「✦ 用模型修正关系」结合模型补全人物与关系，也可手动添加人物、加别名、加关系或删掉错误关系，在人物卡里合并误拆的人，或把不是人名的词忽略掉）。数字为全书出现次数（含别名）。',
-      '<b>{1}</b> character(s) recognised (offline rule mainly, may misread; press “✦ Refine with model” to find more characters and relations with the model, or add characters, aliases and relations by hand, remove wrong relations, merge split ones, or ignore words that are not names). The number counts mentions across the book, aliases included.', MODEL.chars.length) + '</p>'
+  box.innerHTML = pplTools + '<p class="pane-note">' + T('共识别出 <b>{1}</b> 个人物（离线规则为主，可能出现误识；可点「✦ 用模型修正关系」结合模型补全人物与关系，也可手动添加人物、加别名、加关系，编辑或删除关系（1.5.1），在人物卡里点别名可改可删、合并误拆的人，或把不是人名的词忽略掉）。数字为全书出现次数（含别名）。',
+      '<b>{1}</b> character(s) recognised (offline rule mainly, may misread; press “✦ Refine with model” to find more characters and relations with the model, or add characters, aliases and relations by hand, edit or remove relations, edit or remove aliases on a card, merge split ones, or ignore words that are not names — 1.5.1). The number counts mentions across the book, aliases included.', MODEL.chars.length) + '</p>'
     + '<div class="field-row ppl-search"><input type="search" id="pplQ" placeholder="' + escAttr(T('搜人物名或别名', 'Search name or alias')) + '" value="' + escAttr(PEOPLE_Q) + '"><button class="btn small" data-act="pplClear">' + T('清除', 'Clear') + '</button></div>'
     + '<div id="pplList"></div>' + peopleIgnHTML();
   renderPeopleList();
@@ -13862,7 +14066,7 @@ async function exportStudy(){
 }
 
 window.EL = {
-  VERSION: '1.5.0',
+  VERSION: '1.5.1',
   ocrPdfBook: ocrPdfBook,
   ocrPackMissing: ocrPackMissing,
   ocrFileBytes: ocrFileBytes,
@@ -14062,8 +14266,8 @@ window.EL = {
   relApplyExtras: relApplyExtras, relAIParse: relAIParse, relAINormParsed: relAINormParsed, relAIMessages: relAIMessages, relAISys: relAISys,
   relAIMerge: relAIMerge, relAIPlan: relAIPlan, relAIParseScope: relAIParseScope, relAIChunks: relAIChunks, relAIFindQuote: relAIFindQuote,
   relAIOpen: relAIOpen, relAIRun: relAIRun, relAIStop: relAIStop, relAIClear: relAIClear, getRELAI: function(){ return RELAI; }, relAIStateRender: relAIStateRender,
-  relAddPersonRecord: relAddPersonRecord, relAddAliases: relAddAliases, relAddManual: relAddManual, relDeleteKey: relDeleteKey, relDeleteFactAt: relDeleteFactAt,
-  relEditOpen: relEditOpen, relEditSave: relEditSave, pplAddOpen: pplAddOpen, pplAddSave: pplAddSave, aliasEditOpen: aliasEditOpen, aliasSave: aliasSave,
+  relAddPersonRecord: relAddPersonRecord, relAddAliases: relAddAliases, relSetAliases: relSetAliases, relAddManual: relAddManual, relDeleteKey: relDeleteKey, relDeleteFactAt: relDeleteFactAt,
+  relEditOpen: relEditOpen, relEditSave: relEditSave, relEditFact: relEditFact, relEditFactOpen: relEditFactOpen, pplAddOpen: pplAddOpen, pplAddSave: pplAddSave, aliasEditOpen: aliasEditOpen, aliasSave: aliasSave,
   markNameOpen: markNameOpen, markNameSave: markNameSave, markNameMerge: markNameMerge, relSrcLabel: relSrcLabel, relKey: relKey, relRefreshModel: relRefreshModel,
   renderGraphEditBar: renderGraphEditBar, getBaseModel: function(){ return BASE_MODEL; },
   /* 1.5 关系图四模式 / 缩放 / 导出 · 安卓文件夹桥 · 返回键 */
