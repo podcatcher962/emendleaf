@@ -19,7 +19,7 @@
 <body>
 <div id="app">
   <header id="top">
-    <div class="brand" title="Emendleaf"><span class="leaf"></span>Emendleaf</div>
+    <div class="brand" data-act="goHome" role="button" tabindex="0" title="Emendleaf · 回到首页" data-i18n-title="Emendleaf · 回到首页"><span class="leaf"></span>Emendleaf</div>
     <div id="bookTitle" class="book-title" data-i18n="未打开书籍">未打开书籍</div>
     <nav id="nav" class="nav" aria-label="阅读辅助" data-i18n-aria="阅读辅助">
       <button class="tb" data-act="side" data-tab="toc" data-i18n="目录">目录</button>
@@ -38,6 +38,7 @@
       <button class="tb ico lang-btn" data-act="toggleLang" id="topLang" title="切换到 English" aria-label="切换到 English"><span class="lg-ico" aria-hidden="true">EN</span></button>
       <button class="tb ico" data-act="toggleImmersive" id="topImm" title="沉浸阅读" aria-label="沉浸阅读" data-i18n-title="沉浸阅读" data-i18n-aria="沉浸阅读"><span class="imm-ico" aria-hidden="true"></span></button>
       <span class="top-sep" aria-hidden="true"></span>
+      <button class="tb home-btn hidden" data-act="goHome" data-i18n-title="回到首页" title="回到首页" data-i18n="首页">首页</button>
       <button class="tb" data-act="shelf" data-i18n="书架">书架</button>
       <button class="tb" data-act="import" data-i18n="导入">导入</button>
       <button class="tb imp-dir" data-act="importDir" data-i18n="导入文件夹" data-i18n-title="导入文件夹（递归导入，按子文件夹建书架）" title="导入文件夹（递归导入，按子文件夹建书架）">导入文件夹</button>
@@ -55,6 +56,7 @@
           <button class="stab" data-stab="graph" data-i18n="关系">关系</button>
           <button class="stab" data-stab="story" data-i18n="脉络">脉络</button>
           <button class="stab" data-stab="bandu" data-i18n="伴读">伴读</button>
+          <button class="stab" data-stab="co" data-i18n="共读">共读</button>
           <button class="stab" data-stab="find" data-i18n="查找">查找</button>
           <button class="stab" data-stab="edit" data-i18n="修改">修改</button>
         </div>
@@ -92,6 +94,7 @@
         </div>
         <div id="pane-story" class="pane"></div>
         <div id="pane-bandu" class="pane"></div>
+        <div id="pane-co" class="pane"></div>
         <div id="pane-find" class="pane">
           <p class="pane-note" data-i18n="在当前书里查找任意字词。点结果跳到对应段落。">在当前书里查找任意字词。点结果跳到对应段落。</p>
           <div class="field-row">
@@ -138,7 +141,7 @@
     <div class="seg" data-key="cols"><button data-val="1" data-i18n="单栏">单栏</button><button data-val="2" data-i18n="双栏">双栏</button></div>
   </div>
   <div class="tp-row"><label data-i18n="纸张宽度">纸张宽度</label>
-    <div class="seg" data-key="width"><button data-val="620" data-i18n="窄">窄</button><button data-val="720" data-i18n="中">中</button><button data-val="840" data-i18n="宽">宽</button></div>
+    <div class="seg" data-key="width"><button data-val="auto" data-i18n="自适应">自适应</button><button data-val="620" data-i18n="窄">窄</button><button data-val="720" data-i18n="中">中</button><button data-val="840" data-i18n="宽">宽</button></div>
   </div>
   <div class="tp-row tp-theme-row"><label data-i18n="主题">主题</label>
     <div class="tp-themes" id="themeBtns">
