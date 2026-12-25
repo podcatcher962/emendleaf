@@ -37,7 +37,7 @@ import java.util.Map;
  * 只在用户主动下载 / 启动模型时联网；推理全在本机，不上传任何内容。
  */
 final class AiHost {
-    static final String DEFAULT = "main";
+    static final String DEFAULT = "strong";
     static final int CONTEXT = 8192;
     static final int DL_CONNS = 8;
     static final long CHUNK = 8L * 1024 * 1024;
@@ -69,14 +69,6 @@ final class AiHost {
                 1280835840L, "Qwen3.5-2B-Q4_K_M.gguf",
                 "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223",
                 "unsloth/Qwen3.5-2B-GGUF"));
-        PRESETS.put("main", new Preset("main", "Qwen2.5-1.5B-Instruct", "Q4_K_M", "0.99 GB",
-                986048768L, "Qwen2.5-1.5B-Instruct-Q4_K_M.gguf",
-                "1adf0b11065d8ad2e8123ea110d1ec956dab4ab038eab665614adba04b6c3370",
-                "bartowski/Qwen2.5-1.5B-Instruct-GGUF"));
-        PRESETS.put("small", new Preset("small", "Qwen3-0.6B", "Q4_K_M", "0.40 GB",
-                396705472L, "Qwen3-0.6B-Q4_K_M.gguf",
-                "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a",
-                "unsloth/Qwen3-0.6B-GGUF"));
     }
 
     private final Context ctx;
@@ -203,7 +195,7 @@ final class AiHost {
         if (key != null && PRESETS.containsKey(key)) return modelOk(preset(key)) ? key : "";
         String k = activeKey();
         if (modelOk(preset(k))) return k;
-        String[] order = new String[] { "main", "strong", "small" };
+        String[] order = new String[] { "strong" };
         for (int i = 0; i < order.length; i++) {
             if (modelOk(preset(order[i]))) return order[i];
         }
@@ -838,7 +830,7 @@ final class AiHost {
             cmd.add("-c"); cmd.add(String.valueOf(CONTEXT));
             cmd.add("-a"); cmd.add(alias);
             cmd.add("--no-webui");
-            if ("small".equals(key) || "strong".equals(key)) {
+            if ("strong".equals(key)) {
                 cmd.add("-rea"); cmd.add("off");
             }
             ProcessBuilder pb = new ProcessBuilder(cmd);

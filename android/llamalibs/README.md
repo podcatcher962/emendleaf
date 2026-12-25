@@ -2,7 +2,7 @@
 
 `build_apk.py` bundles the half-built-in offline companion runtime (llama.cpp b13565,
 arm64-v8a, debug sections stripped) into `lib/arm64-v8a/` of the APK. No model is
-bundled; the user downloads one of three Qwen GGUF files inside the app and it runs
+bundled; the user downloads the Qwen3.5-2B GGUF file inside the app and it runs
 on 127.0.0.1 through the in-app proxy.
 The 14 third-party shared libraries below are **not committed** to this repository
 (about 32.0 MB in total, unmodified except for stripped debug sections). Put them in

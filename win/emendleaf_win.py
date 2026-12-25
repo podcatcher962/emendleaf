@@ -42,8 +42,8 @@ import zipfile
 from pathlib import Path
 
 APP_NAME = 'Emendleaf'
-VERSION = '1.8.0'
-BUILD = '2026-12-24'
+VERSION = '1.8.1'
+BUILD = '2026-12-25'
 
 BG_RGB = (246, 244, 238)
 LOG_PATH = os.environ.get('EMENDLEAF_LOG', '').strip()
@@ -178,6 +178,19 @@ def open_external(url):
 # the endpoint in the page. Nothing is downloaded or started unless the user
 # presses that button (or presses an AI button after having chosen a model).
 LLAMA_PRESETS = {
+    'max': {
+        'key': 'max',
+        'name': 'Qwen3.5-4B',
+        'quant': 'Q4_K_M',
+        'size_label': '2.55 GB',
+        'bytes': 2740937888,
+        'file': 'Qwen3.5-4B-Q4_K_M.gguf',
+        'urls': (
+            'https://hf-mirror.com/unsloth/Qwen3.5-4B-GGUF/resolve/main/Qwen3.5-4B-Q4_K_M.gguf',
+            'https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/main/Qwen3.5-4B-Q4_K_M.gguf',
+        ),
+        'sha256': '00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4',
+    },
     'strong': {
         'key': 'strong',
         'name': 'Qwen3.5-2B',
@@ -190,32 +203,6 @@ LLAMA_PRESETS = {
             'https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-Q4_K_M.gguf',
         ),
         'sha256': 'aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223',
-    },
-    'main': {
-        'key': 'main',
-        'name': 'Qwen2.5-1.5B-Instruct',
-        'quant': 'Q4_K_M',
-        'size_label': '0.99 GB',
-        'bytes': 986048768,
-        'file': 'Qwen2.5-1.5B-Instruct-Q4_K_M.gguf',
-        'urls': (
-            'https://hf-mirror.com/bartowski/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf',
-            'https://huggingface.co/bartowski/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf',
-        ),
-        'sha256': '1adf0b11065d8ad2e8123ea110d1ec956dab4ab038eab665614adba04b6c3370',
-    },
-    'small': {
-        'key': 'small',
-        'name': 'Qwen3-0.6B',
-        'quant': 'Q4_K_M',
-        'size_label': '0.40 GB',
-        'bytes': 396705472,
-        'file': 'Qwen3-0.6B-Q4_K_M.gguf',
-        'urls': (
-            'https://hf-mirror.com/unsloth/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_K_M.gguf',
-            'https://huggingface.co/unsloth/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_K_M.gguf',
-        ),
-        'sha256': 'ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a',
     },
 }
 
@@ -234,6 +221,7 @@ LL = {
 }
 
 LLAMA_CONTEXT = '8192'
+LLAMA_CONTEXT_BIG = '24576'   # 4B 档：Windows 桌面版内存宽裕，整章 1 万字一次读完不用分段
 LLAMA_START_TIMEOUT = 150.0
 
 
@@ -276,7 +264,7 @@ def llama_active_key():
             return k
     except Exception:
         pass
-    return 'main'
+    return 'strong'
 
 
 def llama_set_active(key):
@@ -703,7 +691,7 @@ def llama_pick_key(key=None):
     k = llama_active_key()
     if llama_model_ok(k):
         return k
-    for k in ('main', 'strong', 'small'):
+    for k in ('strong', 'max'):
         if llama_model_ok(k):
             return k
     return ''
@@ -714,7 +702,7 @@ def llama_start(key=None):
     until /v1/models answers. Emits 'starting' then 'ready' or 'error'."""
     if key:
         if key not in LLAMA_PRESETS:
-            key = 'main'
+            key = 'strong'
     else:
         key = llama_pick_key(None)
         if not key:
@@ -749,9 +737,10 @@ def llama_start(key=None):
         np = env.get('NO_PROXY') or env.get('no_proxy') or ''
         env['NO_PROXY'] = (np + ',127.0.0.1,localhost').strip(',')
         env['no_proxy'] = env['NO_PROXY']
+        ctx = LLAMA_CONTEXT_BIG if key == 'max' else LLAMA_CONTEXT
         cmd = [str(exe), '-m', str(model), '--host', '127.0.0.1', '--port', str(port),
-               '-c', LLAMA_CONTEXT, '-a', alias, '--no-webui']
-        if key in ('small', 'strong'):
+               '-c', ctx, '-a', alias, '--no-webui']
+        if key in ('strong', 'max'):
             cmd += ['-rea', 'off']
         flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
         try:
@@ -768,7 +757,7 @@ def llama_start(key=None):
         LL['model_id'] = ''
         LL['ready'] = False
         llama_emit({'el': 'llama', 'act': 'starting', 'key': key, 'pct': 0})
-        deadline = time.time() + LLAMA_START_TIMEOUT
+        deadline = time.time() + LLAMA_START_TIMEOUT + (90.0 if key == 'max' else 0.0)
         model_id = ''
         while time.time() < deadline:
             if proc.poll() is not None:
@@ -812,9 +801,9 @@ def llama_start(key=None):
 
 
 def llama_begin_download(key):
-    key = key or 'main'
+    key = key or 'strong'
     if key not in LLAMA_PRESETS:
-        key = 'main'
+        key = 'strong'
     with LL['dl_lock']:
         cur = LL.get('dl')
         if cur and cur.get('key'):
@@ -889,10 +878,10 @@ def llama_handle(msg):
     if act == 'status':
         llama_emit(llama_status())
     elif act == 'download':
-        llama_begin_download(key or 'main')
+        llama_begin_download(key or 'strong')
     elif act in ('use', 'start'):
         if key and key not in LLAMA_PRESETS:
-            key = 'main'
+            key = 'strong'
         threading.Thread(target=llama_start, args=(key or None,), name='llama-start', daemon=True).start()
     elif act == 'stop':
         llama_stop()

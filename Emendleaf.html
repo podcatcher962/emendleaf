@@ -1564,7 +1564,7 @@ window.__DEMO_BOOK__ = {"title": "雾川夜航", "author": "雾川客（示例�
 </script>
 <script>
 /*!
- * Emendleaf 1.8.0 — a local reading companion with AI-assisted reading (single-file HTML, bilingual zh / en)
+ * Emendleaf 1.8.1 — a local reading companion with AI-assisted reading (single-file HTML, bilingual zh / en)
  * Copyright (c) 2026 永远的兰兰 (Lanlan Eternal)
  * Released under the MIT License. Keep this copyright notice and the licence
  * notice in all copies or substantial portions of the Software.
@@ -1630,7 +1630,7 @@ var STATIC_EN = {
   '导出人物关系 Markdown':'Export character map (MD)','人物+关系':'people + relations',
   '导出划线笔记与伴读 Markdown':'Export highlights &amp; companion (MD)','笔记+伴读':'notes + companion',
   'AI 接口设置':'AI settings','可选 · 自备接口':'optional · bring your own',
-  '离线模型下载':'Offline model download','三档 · 一键下载并使用':'three tiers · one-click download',
+  '离线模型下载':'Offline model download','两档 · 一键下载并使用':'two tiers · one-click download',
   '下载原始备份':'Download original backup','导入时的文本':'text as imported',
   '简繁':'Script','原文':'Original','繁体':'Traditional',
   '点击区域':'Tap zones','标准':'Standard','窄边':'Edges','不轻点翻页':'No tap-turn',
@@ -6940,7 +6940,7 @@ var DOCS = {
     + '<li>打开「伴读」面板：「预读本章」「预读后 5 章」或「整本预读」。每一章只发<b>当前章原文</b>和<b>上一章小结</b>，不发全书、不带设备标识。预读包有导读、生词与典故（词条在正文里有下划点，点一下弹出解释，不会翻页，也不会弹出句读卡；点弹窗外任意处即可关闭）、旁注、小结；目录里带 ✦ 的是已预读的章。</li>'
     + '<li>读的时候点句子，可让伴读<b>解释这句</b>（只发这一句与前后一点上下文）、<b>问词</b>、<b>解释人物</b>、<b>追问</b>；解释结果会缓存在本机。</li>'
     + '<li><b>解释人物</b>：句读卡里句中出现已识别人名时会出现「解释人物：某某」按钮，右键菜单里也能点。只发人物名、别称、关系摘要与书中提到 TA 的原句（最多几段）；只给名字时小模型容易把书外信息混进来，所以会一起附上原句。结果同样可能有错误、遗漏或误读，请以原文为准。</li>'
-    + '<li><b>想完全离线？用本机小模型</b>：Windows 桌面版（EXE）与安卓版在「更多 → 伴读与 AI 接口设置」里点「下载并使用」，就能把离线伴读模型直接下到本机——三档任选：更强档 Qwen3.5-2B Q4_K_M 约 1.28 GB（内存 4 GB 起，默认不思考）、主力档 Qwen2.5-1.5B-Instruct Q4_K_M 约 0.99 GB（内存 3 GB 起）、最小档 Qwen3-0.6B Q4_K_M 约 0.40 GB（只够短词短句）；下完自动启动并接好，不用另装 Ollama、不填 key，书里的内容不出这台设备。安装包不含模型，运行组件（llama.cpp）随 Windows 版与安卓版提供（安卓版模型下到应用私有目录）。网页版没有运行组件：可以自己装 Ollama / LM Studio 并把模型下载好，再在同一个设置里「填入 Ollama 地址」或「填入 LM Studio 地址」，点「探测本机模型」点选；面板里附了三档推荐（Qwen2.5-1.5B-Instruct 0.99 GB、Gemma-3-1B QAT 0.72 GB、Qwen3-0.6B 0.40 GB）的大小、内存要求与命令。</li>'
+    + '<li><b>想完全离线？用本机小模型</b>：Windows 桌面版（EXE）与安卓版在「更多 → 伴读与 AI 接口设置」里点「下载并使用」，就能把离线伴读模型直接下到本机——共两档：Qwen3.5-2B Q4_K_M 约 1.28 GB（内存 4 GB 起，默认不思考；安卓版用这一档）、Windows 版另有 4B 大档 Qwen3.5-4B Q4_K_M 约 2.55 GB（内存 8 GB 起，整章 1 万字上下一次读完、划线与想法更密）；下完自动启动并接好，不用另装 Ollama、不填 key，书里的内容不出这台设备。安装包不含模型，运行组件（llama.cpp）随 Windows 版与安卓版提供（安卓版模型下到应用私有目录）。网页版没有运行组件：可以自己装 Ollama / LM Studio 并把模型下载好，再在同一个设置里「填入 Ollama 地址」或「填入 LM Studio 地址」，点「探测本机模型」点选；面板里附了三档推荐（Qwen2.5-1.5B-Instruct 0.99 GB、Gemma-3-1B QAT 0.72 GB、Qwen3-0.6B 0.40 GB）的大小、内存要求与命令。</li>'
     + '<li>伴读内容由 AI 生成，<b>可能有错误、遗漏或误读</b>，只是提示，请以原文与可靠资料为准；费用按你选的接口计。预读可随时暂停、清空本书伴读。</li>'
     + '<li><b>离线小词典</b>：内置约 170 条常见官职、地名、称谓与典故的解释，不联网；句读卡里会出现「词典」词条按钮。</li>'
     + '</ul>'
@@ -7032,7 +7032,7 @@ var DOCS = {
     + '<li>Open the “Companion” panel: “Pre-read this chapter”, “Next 5 chapters” or “Whole book”. Each call sends only <b>that chapter’s text</b> and the <b>previous chapter’s summary</b> — never the whole book, no device identifiers. A pack has a guide, terms and allusions (dotted in the text; tapping one only opens its gloss — it never turns the page or opens the sentence card, and tapping anywhere outside closes it), margin notes and a summary; a ✦ in the contents marks pre-read chapters.</li>'
     + '<li>While reading, tap a sentence to have the companion <b>explain</b> it (only that sentence and a little context), gloss a <b>word</b>, <b>explain a character</b> or take a <b>follow-up</b>; explanations are cached on this device.</li>'
     + '<li><b>Explaining a character</b>: when a recognised name appears in the tapped sentence the sentence card shows an “Explain: name” button, and the right-click menu offers it too. It sends the name, aliases, relation notes and sentences from the book that mention that character (a few at most) — a small model given a bare name tends to mix in outside facts, so the quotes are included. Output may still be wrong, incomplete or misleading; trust the text.</li>'
-    + '<li><b>Fully offline? Use a local small model</b>: in the Windows desktop (EXE) and Android builds, open “More → Companion &amp; AI settings” and press “Download &amp; use” to fetch an offline companion model right inside the app — three tiers to pick from: the stronger Qwen3.5-2B Q4_K_M (about 1.28 GB, 4 GB RAM+, non-thinking by default), the main Qwen2.5-1.5B-Instruct Q4_K_M (about 0.99 GB, 3 GB RAM+), and the smallest Qwen3-0.6B Q4_K_M (about 0.40 GB, short words and sentences only). It starts and connects itself: no Ollama, no key, and book text never leaves this device. The installer does not include a model; the runner (llama.cpp) ships with the Windows and Android builds. The web build has no runner: install Ollama / LM Studio yourself and download a model, then use “Fill Ollama URL” / “Fill LM Studio URL” and “Detect local models” in the same dialog; the panel lists three picks (Qwen2.5-1.5B-Instruct 0.99 GB, Gemma-3-1B QAT 0.72 GB, Qwen3-0.6B 0.40 GB) with size, RAM and commands.</li>'
+    + '<li><b>Fully offline? Use a local small model</b>: in the Windows desktop (EXE) and Android builds, open “More → Companion &amp; AI settings” and press “Download &amp; use” to fetch an offline companion model right inside the app — two tiers in all: Qwen3.5-2B Q4_K_M (about 1.28 GB, 4 GB RAM+, non-thinking by default; the one used on Android), and on the Windows build an extra 4B tier, Qwen3.5-4B Q4_K_M (about 2.55 GB, 8 GB RAM+, a chapter of about 10,000 characters in one pass, denser highlights and thoughts). It starts and connects itself: no Ollama, no key, and book text never leaves this device. The installer does not include a model; the runner (llama.cpp) ships with the Windows and Android builds. The web build has no runner: install Ollama / LM Studio yourself and download a model, then use “Fill Ollama URL” / “Fill LM Studio URL” and “Detect local models” in the same dialog; the panel lists three picks (Qwen2.5-1.5B-Instruct 0.99 GB, Gemma-3-1B QAT 0.72 GB, Qwen3-0.6B 0.40 GB) with size, RAM and commands.</li>'
     + '<li>Companion output is AI-generated and <b>may be wrong, incomplete or misleading</b> — hints only; trust the text and reliable references. Billing follows the provider you chose. Pre-reading can be paused, and packs cleared per book.</li>'
     + '<li><b>Offline mini dictionary</b>: about 170 built-in glosses of common official titles, places, forms of address and allusions; no network. The sentence card shows “dict” chips when it recognises a word.</li>'
     + '</ul>'
@@ -7106,7 +7106,7 @@ var DOCS = {
     + '<h3>怎么划线、写想法？</h3><p>两种方式：① <b>点一句话</b>——翻页模式下点屏幕正中间（两侧仍是翻页），滚动模式直接点句子；底部弹出句读卡，点四色圆点划整句，点「写想法」记笔记，点「复制」复制这句，句读卡里还有「选整段」；② <b>自由选</b>——在正文里拖选任意字词、句子或整段（可跨段），浮条上点四色圆点即划，也能写想法、朗读、复制、问伴读（触屏滚动模式长按选字；翻页模式点句子后在句读卡点「选整段」，再挑颜色）。选中文字后右键同样有四色划线、写想法与朗读。手机上点左侧 / 右侧翻页，左右滑动也可翻页；正文里带下划点的伴读词条在屏幕哪一侧点都只弹出解释、不翻页，点弹窗外任意处即可关闭（连句读卡一起收起）。划线可以改色、取消，也能给这句加书签；写想法可加伏笔 / 人物 / 疑问 / 好句 / 背景标签，之后还能回来改想法或删除。在「伴读」面板下半部分看全部笔记，可按颜色筛选、只看有想法或按关键词搜索，点「跳转」回到原文、「改想法」直接编辑。</p>'
     + '<h3>伴读预读是什么？会错吗？</h3><p>伴读用<b>你自己填的</b> OpenAI 兼容接口，在正式读一章前先「预读」这一章：给一段导读、圈出可能不懂的词（官职、地名、称谓、典故）并解释、写几条旁注（背景、伏笔、人物关系）、给一句小结供下一章衔接。它由 AI 生成，<b>可能有错误、遗漏或误读</b>，只是提示，请以原文与可靠资料为准。每章只发当前章原文（过长会截取前一部分）和上一章小结；点「解释这句」只发那一句与前后一点上下文。</p>'
     + '<h3>伴读要花钱吗？</h3><p>软件本身免费且不内置任何密钥；预读和解释走你自己的接口账号，按对方的价目计费。面板里会按「1 字≈1 token」粗估整本剩余章节的输入量，实际以接口账单为准。可以随时「暂停」，也可以只预读当前章或后 5 章；「清空本书伴读」只删伴读包，不动划线和正文。</p>'
-    + '<h3>想完全离线，用本机小模型怎么弄？</h3><p>Windows 桌面版（EXE）与安卓版最省事：安装包不带模型，但自带运行组件（llama.cpp）；打开「更多 → 伴读与 AI 接口设置」，在「离线伴读 · 在软件里一键下载」里点「下载并使用」——三档任选一档：更强档 Qwen3.5-2B Q4_K_M 约 1.28 GB（1,280,835,840 字节，内存 4 GB 起，默认不思考）、主力档 Qwen2.5-1.5B-Instruct Q4_K_M 约 0.99 GB（986,048,768 字节，内存 3 GB 起）、最小档 Qwen3-0.6B Q4_K_M 约 0.40 GB（396,705,472 字节，只够短词短句，调用时会自动关掉思考）。模型只下一次，保存在本机 Emendleaf 数据目录的 models 文件夹（安卓版在应用私有目录）；下完会自动启动本机 127.0.0.1 服务并填好接口与模型名，不用另装 Ollama、不填 key，书里的内容不出这台设备；不下载也照常用阅读功能，伴读仍默认关闭。网页版没有运行组件：可以先装 Ollama 或 LM Studio 并下载模型，再在设置里「填入 Ollama 地址」或「填入 LM Studio 地址」、「探测本机模型」点选。本机服务要允许跨域：Ollama 启动前设 OLLAMA_ORIGINS=*，LM Studio 在 Server 里打开 CORS。小模型质量有限，解释与人物可能有错误、遗漏或误读。</p>'
+    + '<h3>想完全离线，用本机小模型怎么弄？</h3><p>Windows 桌面版（EXE）与安卓版最省事：安装包不带模型，但自带运行组件（llama.cpp）；打开「更多 → 伴读与 AI 接口设置」，在「离线伴读 · 在软件里一键下载」里点「下载并使用」——共两档：Qwen3.5-2B Q4_K_M 约 1.28 GB（1,280,835,840 字节，内存 4 GB 起，默认不思考；安卓版用这一档）；Windows 版另有 4B 大档 Qwen3.5-4B Q4_K_M 约 2.55 GB（2,740,937,888 字节，内存 8 GB 起，整章 1 万字上下一次读完、不再分段，划线与想法更密）。模型只下一次，保存在本机 Emendleaf 数据目录的 models 文件夹（安卓版在应用私有目录）；下完会自动启动本机 127.0.0.1 服务并填好接口与模型名，不用另装 Ollama、不填 key，书里的内容不出这台设备；不下载也照常用阅读功能，伴读仍默认关闭。网页版没有运行组件：可以先装 Ollama 或 LM Studio 并下载模型，再在设置里「填入 Ollama 地址」或「填入 LM Studio 地址」、「探测本机模型」点选。本机服务要允许跨域：Ollama 启动前设 OLLAMA_ORIGINS=*，LM Studio 在 Server 里打开 CORS。小模型质量有限，解释与人物可能有错误、遗漏或误读。</p>'
     + '<h3>离线小词典收了什么？</h3><p>内置约 170 条常见条目：官职（太守、刺史、尚书令、中郎将…）、制度（察举、九品中正、屯田…）、地理（关中、江东、荆州、洛阳…）、民族与器物等，全部离线，不联网。句读卡会自动认出句中的词条并给出「词典」按钮。没有收录的词可以点「问伴读」让 AI 结合上下文解释。</p>'
     + '<h3>人物是怎么识别出来的？</h3><p>完全离线：常见姓氏 + 对话/动作提示词前的姓名出现次数统计，加上「名叫…」「A 是 B 的某某」这类句式；别名来自「绰号叫…」「都叫某某…」。不是大模型，不联网；可能出现漏识或误识，可在人物卡里合并被误拆的人、把不是人名的词「忽略」，或用「修改」统一人名。长书（如几百万字、上千章）会先在后台分片整理，界面不会卡住，整理完再提示识别到多少人物。</p>'
     + '<h3>关系图为什么只画了 30 个人？人物太多看不全怎么办？</h3><p>大书人物成百上千，全画出来会糊成一团。「全景图」（默认）以中心人物为圆心，按关系远近把人物一圈圈向外排开：越靠内关系越直接，同一关系圈同色，没连进关系网的人物收在下方虚线框；同场推测虚线默认关闭，勾选「显示同场推测（虚线）」才画；「全景图」「分组图」「树状图」默认只画前 30 位核心人物（按出现次数与关系数量挑），可在上方「显示」里切到「只看有关系的」或「全部人物」；「分组图」按关系圈分组，没有关系的收进「其他人物」；「树状图」以中心人物为根逐层展开；「中心图」只看当前中心人物和 TA 的直接关系，每张最多 6 人，人多时用上方「上一张 / 下一张」翻页。四种图都可以双指捏合 / 滚轮缩放、拖动平移，画布下方右侧的「＋ / － / ⤢」用来放大、缩小和回到合适大小；每个人物卡里仍有完整的出场章节与关系依据。想存下来：图下「导出图片 PNG」（2 倍高清、浅色纸底，含标题、图例与脚注）或「导出 SVG」（矢量，可放大打印）。</p>'
@@ -7134,7 +7134,7 @@ var DOCS = {
     + '<h3>How do I highlight a sentence or add a note?</h3><p>Two ways: ① <b>Tap a sentence</b> in the text: in paged mode tap the middle of the screen (the sides still turn pages; a dotted companion term never turns the page — tapping one only opens its gloss, and tapping anywhere outside closes it together with the sentence card); in scroll mode just tap the sentence — a sentence card rises from the bottom; tap one of the four colour dots to highlight, “Add note” to write, “Copy” to copy, or “Whole para” to select the paragraph. ② <b>Select freely</b>: drag to select any word, sentence or whole paragraph (across paragraphs too) and a small bar floats up — tap a colour dot to highlight, or add a note, read aloud, copy or ask the companion (on touch: long-press to select in scroll mode; in paged mode tap a sentence, press “Whole para” on the sentence card, then pick a colour). Right-clicking selected text also offers the four colours, note and reading aloud. On a phone, tap the left / right side to turn pages or swipe. Highlights can be recoloured or removed, and a sentence can be bookmarked; notes take quick tags (foreshadow / character / question / quote / context) and can be edited later. The lower half of the “Companion” panel lists every highlight and note — filter by colour, notes only, or search by keyword — with “Jump” back to the sentence and “Edit” to change the note.</p>'
     + '<h3>What is a companion pre-read? Can it be wrong?</h3><p>The companion uses the OpenAI-compatible endpoint <b>you</b> entered to pre-read a chapter before you read it: a short guide, hard words (official titles, places, forms of address, allusions) with glosses, margin notes (background, echoes, who is who) and a one-line summary to carry into the next chapter. It is AI-generated and <b>may be wrong, incomplete or misleading</b> — hints only; trust the text and reliable references. Each call sends only that chapter’s text (trimmed if very long) and the previous summary; “Explain this sentence” sends only that sentence with a little context.</p>'
     + '<h3>Does the companion cost money?</h3><p>The app is free and bundles no key; pre-reading and explanations run on your own endpoint account and are billed by that provider. The panel shows a rough input estimate (“1 character ≈ 1 token”) for the chapters left; the provider’s bill is the source of truth. You can pause at any time, pre-read just this chapter or the next five, and “Clear packs” removes only companion packs — highlights and the text stay.</p>'
-    + '<h3>How do I run it fully offline with a local model?</h3><p>The Windows desktop (EXE) and Android builds are the easiest: the installer carries no model but ships the runner (llama.cpp). Open “More → Companion &amp; AI settings” and press “Download &amp; use” under “Offline companion · one-click download in the app” — pick one of three tiers: the stronger Qwen3.5-2B Q4_K_M (about 1.28 GB, 1,280,835,840 bytes, 4 GB RAM+, non-thinking by default), the main Qwen2.5-1.5B-Instruct Q4_K_M (about 0.99 GB, 986,048,768 bytes, 3 GB RAM+) and the smallest Qwen3-0.6B Q4_K_M (about 0.40 GB, 396,705,472 bytes, short words and sentences only; thinking is turned off automatically). The model downloads once into the models folder of Emendleaf’s data directory (app-private storage on Android); then the app starts a local 127.0.0.1 server and fills in the endpoint and model name — no Ollama, no key, and book text never leaves this device. Not downloading anything still leaves reading fully usable; the companion stays off by default. The web build has no runner: install Ollama or LM Studio and download a model yourself, then use “Fill Ollama URL” / “Fill LM Studio URL” and “Detect local models”. The local server must allow CORS: set OLLAMA_ORIGINS=* before starting Ollama, or turn on CORS in LM Studio’s Server tab. A small local model is limited — explanations and characters may be wrong, incomplete or misleading.</p>'
+    + '<h3>How do I run it fully offline with a local model?</h3><p>The Windows desktop (EXE) and Android builds are the easiest: the installer carries no model but ships the runner (llama.cpp). Open “More → Companion &amp; AI settings” and press “Download &amp; use” under “Offline companion · one-click download in the app” — two tiers: Qwen3.5-2B Q4_K_M (about 1.28 GB, 1,280,835,840 bytes, 4 GB RAM+, non-thinking by default; used on both Windows and Android), and on the Windows build an extra 4B tier, Qwen3.5-4B Q4_K_M (about 2.55 GB, 2,740,937,888 bytes, 8 GB RAM+, a chapter of about 10,000 characters in one pass with no chunking, denser highlights and thoughts). The model downloads oncedenser highlights and thoughts). The model downloads once into the models folder of Emendleaf’s data directory (app-private storage on Android); then the app starts a local 127.0.0.1 server and fills in the endpoint and model name — no Ollama, no key, and book text never leaves this device. Not downloading anything still leaves reading fully usable; the companion stays off by default. The web build has no runner: install Ollama or LM Studio and download a model yourself, then use “Fill Ollama URL” / “Fill LM Studio URL” and “Detect local models”. The local server must allow CORS: set OLLAMA_ORIGINS=* before starting Ollama, or turn on CORS in LM Studio’s Server tab. A small local model is limited — explanations and characters may be wrong, incomplete or misleading.</p>'
     + '<h3>What is in the offline mini dictionary?</h3><p>About 170 built-in entries: official titles (governor, inspector, 尚书令, 中郎将…), institutions (recommendation system, nine-rank system, military colonies…), regions (Guanzhong, Jiangdong, Jingzhou, Luoyang…), peoples and objects — all offline. The sentence card recognises entries in a sentence and shows “dict” chips. If a word is missing, tap “Ask companion” to have the AI explain it in context.</p>'
     + '<h3>How are characters recognised?</h3><p>Fully offline: common Chinese surnames plus a count of names appearing in front of speech / action cues, along with patterns such as “named …” and “A is B’s …”; aliases come from “nicknamed …” and “everyone calls him …”. No large language model, no network; misreads and misses happen — merge a split character in its card, “ignore” words that are not names, or unify a name with “Edit”. Large books (millions of characters, over a thousand chapters) are organised in the background in slices so the interface stays responsive, then a notice tells you how many characters were found.</p>'
     + '<h3>Why does the map show only 30 people? What if the cast is too big to see?</h3><p>Big books have hundreds of characters and drawing them all makes a tangle. “Network” (the default) draws the top 30 core characters (by mentions and relations) in rings radiating from the centre character — the closer the ring, the more direct the link, same colour = one relation circle, unconnected characters gathered in a dashed box below; co-mention dashes are off unless you tick “Show co-mention guesses (dashed)”. Switch “Show” above to “with relations” or “all”. “Groups” clusters relation circles and puts unconnected characters under “Others”. “Tree” spreads level by level from the focus character. “Focus” draws the current focus character and their direct relations, up to 6 people per sheet — page with Prev / Next above when there are more. All four zoom with pinch or wheel and pan by dragging, and the ＋ / － / ⤢ buttons below the map on the right zoom in, zoom out and reset the view. Each character card still has the full chapter strip and relation evidence. To keep a copy: “Export PNG” under the map (2× crisp, light paper, title, legend and footnote included) or “Export SVG” (scalable, printable).</p>'
@@ -7218,8 +7218,9 @@ var DOCS = {
   ] },
   about: { title: ['关于 Emendleaf', 'About Emendleaf'], html: [
     '<p><b>Emendleaf</b>（emend 校订 + leaf 书页）是一个本地阅读器（以 AI 伴读为辅）：排版够舒服，书架能一次导入整个文件夹、有封面、能改书名、能批量管理、能跨书搜划线和想法；点一句话就能划线、写想法，或让伴读解释、追问、查词；伴读还能按章预读，先告诉你这一章讲什么、有哪些生词典故；人物卡、关系图与脉络帮你随时看清“谁是谁”；也能就地把错字改掉；扫描版 PDF 可用本机 OCR 识别成文字；Windows 版与安卓版还能在「朗读设置」里按需下载半内置的<b>声线包</b>（多角色朗读或单人好声线，24 kHz / 44 kHz / 16 kHz，三个包任选），并在人物卡上和书中人物对话；以及 0.18–0.20 的<b>导师团</b>——历史 / 文学 / 科学三位现代学科导师（可自定义）、导师圆桌与领读员归纳、章节思考题、读后复盘与苏格拉底式追问，陪你逐句、逐章把书读进去。</p>'
-    + '<h3>版本</h3><p>v1.8.0 · 单文件 HTML（约 1362 KB）· Windows 桌面版（约 85 MB）· 安卓 APK（约 52 MB）· 平时离线 · 中文 / English / 中英双语</p>'
-    + '<h3>体积目标</h3><p>单文件 HTML、Windows 桌面版与安卓 APK 都尽量比同类商业阅读器小：不内置浏览器内核，不捆绑任何密钥；安装包<b>不含模型、声线包</b>：离线伴读的运行组件（llama.cpp；Windows 约 33 MB 的 DLL，安卓为 arm64 原生库、约 30.6 MB）与声线包的语音引擎（sherpa-onnx；Windows 约 28 MB，安卓为 arm64 原生库、约 37 MB）都随 Windows 版与安卓 APK 提供；模型（三档：约 1.28 GB / 0.99 GB / 0.40 GB）与声线包（三个包合计约 596 MB，单个 122–309 MB，任选）都在软件里按需下载；扫描版 PDF 的本机 OCR 组件（约 29 MB）在安卓 APK 与 Windows 版里内置，所以 APK 约 52 MB、Windows 版约 85 MB；网页版不含 OCR 组件、第一次识别扫描版时按需下载；只做阅读与辅助整理。</p>'
+    + '<h3>版本</h3><p>v1.8.1 · 单文件 HTML（约 1385 KB）· Windows 桌面版（约 85 MB）· 安卓 APK（约 52 MB）· 平时离线 · 中文 / English / 中英双语</p>'
+    + '<h3>体积目标</h3><p>单文件 HTML、Windows 桌面版与安卓 APK 都尽量比同类商业阅读器小：不内置浏览器内核，不捆绑任何密钥；安装包<b>不含模型、声线包</b>：离线伴读的运行组件（llama.cpp；Windows 约 33 MB 的 DLL，安卓为 arm64 原生库、约 30.6 MB）与声线包的语音引擎（sherpa-onnx；Windows 约 28 MB，安卓为 arm64 原生库、约 37 MB）都随 Windows 版与安卓 APK 提供；模型（2B 约 1.28 GB，手机版也用这一档；Windows 版另有 4B 大档约 2.55 GB）与声线包（三个包合计约 596 MB，单个 122–309 MB，任选）都在软件里按需下载；扫描版 PDF 的本机 OCR 组件（约 29 MB）在安卓 APK 与 Windows 版里内置，所以 APK 约 52 MB、Windows 版约 85 MB；网页版不含 OCR 组件、第一次识别扫描版时按需下载；只做阅读与辅助整理。</p>'
+    + '<h3>这一版新增</h3><p>1.8.1 把共读的划线和想法做实了，也给 Windows 版加了 4B 大档：① <b>书友会七位都划线、都写想法</b>——领读员和六位书友（阿岩、小禾、老周、林见秋、阿澈、小鹿）按各自的兴趣挑句子：阿岩盯转折、关键动作和「为什么」，小禾留意情绪和对话，老周看时代背景、规矩和伏笔，林见秋挑比喻、意象和句式，阿澈找时间、数字、因果和疑点，小鹿问基础问题、划有感叹的短句；每人划完都写一句带自己口气的评语。没配接口时先按兴趣规则划（一短章最多 20 句、七位都有份，另有一条书友之间的讨论）；用 AI 接口或本机模型时，提示词要求每位在场的书友至少划 1 句，划得太少会自动重试一次，结果不足 16 句或讨论不足 2 条的再用离线规则补齐。② <b>Windows 版 4B 大档</b>——「AI 设置」的离线模型新增 Qwen3.5-4B（Q4_K_M，约 2.55 GB，内存 8 GB 起、磁盘留 3 GB），一键下载、校验 sha256；划线和想法更密、长章预读更稳，整章 1 万字上下一次读完、不再分段（本机小模型仍是 3800 字，4B 大档上限 12000 字）；只留两档：Windows 版是 4B 大档与 2B 两档，安卓版只用 2B（1.5B 和 0.6B 生成质量有限，已去掉）。③ 没配接口时的共读横幅与提示语改成实际口径：只按兴趣规则划重点句、各写一句想法，配好接口后才会细读全章、互相讨论。</p>'
     + '<h3>这一版新增</h3><p>1.8.0 专攻<b>降低阅读难度</b>：① <b>讲明白</b>——选中读不懂的字词、句子或整段（长按或拖选），点浮条或右键的「◐ 讲明白」，伴读用大白话把「谁做了什么、什么意思」讲清楚，再给 0–3 个难词、一句读法提示；可「再讲简单点」，也可「存成想法」留在这句下面。② <b>章末小聚</b>——每章结尾多了一块小聚：领读员和书友会围着这一章各说一句最大的收获、互相接话（有同意也有不同意），再留一个问题给你；你也可以留下自己的<b>所得</b>，让 1–2 位书友接你的话。离线或没配接口时，小聚先当笔记本用，只存你的所得。③ <b>读后记</b>——读完最后一章，给这本书打 1–5 档分、写一句书评，连同划线、想法、小聚所得一起导出 Markdown（带署名）；没有公开评分榜，只有你和这本书。④ <b>首页与回到首页</b>——打开软件先停在首页，上次读的书只作为首页的「继续上次阅读」，由你自己决定要不要点开；阅读中顶栏有「首页」（或按 Esc、点左上角 Emendleaf 标志）回到首页，不再只能一路读到底。</p>'
     + '<h3>这一版新增</h3><p>1.7.0 把共读扩成<b>书友会</b>：领读员之外，书友们扩到六位——男读者<b>阿岩</b>、女读者<b>小禾</b>、退休历史老师<b>老周</b>（爱考据背景与伏笔）、文学老师<b>林见秋</b>（看结构、写法与用词）、程序员<b>阿澈</b>（逻辑控，盯时间线与前后照应）、刚毕业的<b>小鹿</b>（替新手问基础问题）。他们性格、职业、读书习惯各不相同，划不同种类的句子、用自己的口气说话，会互相补充也会意见不同。侧栏「共读」里可以勾选谁参加（领读员固定），每章按当前名单一次生成。正文划线按人分色，段落下的「想法」条点开是<b>共读卡片</b>：除了「赞同」「就这句开圆桌」「看原文」，现在还多了<b>想法区</b>——在任意一句下写下你的想法并「发布」，再点「让书友回应」，1–2 位书友会针对你说的内容回你（可以补充、温和反对或提示一句原文）；你的想法和书友的回应都存在本机，可按「我的想法」筛选，也会写进导出的共读记录。书友们是 AI 扮演的读者，内容可能有错误或误读，请以原书为准。</p>'
     + '<h3>这一版新增</h3><p>1.6.0 加了<b>共读</b>：<b>领读员</b>不只归纳圆桌，还会提前把整章读完——章首先说这一章为什么值得读、难在哪、有什么趣味（<b>领读单</b>），并在正文里<b>提前划出重点句</b>。新增两位书友：男读者<b>阿岩</b>（较真、爱问为什么）和女读者<b>小禾</b>（细心、划有味道的句子，也回应阿岩），他们和领读员一起划线、写想法、提问和讨论。页面里共读划线按人分三色（虚线是提问），段落下方有「想法」条，点开能看到完整划线、讨论，可「赞同」或「就这句开圆桌」；侧栏新增「共读」页签（领读本章 / 后 5 章 / 整本、按人筛选、导出共读记录、收起划线、清空）。没配 AI 接口时领读员先用离线规则划重点句；阿岩和小禾是 AI 扮演的书友，内容可能有错误或误读，以原书为准。</p>'
@@ -7229,8 +7230,9 @@ var DOCS = {
     + '<p class="muted">MIT 许可允许任何人免费使用、复制、修改、合并、发布、分发、再授权及销售本软件，<b>唯一的强制义务是保留版权声明与许可声明</b>：「© 2026 永远的兰兰（Lanlan Eternal）」署名与界面里的作者署名请勿移除或替换；软件按「现状」提供，不附带任何担保。完整 MIT 全文见「开源与许可」。</p>'
     + '<p class="sign">名字取“会校订的书页”。这一版先这样，功能和措辞都会继续改。</p>',
     '<p><b>Emendleaf</b> (emend + leaf) is a local reading companion with AI-assisted reading: comfortable typesetting; a shelf that can import a whole folder at once, shows cover thumbnails, lets you edit titles, manage books in batches and search highlights and notes across books; tap a sentence to highlight it, add a note, or have the companion explain it, take a follow-up or gloss a word; the companion can also pre-read chapter by chapter (what happens, hard words and allusions); character cards, a relations map and chapter threads keep “who’s who” at hand; you can fix typos right where you read; and scanned PDFs can be read with on-device OCR. On the Windows and Android builds you can also switch reading aloud to a half-built-in set of character voices (a narrator plus per-speaker dialogue voices) chat with a character from its card, and — new in 0.18–0.20 — the <b>mentor circle</b>: three modern subject mentors (History, Literature, Science; add your own), a three-mentor roundtable with a lead reader’s summary, chapter questions, a post-reading review and Socratic follow-ups.</p>'
-    + '<h3>Version</h3><p>v1.8.0 · single-file HTML (about 1362 KB) · Windows desktop build (about 85 MB) · Android APK (about 52 MB) · offline by default · 中文 / English / bilingual</p>'
-    + '<h3>Size goal</h3><p>The single-file HTML, the Windows desktop build and the Android APK all aim to stay smaller than comparable commercial readers: no bundled browser engine, no bundled key; the installer <b>carries no model and no voice pack</b> — the Windows and Android builds ship the offline companion runner (llama.cpp; about 33 MB of DLLs on Windows, about 30.6 MB of arm64 native libraries in the Android APK), and the voice engine (sherpa-onnx; about 28 MB on Windows, about 37 MB of arm64 native libraries in the Android APK) also ships with the Windows and Android builds, while models (three tiers: about 1.28 GB / 0.99 GB / 0.40 GB) and voice packs (three packs, about 596 MB in all, 122–309 MB each, pick any) are downloaded on demand inside the app; the OCR pack for scanned PDFs (about 29 MB) is bundled in the Android APK (about 52 MB) and in the Windows build (about 85 MB), and in the web build it is downloaded the first time a scanned PDF is recognised. Just reading and study aids.</p>'
+    + '<h3>Version</h3><p>v1.8.1 · single-file HTML (about 1385 KB) · Windows desktop build (about 85 MB) · Android APK (about 52 MB) · offline by default · 中文 / English / bilingual</p>'
+    + '<h3>Size goal</h3><p>The single-file HTML, the Windows desktop build and the Android APK all aim to stay smaller than comparable commercial readers: no bundled browser engine, no bundled key; the installer <b>carries no model and no voice pack</b> — the Windows and Android builds ship the offline companion runner (llama.cpp; about 33 MB of DLLs on Windows, about 30.6 MB of arm64 native libraries in the Android APK), and the voice engine (sherpa-onnx; about 28 MB on Windows, about 37 MB of arm64 native libraries in the Android APK) also ships with the Windows and Android builds, while models (2B, about 1.28 GB, also used on Android; plus a 4B tier of about 2.55 GB on Windows) and voice packs (three packs, about 596 MB in all, 122–309 MB each, pick any) are downloaded on demand inside the app; the OCR pack for scanned PDFs (about 29 MB) is bundled in the Android APK (about 52 MB) and in the Windows build (about 85 MB), and in the web build it is downloaded the first time a scanned PDF is recognised. Just reading and study aids.</p>'
+    + '<h3>New in this version</h3><p>1.8.1 makes co-reading highlights and thoughts real for the whole club, and adds a 4B tier to the Windows build: ① <b>All seven in the club highlight and write</b> — the lead reader and the six co-readers (Yan, He, Zhou, Lin, Che, Lu) pick sentences by their own interests: Yan watches turns, key actions and “why”; He notices feelings and dialogue; Zhou looks at period detail, rules and foreshadowing; Lin picks out metaphors, imagery and sentence craft; Che follows time, numbers, causes and doubts; Lu asks beginner questions and marks short exclamatory lines. Each writes a short thought in their own voice. Without an endpoint the highlights come from interest rules (up to 20 sentences in a short chapter, all seven take part, plus one thread among co-readers); with an AI endpoint or a local model the prompt asks every co-reader to mark at least one line, a thin answer is retried once, and anything still under 16 highlights or 2 threads is topped up by the offline rules. ② <b>A 4B tier on Windows</b> — the offline model list in AI settings adds Qwen3.5-4B (Q4_K_M, about 2.55 GB, 8 GB RAM+, 3 GB free disk), one-click download with sha256 check; denser highlights and thoughts, steadier long-chapter pre-reads, and a chapter of about 10,000 characters is read in one pass without chunking (small local tiers stay at 3,800 characters; the 4B tier allows 12,000). Two tiers only: the Windows build keeps Qwen3.5-2B and Qwen3.5-4B, while the Android build uses only Qwen3.5-2B (the 1.5B and 0.6B tiers are dropped as their output was of limited value, leaving a simpler list). ③ The offline co-reading banners and tips now say what really happens: key lines are picked by interest rules and each reader adds a short thought; close reading and discussion need an endpoint.</p>'
     + '<h3>New in this version</h3><p>1.8.0 is about <b>making the book easier to read</b>: ① <b>Plain words</b> — select any word, sentence or passage you are stuck on and press “◐ Plain words” in the selection bar or right-click menu; the companion says in plain everyday language who does what and what it means, adds 0–3 hard words and one reading tip; press “Even simpler” to simplify again or “Save as note” to keep it under that line. ② <b>End-of-chapter gathering</b> — at the end of every chapter the club sits down for a few lines: one takeaway each, a line or two of agreement and disagreement, and a question for you; you can leave your own <b>takeaway</b> and 1–2 co-readers respond to it. Offline, or without an endpoint, it still works as a notebook for your takeaway. ③ <b>Reading note</b> — at the end of the last chapter rate the book from 1–5 and write a line you want to keep, then export it with your highlights, notes and gathering takeaways as Markdown (signed); no public scoreboard, just you and the book. ④ <b>Home first</b> — every launch stops on the home screen, with the last book offered as “Continue reading” for you to open or ignore; while reading, press “Home” in the top bar (or <code>Esc</code>, or the Emendleaf mark) to go back.</p>'
     + '<h3>New in this version</h3><p>1.7.0 grows the reading circle into a <b>book club</b>: besides the lead reader there are now six co-readers — <b>Yan</b> (male reader), <b>He</b> (female reader), <b>Zhou</b> (a retired history teacher who loves context and foreshadowing), <b>Lin</b> (a literature teacher who watches structure, craft and wording), <b>Che</b> (a software engineer, logic-minded, tracking timelines and callbacks) and <b>Lu</b> (a recent graduate who asks the basic questions for newcomers). Each has their own personality, job and reading habit, underlines different kinds of lines, writes in their own voice, and they add to or disagree with each other. In the side-panel “Reading circle” tab you can tick who takes part (the lead is fixed); each chapter is generated once from the current list. Underlines are coloured per reader, and tapping a “thought” strip opens the <b>reading-circle card</b>: besides “Agree”, “Roundtable on this line” and “Show in text”, there is now a <b>thought section</b> — write your own thought under any line, press “Post”, then “Let them respond” and 1-2 co-readers reply to what you actually said (adding, gently disagreeing, or pointing to a line). Your thoughts and their replies are kept on this device, can be filtered with “My thoughts”, and are included in the exported reading-circle notes. The co-readers are AI-played readers — content may be wrong or misread; trust the book.</p>'
     + '<h3>New in this version</h3><p>1.6.0 adds the <b>reading circle</b>: the <b>lead reader</b> no longer only sums up the roundtable — they read the whole chapter ahead of you, say at the top why the chapter is worth reading, where it is hard and what is enjoyable (the <b>reading list</b>), and <b>underline key lines in the text before you get there</b>. Two fellow readers join in: <b>Yan</b> (male; analytical, asks why) and <b>He</b> (female; careful, underlines lines with flavour and answers Yan) — together with the lead reader they underline, write notes, ask questions and discuss. Underlines are coloured by reader (dashed = a question), note strips sit under each paragraph, and tapping one opens the full quotation and discussion with “Agree” and “Open roundtable on this line”; the side panel gains a “Reading circle” tab (this chapter / next 5 / whole book, filter by reader, export as Markdown, hide underlines, clear). With no AI endpoint the lead reader underlines by offline rules first; Yan and He are AI fellow readers — content may be wrong or misread, the book itself is the authority.</p>'
@@ -9581,7 +9583,7 @@ var shQTimer = 0;
    只读版本号、包名、大小、sha256 与下载地址，不带任何本机信息。
    下载交给系统浏览器：安卓壳里 location.href 由 WebViewClient 交给浏览器，
    Windows 壳里 window.open 由宿主改为系统默认浏览器；页面自己不下载、不覆盖安装。 */
-var VER = '1.8.0';
+var VER = '1.8.1';
 (function(){var e=document.getElementById('moreAboutVer'); if(e) e.textContent='v'+VER;})();
 var UPD = { busy: false, last: null };
 var UPD_SRC = [
@@ -9794,7 +9796,7 @@ function aiSave(a){
 }
 function aiReady(){ return !!(AI.url && AI.model); }
 /* 本机小模型（内置 llama.cpp / 本机 Ollama、LM Studio）上下文常只有 8K：
-   长章节按 9000 字硬塞会把输出顶掉（JSON 被截成半截）。本机只发前 3800 字，在线仍 9000。 */
+   长章节按 9000 字硬塞会把输出顶掉（JSON 被截成半截）。本机小模型只发前 3800 字，4B 大档整章 1 万字上下一次读完（上限 12000 字），在线仍 9000。 */
 function aiIsLocal(){
   try{
     if (typeof lxBridge === 'function' && lxBridge() && LX && LX.ready) return true;
@@ -9803,7 +9805,21 @@ function aiIsLocal(){
 }
 function aiTextCap(defCap){
   var d = defCap || 9000;
-  return aiIsLocal() ? Math.min(d, 3800) : d;
+  if (!aiIsLocal()) return d;
+  if (aiLocalBig()) return Math.max(d, 12000);   /* 4B 大档（24K 上下文）：整章 1 万字上下一次读完，不用分段 */
+  return Math.min(d, 3800);
+}
+/* 本机大档（Windows 版可下载的 Qwen3.5-4B，或用户自己接的 4B 及以上 Ollama / LM Studio 模型）：
+   允许更长的输出与更久的等待；内置的小档（0.6B / 1.5B / 2B）仍按原来的省算力口径。 */
+function aiLocalBig(){
+  try{
+    if (!aiIsLocal()) return false;
+    var m = String((AI && AI.model) || '') + ' ' + String((typeof LX !== 'undefined' && LX && (LX.model || LX.running)) || '');
+    if (/emendleaf-(max|strong|main|small)/i.test(m)) return /emendleaf-max/i.test(m);
+    if (/(4B|7B|8B|9B|14B|27B|32B|72B)/i.test(m)) return true;
+    if (/(0\.6B|1\.5B|2B|Qwen3-0\.6B|Qwen2\.5-1\.5B|Qwen3\.5-2B)/i.test(m)) return false;
+    return true;
+  }catch(e){ return false; }
 }
 function aiHost(u){ try{ return String(u || '').replace(/^https?:\/\//i, '').split('/')[0]; }catch(e){ return ''; } }
 function aiUrl(u){
@@ -12307,14 +12323,13 @@ function onCtxMenu(e){
 
 /* ---------- 0.14 离线伴读（Windows 版半内置：运行组件随软件，模型在软件里一键下载） ---------- */
 var LX_MODELS = {
+  max: { name: 'Qwen3.5-4B', quant: 'Q4_K_M', size: '2.55 GB', bytes: 2740937888,
+         note: ['4B 大档（Windows 桌面版）：划线和想法更密、长章预读更稳，整章 1 万字可一次读完；内存 8 GB 起、磁盘留 3 GB', '4B tier (Windows desktop): denser highlights and thoughts, steadier long pre-reads; reads a 10,000-character chapter in one pass; 8 GB RAM+, 3 GB disk'] },
   strong: { name: 'Qwen3.5-2B', quant: 'Q4_K_M', size: '1.28 GB', bytes: 1280835840,
-            note: ['更强档：解释、人物卡、脉络与预读更稳，默认不思考；内存 4 GB 起', 'Stronger tier: steadier explanations, character cards, threads and pre-reads; non-thinking by default; 4 GB RAM+'] },
-  main: { name: 'Qwen2.5-1.5B-Instruct', quant: 'Q4_K_M', size: '0.99 GB', bytes: 986048768,
-          note: ['主力档：问词、解释句子、人物卡、轻度预读；内存 3 GB 起', 'Main pick: words, explain, character cards, light pre-read; 3 GB RAM+'] },
-  small: { name: 'Qwen3-0.6B', quant: 'Q4_K_M', size: '0.40 GB', bytes: 396705472,
-           note: ['最小档：只够问词、短句解释（已自动关掉思考）', 'Smallest: short words and sentences only (thinking turned off)'] }
+            note: ['2B 档（Windows 版与安卓版）：解释、人物卡、脉络与共读预读更稳，默认不思考；内存 4 GB 起', '2B tier (Windows and Android): steadier explanations, character cards, threads and co-reading pre-reads; non-thinking by default; 4 GB RAM+'] }
 };
-var LX = { inited: false, bound: false, booted: false, sent: false, managed: false, info: null, ready: false, running: '', url: '', model: '', active: 'main',
+
+var LX = { inited: false, bound: false, booted: false, sent: false, managed: false, info: null, ready: false, running: '', url: '', model: '', active: 'strong',
            dl: null, dlKey: '', startingKey: '', waiters: [], lastErr: '' };
 function lxBridge(){
   try{ var w = window.chrome && window.chrome.webview; if (w && w.__elVoice && !w.__elLlama) return false; return !!(w && w.postMessage && w.addEventListener); }catch(e){ return false; }
@@ -12371,7 +12386,7 @@ function lxOnMsg(d){
   var act = String(d.act || '');
   if (act === 'status'){
     LX.info = d;
-    LX.active = d.active || LX.active || 'main';
+    LX.active = d.active || LX.active || 'strong';
     LX.dlKey = d.dl || '';
     if (d.dl_info){ LX.dl = d.dl_info; } else if (!d.dl){ LX.dl = null; }
     if (d.running && d.key && LX.info && LX.info.presets && LX.info.presets[d.key]) LX.info.presets[d.key].downloaded = true;
@@ -12468,7 +12483,9 @@ function lxInnerHTML(){
   if (!lxBridge()) return '';
   var info = LX.info || {};
   var h = '';
-  ['strong', 'main', 'small'].forEach(function(k){
+  ['max', 'strong'].forEach(function(k){
+    if (!LX_MODELS[k]) return;
+    if (info.presets && !info.presets[k]) return;   /* 安卓版没有 4B 档，宿主不下发就不显示 */
     var m = LX_MODELS[k], st = (info.presets && info.presets[k]) || {};
     var busy = LX.dl && LX.dl.key === k && (!LX.dl.phase || LX.dl.phase === 'download');
     var starting = !LX.dl && LX.startingKey === k;
@@ -12526,7 +12543,9 @@ function lxHomeSub(){
       if (st.downloaded) return T('已下载 · 点一下使用或换档', 'Downloaded · tap to use or switch');
     }
   }catch(e){}
-  return T('在软件里一键下载 · 0.40–1.28 GB', 'One-click download in the app · 0.40–1.28 GB');
+  var big = !!(info && info.presets && info.presets.max);
+  return big ? T('在软件里一键下载 · 1.28 / 2.55 GB', 'One-click download in the app · 1.28 / 2.55 GB')
+             : T('在软件里一键下载 · 约 1.28 GB', 'One-click download in the app · about 1.28 GB');
 }
 function lxModalOpen(){
   if (!lxBridge()){ aiConfigModal(false); return; }
@@ -12535,7 +12554,7 @@ function lxModalOpen(){
 }
 function lxUsePreset(k){
   if (!lxBridge()) return;
-  if (!LX_MODELS[k]) k = 'main';
+  if (!LX_MODELS[k]) k = 'strong';
   var info = LX.info || {};
   var st = (info.presets && info.presets[k]) || {};
   LX.active = k;
@@ -12566,7 +12585,7 @@ function lxBuiltinBlockHTML(){
   }
   return '<div class="ai-local lx-box" id="lxBox">'
     + '<div class="ai-free-h">' + T('离线伴读 · 在软件里一键下载（Windows 版 / 安卓版）', 'Offline companion · one-click download in the app (Windows / Android builds)') + '</div>'
-    + '<p class="ai-free-lead">' + T('安装包<b>不含模型</b>；Windows 版与安卓版自带运行组件（llama.cpp）。点「下载并使用」把模型下到这台设备（从 hf-mirror 下载，三档约 1.28 GB / 0.99 GB / 0.40 GB，选一档即可），不用另装 Ollama、不填 key；下完会自动启动并接好，书里的内容只在本机 127.0.0.1 处理，不出这台设备。', 'The installer <b>does not include the model</b>; the Windows and Android builds ship the runner (llama.cpp). Press “Download &amp; use” to fetch a model to this device (from hf-mirror; three tiers, about 1.28 GB / 0.99 GB / 0.40 GB — pick one) — no Ollama, no key. It starts and connects itself, and book text is processed on 127.0.0.1 only, never leaving this device.') + '</p>'
+    + '<p class="ai-free-lead">' + T('安装包<b>不含模型</b>；Windows 版与安卓版自带运行组件（llama.cpp）。点「下载并使用」把模型下到这台设备（从 hf-mirror 下载：2B 档约 1.28 GB，手机也用这一档；Windows 版另有 4B 大档约 2.55 GB，划线和想法更全、整章 1 万字可一次读完，适合配置宽裕的电脑；选一档即可），不用另装 Ollama、不填 key；下完会自动启动并接好，书里的内容只在本机 127.0.0.1 处理，不出这台设备。', 'The installer <b>does not include the model</b>; the Windows and Android builds ship the runner (llama.cpp). Press “Download &amp; use” to fetch a model to this device (from hf-mirror: the 2B tier, about 1.28 GB, which the Android build uses too; the Windows build adds a 4B tier, about 2.55 GB, with denser highlights and thoughts and a 10,000-character chapter read in one pass — pick one) — no Ollama, no key. It starts and connects itself, and book text is processed on 127.0.0.1 only, never leaving this device.') + '</p>'
     + '<div id="lxInner">' + lxInnerHTML() + '</div>'
     + '<p class="muted ai-free-foot">' + T('模型只下一次，保存在本机 Emendleaf 数据目录的 models 文件夹（安卓版在应用私有目录）；不需要时可直接删掉该文件。小模型输出可能有错误、遗漏或误读，请以原文为准；许可以各自模型仓库为准。', 'The model downloads once and stays in the models folder of Emendleaf’s data directory (app-private storage on Android); delete that file to reclaim the space. Small-model output may be wrong, incomplete or misleading — trust the text itself. Licences follow each model repo.') + '</p>'
     + '</div>';
@@ -15920,7 +15939,103 @@ function coSentences(text){
   return out;
 }
 
-/* ---------- 离线领读：没配接口时，领读员只用规则挑出重点句（书友不出现） ---------- */
+/* ---------- 离线领读：没配接口时，让领读员和书友会按各自的兴趣用规则划句、写想法 ---------- */
+var CO_RULE_V = 2;
+function coRuleBook(){
+  /* 每位书友的「兴趣」：正则 → 分数 + 评语（中英各两条，轮换使用）。书友只划自己在意的那类句子。 */
+  return {
+    male: [
+      { re: /(但是|但|却|然而|可是|不过|只是|其实|原来|终于|没想到|竟然|反而|除非|否则)/, sc: 6,
+        zh: ['这里拐了个弯——「但」后面往往才是人物真正的选择。', '转得有点突然：他为什么偏偏在这时候改主意？'],
+        en: ['A turn here — what follows “but” is often the real choice.', 'A sudden turn: why change his mind right now?'] },
+      { re: /(决定|答应|拒绝|发现|明白|意识到|承认|发誓|离开|回来|死了|活着|偷|骗|藏|逃|追|救|杀|娶|嫁|签字|告发|背叛|出卖)/, sc: 5,
+        zh: ['这一步很关键，人物从这儿开始变了。', '关键情节：记住这个动作，后面多半要算账。'],
+        en: ['A key step — the character starts changing here.', 'Key plot move: remember this action, it likely comes back.'] },
+      { re: /[？?]|(为什么|怎么|难道|凭什么)/, sc: 4,
+        zh: ['这句问得好——他到底想要什么？', '问题摆在这儿了：动机是什么？'],
+        en: ['Good question — what does he actually want?', 'The question is planted: what is the motive?'] },
+      { re: /[\u4e00-\u9fff]/, sc: 1,
+        zh: ['这句交代了事情的来由，值得记一下。', '前后照应的地方，先画下来。'],
+        en: ['This explains the cause — worth noting.', 'Looks like a set-up; mark it for later.'] }
+    ],
+    female: [
+      { re: /(笑|哭|泪|眼眶|低声|轻声|小声|沉默|叹|颤|抖|脸红|红了脸|心跳|心疼|委屈|害怕|温柔|轻轻|握住|握着|抱住|靠|低头|抬头|眼神|嘴角|舍不得|想念|惦记|喜欢|疼)/, sc: 6,
+        zh: ['读到这一句心里软了一下，人物的小动作最藏不住事。', '语气很轻，情分却很重。'],
+        en: ['My heart softens here — small gestures give people away.', 'The tone is light; the feeling is not.'] },
+      { re: /[“「"].{2,}[”」"]/, sc: 4,
+        zh: ['这句话是带着情绪说的，听的人会怎么想？', '话里有话，细品一下语气。'],
+        en: ['Said with feeling — how would the listener take it?', 'There is more than the words here.'] },
+      { re: /(母亲|父亲|妈妈|爸爸|孩子|妻子|丈夫|朋友|姐妹|兄弟|姑娘|老人|家里人)/, sc: 3,
+        zh: ['写到这层关系，后面多半还有回响。', '人和人之间的那点牵挂，都在这句里了。'],
+        en: ['A relationship like this usually echoes later.', 'The care between people is all in this line.'] },
+      { re: /[\u4e00-\u9fff]/, sc: 1,
+        zh: ['这句话读起来有味道，抄下来。', '语气里的那点温度，值得停一下。'],
+        en: ['This line has texture — worth keeping.', 'A bit of warmth in the tone; pause here.'] }
+    ],
+    elder: [
+      { re: /(当年|从前|旧时|民国|清朝|明朝|宋朝|城里|乡下|镇上|县里|村里|先生|老爷|太太|少爷|小姐|规矩|礼数|体面|面子|人情|世道|命|祖宗|祠堂|庙|衙门|官府|皇帝|将军|朝廷)/, sc: 6,
+        zh: ['这处是背景，日子和规矩都在里头，读慢一点就懂了。', '放到那个时候看，这话就不奇怪了。'],
+        en: ['This is context — the customs and times are in it.', 'Seen in its own time, this makes sense.'] },
+      { re: /(后来|果然|原来|其实|早就|注定|伏笔|据说|相传|老一辈)/, sc: 5,
+        zh: ['这里埋着扣子，后面多半会再提。', '老话说得没错：草蛇灰线，伏在这里了。'],
+        en: ['A seed is planted here; it will likely return.', 'A quiet clue — remember this line.'] },
+      { re: /(俗话说|老话|常说|从来|总是|一辈子|人这一生|人活着|人心)/, sc: 4,
+        zh: ['过来人的话，说的不只是书里的人。', '这是人情世故，作者借人物口说出来了。'],
+        en: ['A veteran’s remark — it is about more than the book.', 'Human nature, spoken through the character.'] },
+      { re: /[\u4e00-\u9fff]/, sc: 1,
+        zh: ['读到这里停一停，想想当时的世道。', '这句话不急，慢慢读。'],
+        en: ['Pause here and picture the times.', 'No hurry with this line; read it slowly.'] }
+    ],
+    prof: [
+      { re: /(像|仿佛|如同|宛如|好似|好比|似的)/, sc: 6,
+        zh: ['一个比喻用得克制，画面就出来了。', '这里的比喻不俗，值得抄下来。'],
+        en: ['A restrained simile — the picture appears at once.', 'A fine image; worth copying out.'] },
+      { re: /(月光|灯光|夜色|夜|风|雨|雪|雾|光|影|声音|香气|味儿|颜色|水|河|山|树|花|街|窗|门)/, sc: 4,
+        zh: ['意象选得准，情绪不用明说就出来了。', '名词用得有讲究，读着就看见画面。'],
+        en: ['The image is exact — feeling without saying it.', 'The nouns are chosen with care; you can see it.'] },
+      { re: /(——|……|；)/, sc: 4,
+        zh: ['节奏在这里顿了一下，写法上是有意的。', '破折号和停顿的用法，值得留意。'],
+        en: ['The rhythm pauses here, and it is deliberate.', 'Notice how the dash or pause is used.'] },
+      { re: /，.*，.*，/, sc: 3,
+        zh: ['句子拉得长，节奏却稳，写法上很讲究。', '这一串短句铺开来，有它的章法。'],
+        en: ['A long sentence that stays steady — carefully built.', 'The string of clauses has its own design.'] },
+      { re: /[\u4e00-\u9fff]/, sc: 1,
+        zh: ['这句放在这一段里，位置是有讲究的。', '用词很准，换一个字都不是这个味道。'],
+        en: ['Where this sits in the paragraph is deliberate.', 'Every word is exact; no substitute fits.'] }
+    ],
+    pro: [
+      { re: /([0-9０-９一二三四五六七八九十百千万两]+(?:点|时|年|月|日|天|次|岁|里|步|分钟|秒|刻|更|遍|回|个人|块钱))|(先|然后|接着|随后|后来|之前|之后|同时|已经|刚刚|才|马上|立刻)/, sc: 6,
+        zh: ['时间线记一下：这个节点以后会用到。', '这里给了时间或数目，前后得对得上。'],
+        en: ['Note the timeline — this point will matter later.', 'A time or number: keep it consistent.'] },
+      { re: /(因为|所以|因此|于是|既然|要是|如果|只要|只有|否则|不然)/, sc: 4,
+        zh: ['因果链在这儿：前面的因，后面的果。', '这里的「所以」值得推一下：真的成立吗？'],
+        en: ['Cause and effect here: does the result follow?', 'Does this “so” really hold up?'] },
+      { re: /(明明|难道|怎么又|竟然|居然|反而|其实|不对|奇怪|不可能)/, sc: 5,
+        zh: ['这里有点不对——他为什么要这么说？', '疑点：前后是不是对不上？'],
+        en: ['Something is off here — why say it this way?', 'A snag: does this add up with what came before?'] },
+      { re: /[\u4e00-\u9fff]/, sc: 1,
+        zh: ['这句埋了个逻辑前提，记下来。', '看着平常，其实是在给后文铺条件。'],
+        en: ['A logical premise hides here — note it.', 'It looks plain, but it sets up what follows.'] }
+    ],
+    new: [
+      { re: /[？?]/, sc: 6,
+        zh: ['这句什么意思？替第一次读的人问一句。', '我在这儿停了一下：他到底在问什么？'],
+        en: ['What does this mean? The newcomer’s question.', 'I paused here: what is actually being asked?'] },
+      { re: /(什么|为什么|怎么|谁|哪|不知道|不明白|意思)/, sc: 4,
+        zh: ['这里我第一次读没懂，第二遍才明白——你在讲什么？', '这句里的词有点绕，谁帮我讲明白一下？'],
+        en: ['I did not get this the first time — what is happening?', 'The wording is tricky; can someone explain?'] },
+      { re: /[！!]/, sc: 4,
+        zh: ['这一声有点突然，发生了什么？', '感叹号让我紧张了一下，出什么事了？'],
+        en: ['That came out of nowhere — what happened?', 'The exclamation startled me; what is going on?'] },
+      { re: /^.{4,24}$/, sc: 3,
+        zh: ['这句短，但让我停了一下。', '很简单的一句，我却想了半天。'],
+        en: ['Short, but it made me pause.', 'So simple, and I still thought about it.'] },
+      { re: /[\u4e00-\u9fff]/, sc: 1,
+        zh: ['这句我读了两遍才顺，先画下来。', '替新手说一句：这里我有点跟不上。'],
+        en: ['I read this twice; marking it.', 'Newcomer here: I lost the thread at this line.'] }
+    ]
+  };
+}
 function coOfflinePack(ci){
   if (!BOOK || !BOOK.chapters || !BOOK.chapters[ci]) return null;
   var ch = BOOK.chapters[ci], raw = String(ch.text || '');
@@ -15929,42 +16044,167 @@ function coOfflinePack(ci){
   var sents = [];
   paras.forEach(function(pt, pI){
     if (!pt) return;
-    coSentences(pt).forEach(function(x){ sents.push({ p: pI, s: x.s, e: x.e, t: pt.slice(x.s, x.e) }); });
+    coSentences(pt).forEach(function(x){
+      var t = pt.slice(x.s, x.e);
+      if (t.replace(/\s/g, '').length >= 6) sents.push({ p: pI, s: x.s, e: x.e, t: t });
+    });
   });
   if (!sents.length) return null;
-  var picks = [], seen = {};
-  function addSent(x, kind, note){
-    if (!x) return;
-    var s = x.s, e = Math.min(x.e, x.s + 42), q = x.t.slice(0, e - s);
-    var key = x.p + ':' + s;
-    if (seen[key]) return;
-    seen[key] = 1;
-    picks.push({ who: 'lead', q: q, p: x.p, s: s, e: e, note: note, kind: kind });
+  var nS = sents.length;
+  sents.forEach(function(x, i){ x.idx = i; });
+  var castAll = coCastOn(), nonlead = castAll.filter(function(k){ return k !== 'lead'; });
+  var rules = coRuleBook();
+  var RULE = {};
+  var LEAD = [
+    { re: /^\s*$/, sc: 0, zh: ['这句放慢一点读，是这一章的骨头。'], en: ['Slow down on this line — it holds the chapter together.'] }
+  ];
+  function leadRule(x, i){
+    if (i === 0) return { zh: ['开篇这一句先把场景立住了：读慢一点，记住是谁、在哪里。'], en: ['The opening sets the scene — slow down: who, and where.'] };
+    if (i === nS - 1) return { zh: ['章末这一句可以回头再看一眼，常常是下一章的引子。'], en: ['The closing line often points to the next chapter — worth a second look.'] };
+    if (/[“「"]/.test(x.t)) return { zh: ['这一句是人物开口说话：留意是谁对谁说、语气如何。'], en: ['Someone speaks here — notice who talks to whom, and in what tone.'] };
+    if (/(但|却|然而|可是|不过|其实|原来|终于)/.test(x.t)) return { zh: ['这里有个转折，语气变了，慢一点读。'], en: ['A turn here — the tone shifts; slow down.'] };
+    return LEAD[0];
   }
-  function findSent(re){
-    for (var i = 0; i < sents.length; i++){ var x = sents[i]; if (x.e - x.s >= 8 && re.test(x.t)) return x; }
-    return null;
+  function evalSent(k, x){
+    if (k === 'lead'){
+      var sc0 = 0;
+      if (x.idx === 0) sc0 += 6;
+      if (x.idx === nS - 1) sc0 += 5;
+      if (/[“「"]/.test(x.t)) sc0 += 3;
+      if (/(但|却|然而|可是|不过|其实|原来|终于)/.test(x.t)) sc0 += 2;
+      if (x.t.length >= 14 && x.t.length <= 48) sc0 += 2;
+      if (x.s === 0) sc0 += 1;
+      if (!sc0) return 0;
+      RULE[k + ':' + x.idx] = leadRule(x, x.idx);
+      return sc0 * 10 + (x.idx % 4);
+    }
+    var arr = rules[k] || [], best = null, bestSc = -1;
+    for (var i = 0; i < arr.length; i++){
+      var r = arr[i];
+      r.re.lastIndex = 0;
+      if (r.re.test(x.t) && r.sc > bestSc){ best = r; bestSc = r.sc; }
+    }
+    if (!best) return 0;
+    RULE[k + ':' + x.idx] = best;
+    return bestSc * 10 + ((x.idx * 7 + k.length * 3) % 5);
   }
-  addSent(sents[0], en ? 'Opening' : '开篇', T('开篇这一句先把场景立住了：读慢一点，记住是谁、在哪里。', 'The opening sets the scene — slow down: who, and where.'));
-  var s1 = sents.length > 3 ? findSent(/(说|问|喊|答|道)[^“]{0,12}[“「]|[”」][^“]{0,16}(说|问|喊|答|道)/) : null;
-  if (s1 && (s1.p + ':' + s1.s) !== (sents[0].p + ':' + sents[0].s)) addSent(s1, en ? 'Dialogue' : '对话', T('这一句是人物开口说话：留意是谁对谁说、语气如何。', 'Someone speaks here — notice who talks to whom, and in what tone.'));
-  var tr = findSent(/(但|却|然而|可是|不过|只是|其实|原来|终于|没想到)/);
-  if (tr) addSent(tr, en ? 'Turn' : '转折', T('这里有个转折，语气变了，慢一点读。', 'A turn here — the tone shifts; slow down.'));
-  var em = sents.length > 4 ? findSent(/[？！?!]/) : null;
-  if (em) addSent(em, en ? 'Tension' : '情绪', T('这一句带情绪（问号或叹号），往往是人物在意的点。', 'A question or exclamation — something is at stake here.'));
-  if (sents.length > 2) addSent(sents[sents.length - 1], en ? 'Closing' : '收束', T('章末这一句可以回头再看一眼，常常是下一章的引子。', 'The closing line often points to the next chapter — worth a second look.'));
+  var cand = {};
+  castAll.forEach(function(k){
+    var arr = [];
+    for (var i = 0; i < nS; i++){
+      var sc = evalSent(k, sents[i]);
+      if (sc > 0) arr.push({ i: i, sc: sc });
+    }
+    arr.sort(function(a, b){ return b.sc - a.sc || a.i - b.i; });
+    cand[k] = arr;
+  });
+  var quota = {}, target = Math.min(20, Math.max(6, Math.round(nS * 0.48)));
+  if (!nonlead.length){
+    quota.lead = Math.min(8, target);
+  } else {
+    quota.lead = Math.min(4, Math.max(2, Math.round(target * 0.22)));
+    var rest = Math.max(nonlead.length, target - quota.lead);
+    var base = Math.floor(rest / nonlead.length), rem = rest - base * nonlead.length;
+    nonlead.forEach(function(k, ix){ quota[k] = base + (ix < rem ? 1 : 0); });
+  }
+  var used = {}, paraUse = {}, noteIx = {}, picks = [], whoCount = {};
+  function pickOne(k){
+    var arr = cand[k] || [], best = null, bestKey = null;
+    for (var j = 0; j < arr.length; j++){
+      var it = arr[j];
+      if (used[it.i]) continue;
+      var x = sents[it.i];
+      var pu = paraUse[x.p] || 0;
+      var sameCastPara = false;
+      for (var p = 0; p < picks.length; p++) if (picks[p].who === k && picks[p].p === x.p){ sameCastPara = true; break; }
+      var key = -(pu * 40 + (sameCastPara ? 30 : 0)) + it.sc;
+      if (best === null || key > bestKey){ best = it; bestKey = key; }
+    }
+    if (best === null) return false;
+    var x = sents[best.i];
+    var rule = RULE[k + ':' + best.i];
+    if (!rule) return false;
+    var arr2 = en ? rule.en : rule.zh;
+    var ni = noteIx[k] || 0;
+    var note = arr2[ni % arr2.length] || '';
+    noteIx[k] = ni + 1;
+    var q = String(x.t).replace(/^\s+|\s+$/g, '').slice(0, 44);
+    if (!q || !note) return false;
+    used[best.i] = 1;
+    paraUse[x.p] = (paraUse[x.p] || 0) + 1;
+    whoCount[k] = (whoCount[k] || 0) + 1;
+    picks.push({ who: k, q: q, note: String(note).slice(0, 60), p: x.p, _rule: rule, _i: best.i });
+    return true;
+  }
+  for (var q1 = 0; q1 < quota.lead; q1++){ if (!pickOne('lead')) break; }
+  var progress = true, guard = 0;
+  while (progress && guard < 80){
+    progress = false; guard++;
+    for (var c = 0; c < nonlead.length; c++){
+      var k = nonlead[c];
+      if ((whoCount[k] || 0) >= quota[k]) continue;
+      if (pickOne(k)) progress = true;
+    }
+  }
   if (!picks.length) return null;
+
+  /* 离线讨论：挑一条书友划的句子，提一个问题，再让另外两位接话 */
+  var threads = [];
+  if (nonlead.length >= 2 && nS >= 8){
+    var asker = null, ap = null;
+    for (var t1 = 0; t1 < picks.length; t1++){
+      var p1 = picks[t1];
+      if (p1.who === 'male'){ asker = p1; break; }
+    }
+    if (!asker) for (var t2 = 0; t2 < picks.length; t2++){ if (picks[t2].who !== 'lead'){ asker = picks[t2]; break; } }
+    if (asker){
+      var askZh, askEn, kindT = 'other';
+      if (/[？?]/.test(asker.q)) kindT = 'q';
+      else if (/(但是|但|却|然而|可是|不过|只是|其实|原来|终于|没想到|竟然|反而)/.test(asker.q)) kindT = 'turn';
+      if (kindT === 'q'){
+        askZh = '这一句是在问谁？后面会给答案吗？';
+        askEn = 'Who is this question aimed at? Will we get an answer later?';
+      } else if (kindT === 'turn'){
+        askZh = '这里转得有点快：他为什么偏偏在这时候变？';
+        askEn = 'This turn comes fast — why does it happen right now?';
+      } else {
+        askZh = '这句我画下来了：它是不是这一段的题眼？';
+        askEn = 'I marked this line: is it the heart of the paragraph?';
+      }
+      var replies = [];
+      var order = ['female', 'prof', 'elder', 'pro', 'new', 'male'];
+      var rtexts = {
+        female: [kindT === 'turn' ? '我也在这儿慢了下来，语气一下就变了。' : '我读的时候也在这儿停了一下，有同感。', 'I paused here too — something in the tone shifts.'],
+        prof: ['写法上是个转折，作者先不解释，把答案留给后面。', 'Craft-wise this is a turn; the author withholds the reason for later.'],
+        elder: ['放到上下文里看，这一句压着后面好几段呢。', 'In context, this line weighs on the next few paragraphs.'],
+        pro: ['前文是有铺垫的，我觉得这里接得上。', 'There was a set-up earlier; I think this adds up.'],
+        new: ['我还是没太懂，能再讲明白一点吗？', 'I still do not quite get it — can someone explain?'],
+        male: ['先记下来，往后读再回头看这句。', 'Let us note it and come back to it later.']
+      };
+      for (var o = 0; o < order.length && replies.length < 2; o++){
+        var rk = order[o];
+        if (rk === asker.who || nonlead.indexOf(rk) < 0) continue;
+        replies.push({ who: rk, text: en ? rtexts[rk][1] : rtexts[rk][0] });
+      }
+      if (replies.length){
+        threads.push({ who: asker.who, q: asker.q, ask: en ? askEn : askZh, replies: replies, _dup: false });
+      }
+    }
+  }
+  var cleanMarks = picks.map(function(p){ return { who: p.who, q: p.q, note: p.note }; });
   var pb = (typeof PACK_CI !== 'undefined' && PACK_CI[ci]) ? PACK_CI[ci] : null;
   var guide = [];
   if (pb && pb.guide) guide.push({ k: en ? 'Guide' : '导读', text: String(pb.guide).slice(0, 160), q: '' });
   if (pb && pb.notes) pb.notes.slice(0, 3).forEach(function(n){ guide.push({ k: String(n.kind || (en ? 'Note' : '旁注')).slice(0, 6), text: String(n.text || '').slice(0, 120), q: String(n.q || '') }); });
   if (!guide.length){
     var chars = 0; paras.forEach(function(x){ chars += x.length; });
-    guide.push({ k: en ? 'Shape' : '结构', text: T('本章共 {1} 段、约 {2} 字。领读员先用离线规则划出重点句；在「AI 接口设置」配好接口后，可以让领读员和书友们细读全章。', '{1} paragraph(s), about {2} characters. The lead reader marked key sentences by offline rules; configure an AI endpoint for a full pre-read with the reading circle.', paras.length, chars), q: '' });
+    guide.push({ k: en ? 'Shape' : '结构', text: T('本章共 {1} 段、约 {2} 字。离线规则先请领读员和书友会按各自的兴趣划了 {3} 句、各写了一句想法；在「AI 接口设置」配好接口后，可以细读全章、互相讨论。', '{1} paragraph(s), about {2} characters. Offline rules let the lead reader and co-readers underline {3} sentence(s) by their own interests, each with a short thought; configure an AI endpoint for a close read and discussion.', paras.length, chars, cleanMarks.length), q: '' });
   }
   var hook = (pb && pb.guide) ? String(pb.guide).replace(/\s+/g, ' ').slice(0, 64) : '';
-  if (!hook) hook = T('这一章先替你划了几处值得停一下的句子；配好接口后，领读员和书友们会正式先读一遍。', 'A few sentences worth pausing on are underlined; configure an endpoint and the reading circle will pre-read the chapter properly.');
-  return coFinalize({ ci: ci, ts: Date.now(), title: ch.title || '', offline: true, hook: hook, guide: guide.slice(0, 5), marks: picks.slice(0, 6), threads: [], question: '' });
+  if (!hook) hook = T('这一章先让领读员和书友们按自己的口味划了几处；配好接口后，他们还会聊得更细。', 'The lead reader and co-readers marked a few lines by their own tastes; configure an endpoint and they will talk it over in more depth.');
+  var pack = coFinalize({ ci: ci, ts: Date.now(), title: ch.title || '', offline: true, roff: CO_RULE_V, hook: hook, guide: guide.slice(0, 5), marks: cleanMarks, threads: threads, question: '' });
+  pack.roff = CO_RULE_V;
+  return pack;
 }
 
 /* ---------- 读写 ---------- */
@@ -15972,7 +16212,7 @@ function coPrepare(force){
   CO_CH = null;
   if (!BOOK || !BOOK.chapters || !BOOK.chapters[cur.ch]) return;
   var ci = cur.ch;
-  if (!CO_CI[ci] && !aiReady()){
+  if ((!CO_CI[ci] && !aiReady()) || (CO_CI[ci] && CO_CI[ci].offline && CO_CI[ci].roff !== CO_RULE_V)){
     try{
       var op = coOfflinePack(ci);
       if (op){ op.ci = ci; CO_CI[ci] = op; auxPut('co:' + BOOK.id + ':' + ci, op).catch(function(){}); }
@@ -16071,7 +16311,7 @@ function coCastLine(cast, en){
   }).filter(function(x){ return !!x; }).join('\n');
 }
 function coChunks(ci){
-  /* 一章超过单次原文上限（在线 9000 字 / 本机小模型 3800 字）时按段切开：按段数均匀分，
+  /* 一章超过单次原文上限（在线 9000 字 / 本机小模型 3800 字 / 本机 4B 大档 12000 字）时按段切开：按段数均匀分，
      尽量切在段落边界，每段不超过上限；逐段细读后再合并。上限内仍是一段、一次调用。 */
   var ch = (BOOK && BOOK.chapters && BOOK.chapters[ci]) || null;
   var raw = String((ch && ch.text) || ''), cap = Math.max(1200, aiTextCap(9000));
@@ -16109,11 +16349,18 @@ function coSysPrompt(part){
   var nSeg = (part && part.n > 1) ? part.n : 1, segNo = nSeg > 1 ? ((part.i || 0) + 1) : 1;
   // 本机 2B 模型：要求量小一点，输出才放得进 8K 上下文；长章分段时每段的要求量按段数摊薄
   var totM, leadM, eachM, totT, repT;
+  var big = loc && aiLocalBig();
   if (nSeg > 1){
-    if (loc){ totM = (nSeg === 2 ? '3–6' : '2–4'); leadM = (nSeg === 2 ? '1–2' : '1'); eachM = '1'; totT = '1'; repT = '1'; }
-    else { totM = (nSeg === 2 ? '6–10' : '4–7'); leadM = '1–2'; eachM = (nSeg === 2 ? '1–2' : '1'); totT = (nSeg === 2 ? '1–2' : '1'); repT = (nSeg === 2 ? '1–2' : '1'); }
+    if (loc){
+      if (big){ totM = (nSeg === 2 ? '7–12' : '5–8'); leadM = '2–3'; eachM = (nSeg === 2 ? '1–2' : '1'); totT = (nSeg === 2 ? '1–2' : '1'); repT = '1–2'; }
+      else { totM = (nSeg === 2 ? '5–9' : '3–6'); leadM = (nSeg === 2 ? '1–2' : '1'); eachM = '1'; totT = '1'; repT = '1'; }
+    }
+    else { totM = (nSeg === 2 ? '7–12' : '5–9'); leadM = '2–3'; eachM = (nSeg === 2 ? '1–2' : '1'); totT = (nSeg === 2 ? '1–2' : '1'); repT = (nSeg === 2 ? '1–2' : '1'); }
   } else {
-    totM = loc ? '7–11' : '12–20'; leadM = loc ? '2–3' : '3–4'; eachM = loc ? '1–2' : '2–3'; totT = loc ? '1–2' : '2–4'; repT = loc ? '1–2' : '1–3';
+    if (loc){
+      if (big){ totM = '12–20'; leadM = '3–4'; eachM = '2–3'; totT = '2–3'; repT = '1–2'; }
+      else { totM = '10–16'; leadM = '3–4'; eachM = '1–2'; totT = '2'; repT = '1–2'; }
+    } else { totM = '14–22'; leadM = '3–4'; eachM = '2–3'; totT = '3–4'; repT = '1–3'; }
   }
   var leadOnlyM = nSeg > 1 ? (nSeg === 2 ? '3–5' : '2–4') : '4–7';
   if (LANG === 'en') return [
@@ -16126,7 +16373,7 @@ function coSysPrompt(part){
     '- Every "q" MUST appear verbatim in the given excerpt with the same punctuation; anything not found is discarded, so prefer a short exact sentence.',
     onlyLead
       ? '- marks: ' + leadOnlyM.replace('–', '-') + ' in total, all by lead (key sentences, hard spots, good lines), spread across paragraphs, do not cluster. threads: return an empty array.'
-      : '- marks: ' + totM + ' in total — lead ' + leadM + ' (key sentences, hard spots, good lines); each other co-reader ' + eachM + ', and try to let every co-reader appear at least once; spread across paragraphs, do not cluster. Each co-reader keeps their own personality, job and reading habit: they underline different kinds of sentences and write in their own voice; they may disagree or add to each other, never flatter each other. threads: ' + totT + ' — a non-lead co-reader raises a real question or opinion; ' + repT + ' other co-readers reply briefly (different keys; the lead reader may reply at most once, and may give only a hint, not the answer).',
+      : '- marks: ' + totM + ' in total — lead ' + leadM + ' (key sentences, hard spots, good lines); every other co-reader ' + eachM + ', and EVERY co-reader taking part MUST appear at least once (never the lead reader alone); spread across paragraphs, at most 2–3 in one paragraph, do not cluster. Each co-reader keeps their own personality, job and reading habit: they underline different kinds of sentences and write in their own voice (Yan: turns and key plot; He: feelings and small gestures; Zhou: background and human affairs; Lin: craft and imagery; Che: timeline and snags; Lu: lines a newcomer pauses on); they may disagree or add to each other, never flatter each other. threads: ' + totT + ' — a non-lead co-reader raises a real question or opinion; ' + repT + ' other co-readers reply briefly (different keys; the lead reader may reply at most once, and may give only a hint, not the answer).',
     '- Write notes, asks and replies in English; keep the quotes in the book\'s own language. Plain, spoken, restrained personal voice; no hype, never mention AI or a model.',
     '- Do not invent plot that is not in the excerpt; when unsure, ask instead of asserting.',
     '- If the text is too short or almost empty, return empty arrays for guide, marks and threads.',
@@ -16134,7 +16381,7 @@ function coSysPrompt(part){
   ].filter(function(x){ return !!x; }).join('\n');
   var per = onlyLead
     ? '- marks 共 ' + leadOnlyM + ' 条，全部由 lead 划出（提前划出重点、难点或妙处），分布在不同段落，不要扎堆。\n- threads 返回空数组。\n'
-    : '- marks 共 ' + totM + ' 条：lead ' + leadM + ' 条（提前划出重点、难点或妙处）；其余每位书友 ' + eachM + ' 条，尽量让每位都出现；分布在不同段落，不要扎堆。\n- 每位书友保持各自的性格、职业和读书习惯：划不同种类的句子、用自己的口气说话；书友之间可以意见不同或互相补充，但不要互相吹捧。\n- threads ' + totT + ' 个：由非领读员的书友提一个真问题或看法，另外 ' + repT + ' 位书友各回一句（不同人；领读员至多回一次，可以只给提示、不下结论）。\n';
+    : '- marks 共 ' + totM + ' 条：lead ' + leadM + ' 条（提前划出重点、难点或妙处）；其余每位书友 ' + eachM + ' 条——不能只有领读员一个人划，每位在场的书友都必须出现（至少 1 条）；划线分布在不同段落，不要扎堆，同一段最多 2–3 条。\n- 每位书友保持各自的性格、职业和读书习惯：划不同种类的句子、用自己的口气说话（阿岩划转折与关键情节、小禾划情绪与小动作、老周划背景与人情世故、林见秋划写法与意象、阿澈划时间线与疑点、小鹿替新手划让人停下来的句子）；书友之间可以意见不同或互相补充，但不要互相吹捧。\n- threads ' + totT + ' 个：由非领读员的书友提一个真问题或看法，另外 ' + repT + ' 位书友各回一句（不同人；领读员至多回一次，可以只给提示、不下结论）。\n';
   return '你在一款阅读器里扮演「共读小组」的书友，帮读者把一章难读的书读下去。你会收到：书名、作者（如有）、本章标题和本章原文（可能截断）。\n'
     + '本章参加共读的书友（who 用前面的 key）：\n' + coCastLine(cast, false) + '\n'
     + '只输出一个 JSON 对象（不要 Markdown 代码块，不要任何多余文字），结构如下：\n'
@@ -16232,10 +16479,51 @@ function coParse(txt, ci){
   });
   return coFinalize(pack);
 }
+function coStale(p){ return !!(p && !p.offline && p.v !== 2); }
+function coFillRule(pack, ci, maxMarks, maxThreads){
+  /* 小模型或局部段落划得太少时，用离线规则（书友会各按兴趣）补到够密；不覆盖模型写的内容。 */
+  if (!pack || !BOOK || !BOOK.chapters[ci]) return;
+  var op = null;
+  try{ op = coOfflinePack(ci); }catch(e){ op = null; }
+  if (!op) return;
+  var marks = pack.marks || (pack.marks = []);
+  var threads = pack.threads || (pack.threads = []);
+  var have = {}, ranges = [];
+  marks.forEach(function(m){ have[m.p + ':' + m.s + ':' + m.e] = 1; ranges.push([m.p, m.s, m.e]); });
+  (op.marks || []).forEach(function(m){
+    if (marks.length >= maxMarks) return;
+    if (typeof m.p !== 'number') return;
+    var k = m.p + ':' + m.s + ':' + m.e;
+    if (have[k]) return;
+    for (var i = 0; i < ranges.length; i++){
+      var r = ranges[i];
+      if (r[0] === m.p && m.s < r[2] && m.e > r[1]) return;
+    }
+    have[k] = 1; ranges.push([m.p, m.s, m.e]);
+    marks.push({ who: coWhoKey(m.who), q: m.q, note: m.note, p: m.p, s: m.s, e: m.e, kind: 'rule', likes: 0, my: false, replies: [] });
+  });
+  marks.sort(function(a, b){ return a.p - b.p || a.s - b.s; });
+  marks.forEach(function(m, i){ m.id = 'm' + i; });
+  var haveT = {}, tranges = [];
+  threads.forEach(function(t){ if (typeof t.p === 'number'){ haveT[t.p + ':' + t.s] = 1; tranges.push([t.p, t.s, t.e || t.s]); } });
+  (op.threads || []).forEach(function(t){
+    if (threads.length >= maxThreads) return;
+    if (typeof t.p !== 'number') return;
+    if (haveT[t.p + ':' + t.s]) return;
+    for (var i = 0; i < tranges.length; i++){
+      var r = tranges[i];
+      if (r[0] === t.p && t.s < r[2] && t.e > r[1]) return;
+    }
+    haveT[t.p + ':' + t.s] = 1; tranges.push([t.p, t.s, t.e]);
+    threads.push({ who: coThreadWho(t.who), q: t.q, ask: t.ask, replies: coNormReplies(t.replies), p: t.p, s: t.s, e: t.e });
+  });
+  threads.sort(function(a, b){ return a.p - b.p || a.s - b.s; });
+  threads.forEach(function(t, i){ t.id = 't' + i; });
+}
 async function coGen(ci, force){
   if (!BOOK) throw new Error('no-book');
   ci = (typeof ci === 'number' && BOOK.chapters[ci]) ? ci : cur.ch;
-  if (!force && CO_CI[ci] && !CO_CI[ci].offline) return CO_CI[ci];
+  if (!force && CO_CI[ci] && !CO_CI[ci].offline && !coStale(CO_CI[ci])) return CO_CI[ci];
   var ch = BOOK.chapters[ci]; if (!ch || !String(ch.text || '').trim()) throw new Error('empty');
   if (!aiReady()){
     var op = coOfflinePack(ci);
@@ -16261,16 +16549,33 @@ async function coGen(ci, force){
     if (!CO_RUN.stop) return;
     var es = new Error('stopped'); es.stopped = true; throw es;
   }
-  async function callPart(idx){
+  async function callPart(idx, retry){
     CO_RUN.seg = idx + 1;
     coRefreshUI();
     var part = nSeg > 1 ? { i: idx, n: nSeg, text: chunks[idx] } : null;
-    var r = await mtStream([{ role: 'system', content: coSysPrompt(part) }, { role: 'user', content: coUserMsg(ci, part) }], { temperature: 0.8, timeout: 150000, max_tokens: aiIsLocal() ? 2000 : 0, ctl: ctl, isStop: function(){ return CO_RUN.stop; } }, null);
+    var sys = coSysPrompt(part);
+    if (retry) sys += (LANG === 'en'
+      ? '\n- Last time was too thin. Follow the counts this time: every co-reader taking part must add at least 2 marks with their own note, spread across paragraphs.'
+      : '\n- 上一次划得太少。这次务必按条数来：每位在场的书友都要划，至少 2 条，各写一句自己的想法，分布在不同段落。');
+    var r = await mtStream([{ role: 'system', content: sys }, { role: 'user', content: coUserMsg(ci, part) }], {
+      temperature: retry ? 0.9 : 0.8,
+      timeout: aiIsLocal() ? (aiLocalBig() ? 300000 : 180000) : 150000,
+      max_tokens: aiIsLocal() ? (aiLocalBig() ? 3000 : 2400) : 0,
+      ctl: ctl, isStop: function(){ return CO_RUN.stop; }
+    }, null);
     addUsage(r.usage);
     return coParse(r.text, ci);
   }
   if (nSeg <= 1){
     pack = await callPart(0);
+    if (aiIsLocal() && pack.marks.length < 5 && !CO_RUN.stop){
+      try{
+        var p2 = await callPart(0, true);
+        if (p2 && (p2.marks.length * 2 + p2.threads.length) > (pack.marks.length * 2 + pack.threads.length)) pack = p2;
+      }catch(err2){
+        if (CO_RUN.stop || (err2 && (err2.name === 'AbortError' || err2.stopped))) throw err2;
+      }
+    }
   } else {
     /* 长章：按段分别细读（每段只发本段原文），合并划线、想法与讨论；单段失败重试一次，其余段照常保留 */
     var merged = { ci: ci, ts: Date.now(), title: ch.title || '', offline: false, hook: '', guide: [], marks: [], threads: [], question: '' };
@@ -16279,7 +16584,7 @@ async function coGen(ci, force){
       var pk = null, lastErr = null;
       for (var attempt = 0; attempt < 2; attempt++){
         try{
-          pk = await callPart(s);
+          pk = await callPart(s, attempt > 0);
           if (pk && (pk.marks.length || pk.threads.length || pk.guide.length || pk.hook)) break;
           pk = null;
         }catch(err){
@@ -16322,6 +16627,10 @@ async function coGen(ci, force){
     pack = coFinalize(merged);
   }
   if (usage) pack.usage = usage;
+  try{
+    if ((pack.marks || []).length < 16 || (pack.threads || []).length < 2) coFillRule(pack, ci, 16, 2);
+  }catch(e){}
+  pack.v = 2;
   if (pack.marks.length < 2 && pack.threads.length === 0){
     var e2 = new Error('nopacks');
     e2.aiMsg = T('模型这次没有按要求引用原文（划线的句子在原文里都找不到）。可以再试一次，或换一个更强一点的模型。', 'The model did not quote the text as required (none of the underlined sentences were found in the chapter). Try again, or use a stronger model.');
@@ -16381,18 +16690,18 @@ function coRun(mode){
         CO_CI[cur.ch] = op;
         coPrepare(true); if (coOn()) renderReader(true);
         if (SIDE_OPEN && SIDE_TAB === 'co') renderCo();
-        toast(T('已按离线规则划出重点句；配好 AI 接口后，可以让领读员和书友们细读全章。', 'Offline rules marked key sentences — configure an AI endpoint and the reading circle will read the chapter properly.'), 3400);
+        toast(T('已按离线规则让领读员和书友会划出重点句、写了想法；配好 AI 接口后，还能细读全章、互相讨论。', 'Offline rules let the lead reader and co-readers mark key lines with short thoughts — configure an AI endpoint for a close read and discussion.'), 3400);
       }catch(e){ toast(T('这一章几乎没有正文，没法领读。', 'This chapter has almost no text to pre-read.')); }
       return;
     }
-    toast(T('领读员细读、书友会的划线讨论要用 AI 接口：打开「更多 → AI 接口设置」填一个（可以领免费的），再回来点「领读本章」。不配接口时，离线规则也能先划出重点句。', 'A full pre-read with the lead reader and the co-readers needs an AI endpoint (free keys available under More → AI settings). Without one, offline rules still mark a few key sentences.'), 4400);
+    toast(T('领读员细读、书友会的划线讨论要用 AI 接口：打开「更多 → AI 接口设置」填一个（可以领免费的），再回来点「领读本章」。不配接口时，离线规则也会让领读员和书友会先划出重点句、写一句想法。', 'A full pre-read with the lead reader and the co-readers needs an AI endpoint (free keys available under More → AI settings). Without one, offline rules still let the lead reader and co-readers mark key lines with short thoughts.'), 4400);
     aiConfigModal(false);
     return;
   }
   var n = BOOK.chapters.length, list = [], i;
   if (mode === 'cur' || mode === 'curForce' || mode === 'ch') list.push(cur.ch);
-  else if (mode === 'all'){ for (i = 0; i < n; i++) if (!CO_CI[i] || CO_CI[i].offline) list.push(i); }
-  else { for (i = cur.ch + 1; i <= Math.min(n - 1, cur.ch + 5); i++) if (!CO_CI[i] || CO_CI[i].offline) list.push(i); }
+  else if (mode === 'all'){ for (i = 0; i < n; i++) if (!CO_CI[i] || CO_CI[i].offline || coStale(CO_CI[i])) list.push(i); }
+  else { for (i = cur.ch + 1; i <= Math.min(n - 1, cur.ch + 5); i++) if (!CO_CI[i] || CO_CI[i].offline || coStale(CO_CI[i])) list.push(i); }
   if (!list.length){ toast(T('这一章已经共读过了。', 'This chapter is already done.')); return; }
   var force = (mode === 'curForce');
   CO_RUN.run = true; CO_RUN.stop = false; CO_RUN.total = list.length; CO_RUN.done = 0; CO_RUN.fail = 0; CO_RUN.tokens = 0; CO_RUN.cur = -1; CO_RUN.seg = 0; CO_RUN.segs = 0; CO_RUN.err = '';
@@ -16492,7 +16801,7 @@ function coHeadHTML(){
   else h += '<button type="button" class="btn small primary" data-act="coToggle">' + T('显示共读划线', 'Show marks') + '</button>';
   h += '</div><div class="co-top-meta">';
   if (pack.offline){
-    h += '<span class="co-tag co-tag-off">' + T('离线领读', 'Offline lead') + '</span><span>' + T('没配 AI 接口：领读员先用规则划了 {1} 句；书友们的划线、想法、提问和讨论，配好接口后可用。', '{1} sentence(s) marked by rules; the co-readers (highlights, thoughts, questions, discussions) need an AI endpoint.', m.length) + '</span>';
+    h += '<span class="co-tag co-tag-off">' + T('离线领读', 'Offline lead') + '</span><span>' + T('没配 AI 接口：领读员和书友会按离线规则先划了 {1} 句、各写了一句想法；配好接口后，他们还会细读全章、互相讨论。', 'Without an AI endpoint the lead reader and co-readers marked {1} sentence(s) by offline rules, each with a short thought; configure one and they will read closely and discuss.', m.length) + '</span>';
     if (aiReady()) h += '<button type="button" class="lnk co-reread" data-act="coRun" data-mode="curForce">✦ ' + T('请领读员细读全章', 'Full pre-read') + '</button>';
   } else {
     h += '<span class="co-tag co-tag-on">' + T('已领读', 'Pre-read') + '</span>';
@@ -16768,7 +17077,7 @@ function renderCo(){
   }
   if (CO_RUN.err && !CO_RUN.run) h += '<p class="bd-err">' + escHtml(CO_RUN.err) + '</p>';
   if (!ready){
-    h += '<p class="muted bd-tip">' + T('没填接口时：领读员只用离线规则划出重点句；书友们的划线、想法、提问和讨论，以及完整领读单，需要先在「AI 接口设置」里填一个接口（可以领免费的：智谱 GLM-4-Flash、硅基流动免费模型）。', 'Without an endpoint: the lead reader only marks key sentences with offline rules; co-readers\' highlights, thoughts, questions, discussions and the full lead sheet need an endpoint under “AI settings” (free keys available: Zhipu GLM-4-Flash, SiliconFlow).') + '</p>';
+    h += '<p class="muted bd-tip">' + T('没填接口时：领读员和书友会按离线规则先划出重点句、各写一句想法；更细的划线、互相讨论和完整领读单，需要先在「AI 接口设置」里填一个接口（可以领免费的：智谱 GLM-4-Flash、硅基流动免费模型）。', 'Without an endpoint: the lead reader and co-readers mark key lines with short thoughts by offline rules; closer highlights, discussion and the full lead sheet need an endpoint under “AI settings” (free keys available: Zhipu GLM-4-Flash, SiliconFlow).') + '</p>';
   } else if (est.chs){
     h += '<p class="muted bd-tip">' + T('整本还剩 {1} 章没共读，原文约 {2} 字；逐章发送约需 {3} 输入 tokens（每章只发当前章原文，长章按段发送，不发全书；输出长度随书友人数增加；实际以接口账单为准）。', '{1} chapter(s) left, about {2} characters — roughly {3} input tokens (each call sends only that chapter; output grows with the number of co-readers; your provider\'s bill is the source of truth).', est.chs, fmtNum(est.chars), fmtNum(est.tin)) + '</p>';
   }
@@ -16879,7 +17188,7 @@ function coExportMdText(){
   var d = new Date();
   var today = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
   var head = ['# 《' + (BOOK.title || '') + '》' + (en ? ' — Reading circle notes' : '共读记录'), '',
-    '> ' + (en ? ('Compiled by Emendleaf 1.8 · ' + today + '. AI-generated (lead reader and co-readers) — may be wrong, incomplete or misleading; trust the book. Offline rule-based leads are marked in the app.') : ('由 Emendleaf 1.8 汇总 · ' + today + '。内容由 AI 生成（领读员与书友会），可能有错误、遗漏或误读，请以原书为准；离线规则领读不在其中另行标注。')), '', '---', ''];
+    '> ' + (en ? ('Compiled by Emendleaf ' + VER + ' · ' + today + '. AI-generated (lead reader and co-readers) — may be wrong, incomplete or misleading; trust the book. Offline rule-based leads are marked in the app.') : ('由 Emendleaf ' + VER + ' 汇总 · ' + today + '。内容由 AI 生成（领读员与书友会），可能有错误、遗漏或误读，请以原书为准；离线规则领读不在其中另行标注。')), '', '---', ''];
   return head.join('\n') + L.join('\n') + '\n---\n' + (en ? '© 永远的兰兰 (Lanlan Eternal)' : '© 永远的兰兰（Lanlan Eternal）') + '\n';
 }
 function coExportMd(){
@@ -17692,7 +18001,7 @@ function rnExport(){
   if (rec.rate) L.push((en ? 'My rating: ' : '我的评分：') + rnStars(rec.rate) + ' ' + (labels[rec.rate - 1] || '') + ' (' + rec.rate + '/5)', '');
   if (rec.text) L.push((en ? 'Review: ' : '一句话书评：') + rec.text, '');
   L.push((en ? 'This book: ' : '读这一本：') + T('{1} 章 · 划线 {2} 条 · 想法 {3} 条', 'chapters {1} · highlights {2} · notes {3}', st.chapters, st.marks, st.notes) + (st.mine ? (en ? ' · gathering takeaways ' + st.mine : ' · 章末小聚所得 ' + st.mine) : ''), '');
-  L.push('---', (en ? ('Written ' + today + ' · exported by Emendleaf 1.8 · © 永远的兰兰 (Lanlan Eternal)') : ('写于 ' + today + ' · 由 Emendleaf 1.8 导出 · © 永远的兰兰（Lanlan Eternal）')));
+  L.push('---', (en ? ('Written ' + today + ' · exported by Emendleaf ' + VER + ' · © 永远的兰兰 (Lanlan Eternal)') : ('写于 ' + today + ' · 由 Emendleaf ' + VER + ' 导出 · © 永远的兰兰（Lanlan Eternal）')));
   downloadText(safeName(BOOK.title) + (en ? '-reading-note.md' : '-读后记.md'), L.join('\n') + '\n', 'text/markdown;charset=utf-8');
   toast(T('已导出读后记 Markdown', 'Reading note exported as Markdown'));
 }
@@ -17705,7 +18014,7 @@ function afterChapterRender(){
 
 
 window.EL = {
-  VERSION: '1.8.0',
+  VERSION: '1.8.1',
   ocrPdfBook: ocrPdfBook,
   ocrPackMissing: ocrPackMissing,
   ocrFileBytes: ocrFileBytes,
@@ -17918,7 +18227,7 @@ window.EL = {
   getGCO: function(){ return GCO; }, getGEDGE_MAP: function(){ return GEDGE_MAP; },
   gExportStandalone: gExportStandalone, graphPngBlob: graphPngBlob, graphExportPNG: graphExportPNG, graphExportSVG: graphExportSVG,
   /* 1.6 共读：领读员先读 · 阿岩 / 小禾 */
-  coLoad: coLoad, coPrepare: coPrepare, coGen: coGen, coRun: coRun, coStop: coStopAll, coSavePack: coSavePack, coFinalize: coFinalize, coParse: coParse, coSalvage: coSalvage, coChunks: coChunks, coSysPrompt: coSysPrompt, coUserMsg: coUserMsg, coPackAt: function(ci){ return (BOOK && CO_CI[ci]) || null; }, aiIsLocal: aiIsLocal, aiTextCap: aiTextCap,
+  coLoad: coLoad, coPrepare: coPrepare, coGen: coGen, coRun: coRun, coStop: coStopAll, coSavePack: coSavePack, coFinalize: coFinalize, coParse: coParse, coSalvage: coSalvage, coChunks: coChunks, coSysPrompt: coSysPrompt, coUserMsg: coUserMsg, coPackAt: function(ci){ return (BOOK && CO_CI[ci]) || null; }, aiIsLocal: aiIsLocal, aiTextCap: aiTextCap, aiLocalBig: aiLocalBig, coRuleBook: coRuleBook, coFillRule: coFillRule,
   coOfflinePack: coOfflinePack, coLocate: coLocateText, coSheet: coSheet, coLeadOpen: coLeadOpen, coToggle: coToggle, coRefreshUI: coRefreshUI, coExportMdText: coExportMdText, coClearAll: coClearAll,
   coWhoName: coWhoName, coCastOn: coCastOn, coCastToggle: coCastToggle, coPost: coPost, coRespond: coRespond, coReplySysPrompt: coReplySysPrompt, coReplyUserMsg: coReplyUserMsg, coParseReply: coParseReply, CO_CAST: CO_CAST, coGoId: coGoId, coRound: coRound, renderCo: renderCo, coHeadHTML: coHeadHTML, coStripHTML: coStripHTML, coMarksAt: coMarksAt,
   getCO: function(){ return { packs: CO_CI, ch: CO_CH, run: CO_RUN, filter: CO_FILTER, cast: coCastOn(), replying: CO_REPLYING }; },
