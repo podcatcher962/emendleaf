@@ -1,5 +1,5 @@
 /*!
- * Emendleaf 1.8.1 — a local reading companion with AI-assisted reading (single-file HTML, bilingual zh / en)
+ * Emendleaf 1.8.2 — a reading companion with AI-assisted reading (single-file HTML, bilingual zh / en)
  * Copyright (c) 2026 永远的兰兰 (Lanlan Eternal)
  * Released under the MIT License. Keep this copyright notice and the licence
  * notice in all copies or substantial portions of the Software.
@@ -97,7 +97,7 @@ function applyLang(){
   $$('[data-i18n-title]').forEach(function(el){ tr(el, 'title', el.getAttribute('data-i18n-title')); });
   $$('[data-i18n-aria]').forEach(function(el){ tr(el, 'aria-label', el.getAttribute('data-i18n-aria')); });
   if (!BOOK){
-    document.title = T('Emendleaf · 轻量辅助阅读器', 'Emendleaf · a light reading companion');
+    document.title = T('Emendleaf · 伴读阅读器', 'Emendleaf · a reading companion');
     renderWelcome();
   } else {
     hidePop();
@@ -1351,6 +1351,7 @@ function bmToggleCurrent(){
   var hit = bmAtPos();
   if (hit){ bmDel(hit.id); return null; }
   var p = (S.mode === 'paged') ? bmPageFirstPara() : bmScrollPara();
+  if (S.mode === 'paged' && p >= 0 && bmPageOfPara(p) !== cur.page) p = -1; // 2026-12 这一页只有导读卡等非正文内容：书签按页码记，不绑到下一页的首段
   var b = bmMake({ch: cur.ch, page: cur.page, frac: (cur.frac || 0), p: p, text: bmExcerpt(cur.ch, p)});
   bmSave(); bmRefreshUI();
   toast(T('已加书签：第 {1} 章 · {2}', 'Bookmarked: ch. {1} · {2}', cur.ch + 1, trunc(b.text || BOOK.chapters[cur.ch].title, 16)));
@@ -2434,9 +2435,9 @@ function renderWelcome(){
     + '<div class="w-btns"><button class="btn primary" data-act="import">' + T('导入一本书', 'Import a book') + '</button><button class="btn" data-act="importDir">' + T('导入文件夹', 'Import a folder') + '</button><button class="btn" data-act="addDemoOpen">' + T('打开示例书《雾川夜航》', 'Open the sample book') + '</button><button class="btn" data-act="shelf">' + T('书架', 'Shelf') + '</button></div>'
     + '<div class="w-focus" role="group" aria-label="' + escAttr(T('这一版的重点', 'Highlights of this version')) + '">'
     + (lxBridge() ? '<button type="button" class="w-fc w-fc-lx" data-act="homeModel"><span class="w-fc-ico" aria-hidden="true">⬇</span><span class="w-fc-tx"><b>' + T('离线模型', 'Offline model') + '</b><small id="lxHomeSub">' + escHtml(lxHomeSub()) + '</small></span></button>' : '')
-    + '<button type="button" class="w-fc" data-act="homeCo"><span class="w-fc-ico" aria-hidden="true">◎</span><span class="w-fc-tx"><b>' + T('共读', 'Reading circle') + '</b><small>' + T('领读员先读 · 书友会陪你划线讨论', 'Lead reader first · Yan &amp; He underline and discuss') + '</small></span></button>'
-    + '<button type="button" class="w-fc" data-act="homeMentor"><span class="w-fc-ico" aria-hidden="true">✦</span><span class="w-fc-tx"><b>' + T('导师团', 'Mentor circle') + '</b><small>' + T('历史 · 文学 · 科学，围着这一句读', 'History · Literature · Science around one passage') + '</small></span></button>'
-    + '<button type="button" class="w-fc" data-act="homeLead"><span class="w-fc-ico" aria-hidden="true">⚖</span><span class="w-fc-tx"><b>' + T('领读员', 'Lead reader') + '</b><small>' + T('导师圆桌 · 互评一轮 · 归纳共识与分歧', 'Roundtable · peer review · consensus &amp; disputes') + '</small></span></button>'
+    + '<button type="button" class="w-fc" data-act="homeCo"><span class="w-fc-ico" aria-hidden="true">◎</span><span class="w-fc-tx"><b>' + T('共读', 'Reading circle') + '</b><small>' + T('顾引舟先读 · 书友会陪你划线讨论', 'Gu Yinzhou reads first · Yan &amp; He underline and discuss') + '</small></span></button>'
+    + '<button type="button" class="w-fc" data-act="homeMentor"><span class="w-fc-ico" aria-hidden="true">✦</span><span class="w-fc-tx"><b>' + T('导师团', 'Mentor circle') + '</b><small>' + T('梁知远 · 苏清和 · 方以衡，陪你读这一句', 'Liang Zhiyuan · Su Qinghe · Fang Yiheng read with you') + '</small></span></button>'
+    + '<button type="button" class="w-fc" data-act="homeLead"><span class="w-fc-ico" aria-hidden="true">⚖</span><span class="w-fc-tx"><b>' + T('顾引舟', 'Gu Yinzhou') + '</b><small>' + T('领读员 · 导师圆桌 · 互评一轮 · 归纳共识与分歧', 'Lead reader · Roundtable · peer review · consensus &amp; disputes') + '</small></span></button>'
     + '<button type="button" class="w-fc" data-act="homeRead"><span class="w-fc-ico" aria-hidden="true">▶</span><span class="w-fc-tx"><b>' + T('朗读', 'Read aloud') + '</b><small>' + T('系统语音，或角色声线包', 'System voice, or character voice packs') + '</small></span></button>'
     + '</div>'
     + '<div class="w-toggles">'
@@ -2458,7 +2459,10 @@ function renderReader(keep){
   var box = $('#reader'), ch = BOOK.chapters[cur.ch];
   var st = box.scrollTop;
   var paras = String(ch.text || '').split('\n');
-  var html = '<h1 class="ch-title">' + escHtml(disp(ch.title)) + '</h1>';
+  var html = '';
+  try{ if (typeof wbHeadHTML === 'function') html += wbHeadHTML(); }catch(e){}
+  try{ if (typeof guideHeadHTML === 'function') html += guideHeadHTML(); }catch(e){}
+  html += '<h1 class="ch-title">' + escHtml(disp(ch.title)) + '</h1>';
   try{ if (typeof coPrepare === 'function') coPrepare(); html += (typeof coHeadHTML === 'function' ? coHeadHTML() : ''); }catch(e){}
   if (!ch.text || !ch.text.trim()) html += '<p class="para empty">' + T('（本章暂无文字）', '(No text in this chapter yet)') + '</p>';
   else {
@@ -2574,7 +2578,7 @@ function updateTitle(){
     var hb = document.querySelector('#top .tb.home-btn'); if (hb) hb.classList.toggle('hidden', !BOOK);
   }
   if (!el) return;
-  if (!BOOK){ el.textContent = T('未打开书籍', 'No book open'); document.title = T('Emendleaf · 轻量辅助阅读器', 'Emendleaf · a light reading companion'); return; }
+  if (!BOOK){ el.textContent = T('未打开书籍', 'No book open'); document.title = T('Emendleaf · 伴读阅读器', 'Emendleaf · a reading companion'); return; }
   el.textContent = qt(disp(BOOK.title)) + (BOOK.modified ? T(' · 已修改', ' · edited') : '');
   document.title = (LANG === 'en' ? (disp(BOOK.title) + ' · ') : ('《' + disp(BOOK.title) + '》 · ')) + 'Emendleaf';
 }
@@ -5385,27 +5389,27 @@ var DOCS = {
     + '<li>这是 AI 扮演：<b>可能偏离原文里的人物，也可能有错误、遗漏或误读</b>，只是伴读玩法，不是原著内容，请以原书为准。</li>'
     + '</ul>'
     + '<h3>导师团（0.18–0.20 · 可选 · 用伴读接口或本机模型）</h3><ul>'
-    + '<li><b>入口</b>：首页「这一版的重点」的「导师团」「领读员」、顶栏「导师团」、句读卡「✦ 问导师」、选中文字后的浮条「导 问导师」、正文或选中的文字右键「问导师」「用导师读这段文字」、右键空白处「本章思考题…」「读后复盘…」，以及「伴读」面板顶部的「导师团」卡片（问导师 / 导师圆桌 / 苏格拉底追问 / 章节思考题 / 读后复盘 / 导师记录）。</li>'
-    + '<li><b>三位现代学科导师</b>：历史（时代 · 制度 · 礼俗）、文学（叙述 · 意象 · 结构）、科学（事实 · 因果 · 证据），每位有一组固定问题可点选；不是书中人物，也不是名人扮演。还能加<b>自定义导师</b>：起个名字、写一句侧重点，存在本机，随时可选。</li>'
+    + '<li><b>入口</b>：首页「这一版的重点」的「导师团」「顾引舟」、顶栏「导师团」、句读卡「✦ 问导师」、选中文字后的浮条「导 问导师」、正文或选中的文字右键「问导师」「用导师读这段文字」、右键空白处「本章思考题…」「读后复盘…」，以及「伴读」面板顶部的「导师团」卡片（问导师 / 导师圆桌 / 苏格拉底追问 / 章节思考题 / 读后复盘 / 导师记录）。</li>'
+    + '<li><b>三位现代学科导师</b>：历史导师<b>梁知远</b>（时代 · 制度 · 礼俗）、文学导师<b>苏清和</b>（叙述 · 意象 · 结构）、科学导师<b>方以衡</b>（事实 · 因果 · 证据），每位有一组固定问题可点选；不是书中人物，也不是名人扮演。还能加<b>自定义导师</b>：起个名字、写一句侧重点，存在本机，随时可选。</li>'
     + '<li><b>问导师（0.18）</b>：先在<b>本机离线</b>收集依据——所在段与前后段、章节标题、这一章已有的预读导读 / 旁注 / 词条、相关人物与关系摘要，再用词频与人名在全书里挑出最多 12 句相关原句；然后只把<b>所选句段 + 这些少量原句 + 已有预读 + 你的问题</b>发给导师（不发全书、不带设备标识）。回答流式出现，可「停止」「复制」「存成想法（带「导师」标签）」「看依据」；依据里的原句点一下回到原文。回答按「书 + 章 + 句」自动存在本机，「导师记录」里可回看、跳回原句、导出 Markdown。</li>'
-    + '<li><b>导师圆桌（0.19）</b>：三位导师先各自独立作答 → 可选「互评一轮」（三位互相回应）→ <b>领读员</b>归纳共识、分歧与侧重、值得回读的 2–3 句（可点回原文）和留给读者的一个问题。面板上先写明预计调用数：不互评 4 次（3 次看法 + 1 次归纳），互评 7 次（加 3 次互评）。随时可停止，已出的部分保留并存入本机记录；圆桌结果可复制纪要、存成想法、导出 Markdown。<b>选区直达</b>：在正文里选中一段，点选区浮条或右键里的「导师圆桌」会立刻以这段为引子开谈（不用先点句子）；领读员归纳卡片下方可「复制归纳」「导出归纳 Markdown」；导师记录与「修改 → 导出」还能把整本书的领读员归纳汇总成一份<b>阅读笔记 Markdown</b>（按章节与原文顺序，同一句多次圆桌取最新一次）。</li>'
+    + '<li><b>导师圆桌（0.19）</b>：三位导师先各自独立作答 → 可选「互评一轮」（三位互相回应）→ 领读员<b>顾引舟</b>归纳共识、分歧与侧重、值得回读的 2–3 句（可点回原文）和留给读者的一个问题。面板上先写明预计调用数：不互评 4 次（3 次看法 + 1 次归纳），互评 7 次（加 3 次互评）。随时可停止，已出的部分保留并存入本机记录；圆桌结果可复制纪要、存成想法、导出 Markdown。<b>选区直达</b>：在正文里选中一段，点选区浮条或右键里的「导师圆桌」会立刻以这段为引子开谈（不用先点句子）；顾引舟归纳卡片下方可「复制归纳」「导出归纳 Markdown」；导师记录与「修改 → 导出」还能把整本书的顾引舟归纳汇总成一份<b>阅读笔记 Markdown</b>（按章节与原文顺序，同一句多次圆桌取最新一次）。</li>'
     + '<li><b>章节思考题（0.20）</b>：按当前章出 3 道由浅入深的题（发生了什么 / 为什么这样写 / 你怎么看），每题可先看提示、再看导师参考思路（参考不是标准答案）；只发本章原文节选与这一章已有的预读材料，题目存在本机，下次打开直接可看。</li>'
     + '<li><b>读后复盘（0.20）</b>：只发书名、作者、目录、主要人物与已有预读小结／旁注，<b>不发全书原文</b>；给出主线回顾、线索与主题、人物、值得回读的句子（点回原文）、留给你的问题和下一步，存在本机。</li>'
     + '<li><b>苏格拉底式追问（0.20）</b>：导师不直接把答案讲完，每次只问你一个小问题，顺着你的回答追问一层；想收尾可点「帮我总结」。</li>'
     + '<li><b>边界</b>：以上全部由 AI 生成，<b>可能有错误、遗漏或误读</b>，只是陪读视角，请以原书与可靠资料为准；费用按你选的接口计。本机离线小模型只适合单导师短问答与追问，圆桌、章节思考题与读后复盘建议用在线接口（界面会提示）。导师记录与自定义导师存在这台设备上，清理应用数据会一起清掉。</li>'
     + '</ul>'
     + '<h3>共读（1.7 · 书友会先读整章 + 想法区）</h3><ul>'
-    + '<li><b>是什么</b>：一位<b>领读员</b>和六位 AI 书友——男读者<b>阿岩</b>（较真，爱问为什么，关注动机、逻辑与照应）、女读者<b>小禾</b>（细心，关注语言、情绪与小动作）、退休历史老师<b>老周</b>（爱考据背景、伏笔与世故人情）、文学老师<b>林见秋</b>（看结构、写法与用词，点到为止）、程序员<b>阿澈</b>（逻辑控，盯时间线、因果与前后照应）、刚毕业的<b>小鹿</b>（替新手问「这句什么意思」）。他们先替你读：把重点句提前划出来、写下想法、提问题、互相讨论，段落下面以「想法条」提醒你；这些只是路标，可以不看，只读原文。书友会默认 7 位，可在侧栏「共读」里勾选谁参加（领读员固定），改动从下一次生成开始生效。</li>'
-    + '<li><b>章首横幅与领读单</b>：读过的一章，正文顶部有一句「领读员先说两句」和「领读单」按钮——列出这一章为什么值得读、难在哪、有什么趣味、人物与结构看点，以及读完留给你的一个问题；点「看原句」跳回原文。横幅右侧的开关可暂时「收起划线」。</li>'
-    + '<li><b>提前划线</b>：正文下划线按人分色——金=领读员、蓝=阿岩、玫红=小禾、青绿=老周、紫=林见秋、灰蓝=阿澈、橙=小鹿；实线是划线，虚线是问题。每段下方最多显示 2 条想法，点「还有 N 条 ›」看全部；点下划线或想法条打开<b>共读卡片</b>：完整引句、想法或提问与回复。</li>'
+    + '<li><b>是什么</b>：一位领读员<b>顾引舟</b>和六位 AI 书友——男读者<b>阿岩</b>（较真，爱问为什么，关注动机、逻辑与照应）、女读者<b>小禾</b>（细心，关注语言、情绪与小动作）、退休历史老师<b>老周</b>（爱考据背景、伏笔与世故人情）、文学老师<b>林见秋</b>（看结构、写法与用词，点到为止）、程序员<b>阿澈</b>（逻辑控，盯时间线、因果与前后照应）、刚毕业的<b>小鹿</b>（替新手问「这句什么意思」）。他们先替你读：把重点句提前划出来、写下想法、提问题、互相讨论，段落下面以「想法条」提醒你；这些只是路标，可以不看，只读原文。书友会默认 7 位，可在侧栏「共读」里勾选谁参加（领读员固定），改动从下一次生成开始生效。</li>'
+    + '<li><b>章首横幅与领读单</b>：读过的一章，正文顶部有一句「顾引舟先说两句」和「领读单」按钮——列出这一章为什么值得读、难在哪、有什么趣味、人物与结构看点，以及读完留给你的一个问题；点「看原句」跳回原文。横幅右侧的开关可暂时「收起划线」。</li>'
+    + '<li><b>提前划线</b>：正文下划线按人分色——金=顾引舟、蓝=阿岩、玫红=小禾、青绿=老周、紫=林见秋、灰蓝=阿澈、橙=小鹿；实线是划线，虚线是问题。每段下方最多显示 2 条想法，点「还有 N 条 ›」看全部；点下划线或想法条打开<b>共读卡片</b>：完整引句、想法或提问与回复。</li>'
     + '<li><b>想法区（评论区）</b>：共读卡片里，每条划线/提问下面都能写你自己的想法，点「发布」存到本机（显示为「你」）；发布后点「让书友回应」，1–2 位书友会用各自的口吻直接回应你说的内容（赞同补充、温和反对或提示一句原文，需要 AI 接口）。也可以「♡ 赞同」（再点取消）、「⚖ 就这句开圆桌」（把书友关注的这句带进导师团）、「看原文」。</li>'
     + '<li><b>侧栏「共读」</b>：看本章领读单、书友会名单（可开关谁参加）与全部划线讨论，可按人筛选（全部 / 各位书友 / 我的想法）；用「✦ 领读本章」「领读后 5 章」「整本共读」让书友会先读，运行中可随时「停止」；「导出共读记录」按章导出 Markdown（含你的想法与书友回应）；也能清空本书共读、收起划线。</li>'
-    + '<li><b>发什么、花多少</b>：每次只发当前一章的原文（过长只截取前一部分，并注明后面的引用会被丢弃）、书名与作者；一章共读包通常 1 次调用，「让书友回应」只发那一句原文、这条想法和你的想法，再 1 次调用。书友越多，单章输出越长、越慢、越费 token（输入基本不变）。没配 AI 接口时，领读员先用<b>离线规则</b>（开篇、对话、转折、情绪、收束句）划出重点句并给一份简版领读单，标签写「离线领读」；书友们的划线、提问、讨论与回应需要接口。</li>'
+    + '<li><b>发什么、花多少</b>：每次只发当前一章的原文（过长只截取前一部分，并注明后面的引用会被丢弃）、书名与作者；一章共读包通常 1 次调用，「让书友回应」只发那一句原文、这条想法和你的想法，再 1 次调用。书友越多，单章输出越长、越慢、越费 token（输入基本不变）。没配 AI 接口时，顾引舟先用<b>离线规则</b>（开篇、对话、转折、情绪、收束句）划出重点句并给一份简版领读单，标签写「离线领读」；书友们的划线、提问、讨论与回应需要接口。</li>'
     + '<li><b>边界</b>：领读包、讨论与书友回应由 AI 生成，<b>可能有错误、遗漏或误读</b>——书友们是 AI 扮演的读者，不是真实读者；引句会逐字核对原文，对不上的丢弃，但仍请以原书为准。共读包（含你写的想法与书友回应）按「书 + 章」存在本机；「清空本书的共读」会删掉这些以及你写在共读里的想法，不动你自己的划线、想法与正文。</li>'
     + '</ul>'
     + '<h3>降低阅读难度（1.8 · 讲明白 · 章末小聚 · 读后记）</h3><ul>'
     + '<li><b>讲明白（读不懂的时候）</b>：在正文里长按或拖选读不懂的词、句或整段，浮条上点「◐ 讲明白」（右键菜单里也有）；伴读会用大白话讲清「谁、做了什么、什么意思」，再给 0–3 个难词和一句读法提示（先看哪半句、哪里停顿）。可以「再讲简单点」；结果能「存成想法」——会在这句下划一条黄线并记下白话解释（带「疑问」标签），之后在笔记里也能回看。只发选中的文字和所在段落的一小截上下文，不发全书。</li>'
-    + '<li><b>章末小聚</b>：每章最后一段之后有一块「章末小聚」。点进去，书友会会围着这一章聊几句：领读员开场，每位在场书友各说一句最大的收获，1–2 位互相接话（有同意也有不同意），一位留一个问题给你，领读员收束。你可以在「我的所得」里写一句或几句，点「发布」存在本机；点某条所得旁的「让书友接话」，1–2 位书友会用各自口吻接你的话。只聊这一章，只发这一章原文。没配接口 / 离线时，小聚仍可当笔记本用（只存你的所得），配好后再点「请书友会来聊这一章」。</li>'
+    + '<li><b>章末小聚</b>：每章最后一段之后有一块「章末小聚」。点进去，书友会会围着这一章聊几句：顾引舟开场，每位在场书友各说一句最大的收获，1–2 位互相接话（有同意也有不同意），一位留一个问题给你，顾引舟收束。你可以在「我的所得」里写一句或几句，点「发布」存在本机；点某条所得旁的「让书友接话」，1–2 位书友会用各自口吻接你的话。只聊这一章，只发这一章原文。没配接口 / 离线时，小聚仍可当笔记本用（只存你的所得），配好后再点「请书友会来聊这一章」。</li>'
     + '<li><b>读后记（书末评分与书评）</b>：读到最后一章，章末有「读后记」：给这本书点 1–5 档（不合口味 / 一般 / 还行 / 推荐 / 力荐），写一句书评或最想记住的话，存在本机；可导出 Markdown（<code>书名-读后记.md</code>，含评分、书评、全书章数、划线 / 想法 / 小聚所得条数与署名）。这里不做公开评分榜——没有陌生读者群，评分只对你自己有意义。</li>'
     + '<li><b>边界</b>：讲明白、章末小聚和书友接话都由 AI 生成，<b>可能有错误、遗漏或误读</b>，请以原书为准；读后记与你的所得只在你本机，清空本书共读会删掉小聚（含你的所得），读后记与自己的划线想法不受影响。</li>'
     + '</ul>'
@@ -5419,7 +5423,7 @@ var DOCS = {
     + '<li><b>关系解读</b>：在关系图里点一条实线 → 点「✦ 关系解读」。只发两人之间原文抽出的关系句、同场句与各自资料，请模型说清关系怎么呈现、前后有没有变化、有没有反证或原文没写明的地方；虚线只是同场推测，不算关系。</li>'
     + '<li><b>问 TA 的事</b>：人物卡点「✦ 问 TA 的事」，可点快捷问题或自己写（回车发送）；只发 TA 的资料、相关原句与你的问题，回答下方有可点回原文的「看依据」。</li>'
     + '<li><b>脉络 · 本章人物动向</b>：在「脉络」每章末尾点「✦ 补写本章人物动向」，只发本章关键句、出场与关系线索、已有预读，写 80–160 字；每章一次调用，可停止、可重写，写在对应章下并缓存本机。</li>'
-    + '<li><b>离线小加强</b>：「伴读」面板的划线笔记可「今日回顾」（按当天日期挑几条划线 / 想法回看，纯离线，不发请求），也可按标签（伏笔 / 人物 / 疑问 / 好句 / 背景 / 导师）筛选；「修改 → 导出」可导出「整书学习卡 Markdown」（人物、关系、脉络、已缓存的小传 / 关系解读 / 人物动向、划线笔记与导师记录合在一份），也可导出只收领读员归纳的「阅读笔记 Markdown」。</li>'
+    + '<li><b>离线小加强</b>：「伴读」面板的划线笔记可「今日回顾」（按当天日期挑几条划线 / 想法回看，纯离线，不发请求），也可按标签（伏笔 / 人物 / 疑问 / 好句 / 背景 / 导师）筛选；「修改 → 导出」可导出「整书学习卡 Markdown」（人物、关系、脉络、已缓存的小传 / 关系解读 / 人物动向、划线笔记与导师记录合在一份），也可导出只收顾引舟归纳的「阅读笔记 Markdown」。</li>'
     + '<li>以上 AI 内容同样<b>可能有错误、遗漏或误读</b>，只是陪读提示，请以原文为准；费用按你选的接口计。</li>'
     + '</ul>'
     + '<h3>改错字与修订</h3><ul>'
@@ -5477,27 +5481,27 @@ var DOCS = {
     + '<li>This is AI role-play: it <b>may drift from the character in the text and may be wrong, incomplete or misleading</b>. It is a reading game, not the original work — trust the book.</li>'
     + '</ul>'
     + '<h3>Mentor circle (0.18–0.20 · optional · uses the companion endpoint or local model)</h3><ul>'
-    + '<li><b>Where to find it</b>: “Mentor circle” and “Lead reader” under “Highlights of this version” on the welcome page, “Mentors” on the top bar, “✦ Mentor” on the sentence card, “Mentor” on the selection bar, right-click on a sentence or selected text (“Ask a mentor”, “Read this passage with a mentor”), right-click on blank text (“Questions for this chapter…”, “Book review…”), and the “Mentor circle” card at the top of the “Companion” panel (Ask a mentor / Roundtable / Socratic / Chapter questions / Book review / Records).</li>'
-    + '<li><b>Three modern subject mentors</b>: History (era · institutions · customs), Literature (voice · imagery · form) and Science (facts · causes · evidence), each with a fixed set of starter questions. They are modern subject lenses, not characters in the book and not celebrity role-play. You can add a <b>custom mentor</b>: a name and one line of focus, stored on this device.</li>'
+    + '<li><b>Where to find it</b>: “Mentor circle” and “Gu Yinzhou” under “Highlights of this version” on the welcome page, “Mentors” on the top bar, “✦ Mentor” on the sentence card, “Mentor” on the selection bar, right-click on a sentence or selected text (“Ask a mentor”, “Read this passage with a mentor”), right-click on blank text (“Questions for this chapter…”, “Book review…”), and the “Mentor circle” card at the top of the “Companion” panel (Ask a mentor / Roundtable / Socratic / Chapter questions / Book review / Records).</li>'
+    + '<li><b>Three modern subject mentors</b>: <b>Liang Zhiyuan</b>, history (era · institutions · customs); <b>Su Qinghe</b>, literature (voice · imagery · form); and <b>Fang Yiheng</b>, science (facts · causes · evidence), each with a fixed set of starter questions. They are modern subject lenses, not characters in the book and not celebrity role-play. You can add a <b>custom mentor</b>: a name and one line of focus, stored on this device.</li>'
     + '<li><b>Ask a mentor (0.18)</b>: first, <b>offline on this device</b>, it gathers evidence — the paragraph and its neighbours, the chapter title, any pre-read guide / notes / terms for that chapter, related characters and relation notes, plus up to 12 related sentences from the whole book picked by word frequency and names. Then only <b>the chosen passage, those few sentences, existing pre-read material and your question</b> are sent (never the whole book, no device identifiers). The answer streams in; you can “Stop”, “Copy”, “Save as note (tagged Mentor)” or “Sources”; tapping a source sentence jumps back to the text. Answers are saved on this device per book + chapter + sentence and can be reopened, jumped from and exported as Markdown under “Mentor records”.</li>'
-    + '<li><b>Mentor roundtable (0.19)</b>: three mentors answer independently → optional “one peer-review round” (each responds to the other two) → a <b>lead reader</b> sums up consensus, disagreements and emphases, 2–3 sentences worth re-reading (click to jump) and a question for the reader. The call count is shown up front: 4 calls without peer review (3 views + 1 summary), 7 with it (3 more reviews). You can stop any time; what has arrived is kept and saved to the on-device record. <b>Straight from a selection</b>: select a passage and tap “Mentor roundtable” in the selection bar or right-click menu — it uses that passage and starts brainstorming right away. Under the lead reader card you can “Copy summary” or “Export summary (Markdown)”; “Mentor records” and “Edit → Export” can also compile every lead-reader summary in the book, in chapter and text order (latest roundtable per passage), into one <b>Reading notes (Markdown)</b>.</li>'
+    + '<li><b>Mentor roundtable (0.19)</b>: three mentors answer independently → optional “one peer-review round” (each responds to the other two) → the lead reader, <b>Gu Yinzhou</b>, sums up consensus, disagreements and emphases, 2–3 sentences worth re-reading (click to jump) and a question for the reader. The call count is shown up front: 4 calls without peer review (3 views + 1 summary), 7 with it (3 more reviews). You can stop any time; what has arrived is kept and saved to the on-device record. <b>Straight from a selection</b>: select a passage and tap “Mentor roundtable” in the selection bar or right-click menu — it uses that passage and starts brainstorming right away. Under Gu Yinzhou’s summary card you can “Copy summary” or “Export summary (Markdown)”; “Mentor records” and “Edit → Export” can also compile every summary from Gu Yinzhou in the book, in chapter and text order (latest roundtable per passage), into one <b>Reading notes (Markdown)</b>.</li>'
     + '<li><b>Chapter questions (0.20)</b>: three questions of increasing depth for the current chapter (what happens / why it is written this way / what you make of it), each with a hint and a mentor’s reference line (a reference, not the one right answer). Only an excerpt of the chapter and existing pre-read material are sent; questions are saved on this device.</li>'
     + '<li><b>Post-reading review (0.20)</b>: sends only the title, author, chapter list, main characters and existing pre-read summaries/notes — <b>never the full text</b>; gives an overview, threads and themes, people, sentences worth re-reading (tap to jump), questions for you and a next step; saved on this device.</li>'
     + '<li><b>Socratic questioning (0.20)</b>: the mentor does not hand over a finished answer; it asks one small question at a time and follows up on what you actually said. Press “Summarise” for a short wrap-up.</li>'
     + '<li><b>Limits</b>: all of it is AI-generated and <b>may be wrong, incomplete or misleading</b> — a reading lens only; trust the book and reliable references. Your provider bills you. A small local model suits single-mentor short Q&amp;A and Socratic turns; the roundtable, chapter questions and review are better on an online endpoint (the dialog says so). Mentor records and custom mentors live on this device and go with cleared app data.</li>'
     + '</ul>'
     + '<h3>Reading circle (1.7 · a book club pre-reads the chapter + thought section)</h3><ul>'
-    + '<li><b>What it is</b>: a <b>lead reader</b> and six AI co-readers — <b>Yan</b> (male reader; analytical, asks why, watches motives, logic and echoes), <b>He</b> (female reader; careful, watches wording, mood and small gestures), <b>Zhou</b> (retired history teacher; loves context, foreshadowing and human affairs), <b>Lin</b> (literature teacher; structure, craft and wording, brief and precise), <b>Che</b> (software engineer; logic-minded, tracks timelines, cause and effect) and <b>Lu</b> (recent graduate; asks the basic questions for newcomers). They read ahead for you: underlining key lines, writing notes, asking questions and talking things over, with note strips under paragraphs. These are signposts only — ignore them and just read the text if you like. All 7 are on by default; tick who takes part in the side-panel “Reading circle” tab (the lead is fixed); changes apply from the next run.</li>'
-    + '<li><b>Chapter banner &amp; reading list</b>: on a pre-read chapter the top of the text shows “The lead reader says a word first” and a “Reading list” button — why this chapter is worth reading, where it is hard, what is enjoyable, characters and structure to watch, plus one question to keep after the chapter. “Show in text” jumps back to the sentence. The switch on the right hides or shows the reading-circle underlines.</li>'
-    + '<li><b>Underlines ahead of you</b>: underlines are coloured per reader — gold = lead, blue = Yan, rose = He, teal = Zhou, purple = Lin, slate = Che, orange = Lu; solid for an underline, dashed for a question. Under each paragraph up to 2 notes are shown, with “N more ›” for the rest; tap an underline or a note strip for the <b>reading-circle card</b>: the full quotation, the note or question and replies.</li>'
+    + '<li><b>What it is</b>: a lead reader, <b>Gu Yinzhou</b>, and six AI co-readers — <b>Yan</b> (male reader; analytical, asks why, watches motives, logic and echoes), <b>He</b> (female reader; careful, watches wording, mood and small gestures), <b>Zhou</b> (retired history teacher; loves context, foreshadowing and human affairs), <b>Lin</b> (literature teacher; structure, craft and wording, brief and precise), <b>Che</b> (software engineer; logic-minded, tracks timelines, cause and effect) and <b>Lu</b> (recent graduate; asks the basic questions for newcomers). They read ahead for you: underlining key lines, writing notes, asking questions and talking things over, with note strips under paragraphs. These are signposts only — ignore them and just read the text if you like. All 7 are on by default; tick who takes part in the side-panel “Reading circle” tab (the lead is fixed); changes apply from the next run.</li>'
+    + '<li><b>Chapter banner &amp; reading list</b>: on a pre-read chapter the top of the text shows “Gu Yinzhou says a word first” and a “Reading list” button — why this chapter is worth reading, where it is hard, what is enjoyable, characters and structure to watch, plus one question to keep after the chapter. “Show in text” jumps back to the sentence. The switch on the right hides or shows the reading-circle underlines.</li>'
+    + '<li><b>Underlines ahead of you</b>: underlines are coloured per reader — gold = Gu Yinzhou, blue = Yan, rose = He, teal = Zhou, purple = Lin, slate = Che, orange = Lu; solid for an underline, dashed for a question. Under each paragraph up to 2 notes are shown, with “N more ›” for the rest; tap an underline or a note strip for the <b>reading-circle card</b>: the full quotation, the note or question and replies.</li>'
     + '<li><b>Thought section (comments)</b>: in the reading-circle card you can write your own thought under any highlight or question and press “Post” (kept on this device, shown as “You”); then press “Let them respond” and 1-2 co-readers reply to what you actually said in their own voice (agreeing and adding, gently disagreeing, or pointing to a line; needs an AI endpoint). “♡ Agree” (tap again to undo), “⚖ Roundtable on this line” and “Show in text” work as before.</li>'
     + '<li><b>“Reading circle” in the side panel</b>: the chapter’s reading list, the book-club list (toggle who takes part) and every underline and discussion, filterable by reader (All / each co-reader / My thoughts); “✦ Pre-read this chapter”, “Next 5 chapters” and “Whole book” let the book club go first, and “Stop” is available while it runs; “Export notes” writes Markdown per chapter (including your thoughts and replies); clear this book’s reading circle or hide the underlines.</li>'
-    + '<li><b>What is sent, what it costs</b>: only the text of the current chapter (a chapter longer than one request is read in consecutive parts and the results merged; each part sends only its own excerpt), the book title and author; a normal chapter is one call while a long chapter takes one call per part, and “Let them respond” sends only that line, its note and your thought in one more call. More co-readers means longer, slower and more expensive output per chapter (input stays about the same). With no AI endpoint configured the lead reader first underlines key lines by <b>offline rules</b> and gives a short reading list, tagged “Offline lead”; co-readers’ highlights, questions, discussions and replies need an endpoint.</li>'
+    + '<li><b>What is sent, what it costs</b>: only the text of the current chapter (a chapter longer than one request is read in consecutive parts and the results merged; each part sends only its own excerpt), the book title and author; a normal chapter is one call while a long chapter takes one call per part, and “Let them respond” sends only that line, its note and your thought in one more call. More co-readers means longer, slower and more expensive output per chapter (input stays about the same). With no AI endpoint configured Gu Yinzhou first underlines key lines by <b>offline rules</b> and gives a short reading list, tagged “Offline lead”; co-readers’ highlights, questions, discussions and replies need an endpoint.</li>'
     + '<li><b>Limits</b>: reading-circle packs, discussions and replies are AI-generated and <b>may be wrong, incomplete or misread</b> — the co-readers are AI-played readers, not real people; every quotation is checked against the text and dropped if it does not match word for word, but the book itself is the authority. Packs (including your thoughts and replies) are stored on this device per book and chapter; “Clear this book’s reading circle” removes them and your reading-circle posts too, and leaves your own highlights, notes and text untouched.</li>'
     + '</ul>'
     + '<h3>Making the book easier (1.8 · plain words · end-of-chapter gathering · reading note)</h3><ul>'
     + '<li><b>Plain words (when you are stuck)</b>: select a word, sentence or passage you do not follow (press and hold / drag on touch, right-click on desktop) and press “◐ Plain words” in the floating bar or context menu. The companion says in plain everyday language who does what and what it means, then adds 0–3 hard words and one reading tip (which half to read first, where to pause). Press “Even simpler” to simplify again, or “Save as note” to keep the explanation under that line as a yellow highlight with the “Question” tag. Only the selected text and a short slice of its paragraph are sent, never the whole book.</li>'
-    + '<li><b>End-of-chapter gathering</b>: after the last paragraph of every chapter there is an “End-of-chapter gathering” block. Inside, the club talks about the chapter: the lead reader opens, each participating co-reader gives one takeaway, one or two talk back (agreeing and disagreeing), one leaves a question for you, and the lead reader closes. Write one line or a few in “My takeaway” and press “Post” to keep it on this device; press “Let the club respond” beside a takeaway and 1–2 co-readers answer it in their own voice. Only this chapter is discussed and only its text is sent. Offline or without an endpoint it works as a notebook for your takeaway; once set up, press “Let the club talk about this chapter”.</li>'
+    + '<li><b>End-of-chapter gathering</b>: after the last paragraph of every chapter there is an “End-of-chapter gathering” block. Inside, the club talks about the chapter: Gu Yinzhou opens, each participating co-reader gives one takeaway, one or two talk back (agreeing and disagreeing), one leaves a question for you, and Gu Yinzhou closes. Write one line or a few in “My takeaway” and press “Post” to keep it on this device; press “Let the club respond” beside a takeaway and 1–2 co-readers answer it in their own voice. Only this chapter is discussed and only its text is sent. Offline or without an endpoint it works as a notebook for your takeaway; once set up, press “Let the club talk about this chapter”.</li>'
     + '<li><b>Home first</b>: every launch stops on the home screen instead of jumping straight into the last book. If you were part-way through a book, a “Continue reading” card at the top shows its title and chapter (N / M); press it to resume, or pick another from “Shelf” / “Open the sample book”. Your reading history stays your call.</li>'
     + '<li><b>Back to home</b>: while reading, press “Home” in the top bar (next to “Shelf”), or the Emendleaf mark at the top left; with no dialog, side panel or selection open, <code>Esc</code> also returns home. On Android the system back key closes layers first, then goes home and opens the shelf, and only exits from home. Your chapter is saved before leaving.</li>'
     + '<li><b>Reading note (end-of-book rating &amp; review)</b>: at the end of the last chapter press “Write a note”: rate the book 1–5 (Not for me / So-so / Okay / Recommended / A favourite) and write a line you want to keep; it stays on this device and can be exported as Markdown (<code>title-reading-note.md</code>, with rating, review, chapter count, highlight / note / gathering counts and your signature). There is no public scoreboard here — without a crowd of strangers a public score means little.</li>'
@@ -5509,7 +5513,7 @@ var DOCS = {
     + '<li><b>Relation reading</b>: click a solid edge in the map, then “✦ Read this relation”. Only the explicit relation sentences between the two, co-mention sentences and each character’s notes are sent; the model says how the relation is framed, whether it changes across the book, and any counter-evidence or gaps. Dashed lines remain co-mention guesses only.</li>'
     + '<li><b>Ask about them</b>: press “✦ Ask about them” on a character card, tap a quick question or type your own (Enter sends); only their notes, related sentences and your question are sent, with clickable “Sources” underneath.</li>'
     + '<li><b>Story · chapter movements</b>: at the end of each chapter block in “Story”, press “✦ Add AI movements”. Only that chapter’s key lines, cast and relation clues and its pre-read are sent; it writes 80–160 characters, one call per chapter, stoppable and rewritable, shown under that chapter and cached on this device.</li>'
-    + '<li><b>Offline extras</b>: highlights in the “Companion” panel now have “Today’s review” (a few highlights and notes picked for the day — fully offline, no request) and tag filters (foreshadow / character / question / quote / context / mentor); “Edit → Export” adds “Study pack (Markdown)” gathering characters, relations, the outline, cached portraits / relation readings / chapter movements, highlights and mentor records in one file, plus “Reading notes (Markdown)” gathering all of the book’s roundtable lead-reader summaries by chapter.</li>'
+    + '<li><b>Offline extras</b>: highlights in the “Companion” panel now have “Today’s review” (a few highlights and notes picked for the day — fully offline, no request) and tag filters (foreshadow / character / question / quote / context / mentor); “Edit → Export” adds “Study pack (Markdown)” gathering characters, relations, the outline, cached portraits / relation readings / chapter movements, highlights and mentor records in one file, plus “Reading notes (Markdown)” gathering every roundtable summary from Gu Yinzhou in the book by chapter.</li>'
     + '<li>All of it is AI-generated and <b>may be wrong, incomplete or misleading</b>; hints only — trust the text. Your provider bills you.</li>'
     + '</ul>'
     + '<h3>Fixing typos &amp; revising</h3><ul>'
@@ -5557,12 +5561,12 @@ var DOCS = {
     + '<h3>AI 功能要联网吗？安全吗？</h3><p>AI 改稿、伴读预读、解释、问词、解释人物、追问都是<b>默认关闭</b>且<b>不捆密钥</b>：可以用你自备的 OpenAI 兼容接口（在「更多 → AI 接口设置」填地址、模型和密钥，密钥只存在本机、不写进导出文件），或 Windows 版 / 安卓版软件内一键下载的离线伴读模型。只有你点了相应按钮才会把那一小段（那一段 / 那一章 / 那一句或人物相关原句 + 你的问题）发出去，不发全书、不带设备标识；用本机 127.0.0.1 小模型（软件内离线伴读，或你自己装的 Ollama / LM Studio）时内容不出这台设备。不填不点就一个请求都不发；点「下载并使用」只会从 hf-mirror / Hugging Face 下载模型文件本身，不传书、不带设备标识。AI 给的是提示和建议，采纳或参考前由你判断。</p>'
     + '<h3>角色声线是什么？要下载吗？</h3><p>角色声线是给朗读换一套更好听、更像“几个人在念”的声音。共三个半内置声线包，在底栏「▶ 朗读」旁的小齿轮「朗读设置」里按需下载（同一时间只启用一个），每个包都能读中文和英文：<b>高保真 · 24 kHz</b>（309.0 MB，24 kHz 采样，旁白 + 12 种角色声线，中英混读，未压缩的原版模型；解压约 388 MB）、<b>温润 · 44 kHz</b>（164.5 MB，44.1 kHz 中英混读单人女声，不分角色；解压约 191 MB）、<b>自然 · 16 kHz</b>（122.0 MB，16 kHz 中英混读单人女声，不分角色，速度最快；解压约 143 MB）。三个包合计约 596 MB（595,545,083 字节；「清朗 · 24 kHz」因 int8 量化底噪偏重已撤下，不再提供），都放在 GitHub 发布页，下载可断点续传、校验 sha256，解到本机 Emendleaf 数据目录的 voices 文件夹（安卓版在应用私有目录）；Windows 桌面版与安卓版可用（网页版用浏览器自带的系统语音）。带多角色的包朗读时旁白用旁白声线，引号里的对白按说话人分配：靠书中人名和「说 / 道 / 问 / 答…」判断，同一本书里一个角色固定一种声线、互不复用（最多 12 位），判不出说话人的句子用旁白声线。说话人可能认错，声线的性别 / 年龄 / 语气也可能和角色对不上，只是朗读效果，请以原文为准。声线在软件内用 CPU 逐句合成（比系统语音慢一些），不联网、不上传；「停用」只切回系统语音，包还留在本机，也可以删除。</p>'
     + '<h3>和人物对话是怎么来的？准吗？</h3><p>在人物卡上点「和 TA 对话」，伴读会用书中人物的口吻回答你；用的是你在「AI 接口设置」里配的接口，或 Windows 版 / 安卓版里下载的离线伴读模型（都没配会提示先配置）。每次只发：扮演要求、人物名与别名、离线抽出的关系摘要、书里提到 TA 的最多 10 句原句、最近 14 条对话；不发全书、不带设备标识，用本机 127.0.0.1 模型时内容不出这台设备。对话按「书 + 人物」存在本机，最多保留最近 40 条，可随时清空。<b>这是 AI 扮演，可能偏离原文里的人物，也可能有错误、遗漏或误读</b>，不是原著内容，请以原书为准。</p>'
-    + '<h3>导师团是什么？和「和人物对话」有什么不同？</h3><p>导师团是 0.18–0.20 加的陪读视角：历史、文学、科学三位<b>现代学科导师</b>（可自定义），围着眼前这一句、这一段或这一章来读，不是书中人物也不是名人扮演；「和人物对话」则是用书中人物的口吻聊天。入口在首页「这一版的重点」与顶栏「导师团」、句读卡 / 选区浮条 / 右键的「问导师」以及「伴读」面板顶部的导师团卡片，里面有问导师、导师圆桌、苏格拉底追问、章节思考题、读后复盘和导师记录。</p>'
+    + '<h3>导师团是什么？和「和人物对话」有什么不同？</h3><p>导师团是 0.18–0.20 加的陪读视角：历史导师梁知远、文学导师苏清和、科学导师方以衡三位<b>现代学科导师</b>（可自定义），围着眼前这一句、这一段或这一章来读，不是书中人物也不是名人扮演；「和人物对话」则是用书中人物的口吻聊天。入口在首页「这一版的重点」与顶栏「导师团」、句读卡 / 选区浮条 / 右键的「问导师」以及「伴读」面板顶部的导师团卡片，里面有问导师、导师圆桌、苏格拉底追问、章节思考题、读后复盘和导师记录。</p>'
     + '<h3>导师团会发全书吗？要花几次调用？</h3><p>不会发全书：问导师只发所选句段、离线检索到的至多 12 句相关原句、已有预读与你的问题；圆桌另发三位导师自己的看法；章节思考题只发本章原文节选与已有预读；读后复盘只发书名、作者、目录、主要人物与已有预读小结，不发原文；追问带上前几轮对话。不带设备标识；用本机离线模型时内容不出这台设备。调用次数：单导师 1 次；圆桌不互评 4 次（3 看法 + 1 归纳）、互评 7 次（加 3 次互评），面板上会先写明，随时可停止；思考题 / 复盘各 1 次。费用由你选的接口按账单收取；结果多为 AI 推断，可能有错误、遗漏或误读，请以原书为准。</p>'
     + '<h3>自定义导师存在哪？本机小模型能开圆桌吗？</h3><p>自定义导师只存名字与一句侧重点，放在本机 localStorage，换设备或清数据前请留意。Windows 版与安卓版的离线小模型可以开单导师问答与苏格拉底追问；圆桌要 4–7 次较长调用、思考和复盘也要读较长的材料，建议用在线接口（界面会提示先配置或换接口）。</p>'
     + '<h3>人物小传、关系解读和「问 TA 的事」会发什么？准吗？</h3><p>都走同一个伴读接口或本机模型，默认不配置就不联网。人物小传发送人物名与别名、出场次数与章节、离线抽出的关系摘要、书中提到 TA 的最多 12 句相关原句与少量已有预读片段；关系解读发送两人之间的明确关系句、同场句与各自资料；「问 TA 的事」发送这些资料与你的问题；脉络里每章的「人物动向」只发送本章关键句、出场与关系线索、已有预读。都不发全书、不带设备标识；用本机 127.0.0.1 模型时内容不出这台设备。结果由 AI 推断，<b>可能有错误、遗漏或误读</b>，请以原书为准；缓存只存在本机，可在对应窗口重新生成。</p>'
-    + '<h3>今日回顾和整书学习卡是什么？</h3><p>「今日回顾」在「伴读」面板的划线笔记区，按当天日期从你的划线、想法和标签里挑至多 8 条回看，纯离线、不发请求；「整书学习卡 Markdown」在「修改 → 导出」，把人物、关系、脉络、已缓存的小传 / 关系解读 / 人物动向、划线笔记与导师记录合成一份 Markdown 方便带走（其中 AI 生成的内容同样可能有错误、遗漏或误读）。想只看领读员的归纳，可用「导师记录」或「修改 → 导出」里的「阅读笔记 Markdown」：把全书圆桌的领读员归纳按章节汇成一本阅读笔记。</p>'
-    + '<h3>「共读」是什么？会发什么？准吗？</h3><p>共读是 1.6 加的陪读视角，1.7 扩成书友会：一位<b>领读员</b>和六位 AI 书友（阿岩、小禾、老周、林见秋、阿澈、小鹿，性格、职业、读书习惯各不相同，可在侧栏勾选谁参加）先把当前一章读完，提前划重点句、写想法、提问和互相讨论，页面里按人分色下划线与「想法条」呈现；点开是共读卡片，可以「赞同」、写下自己的<b>想法</b>并「让书友回应」，或「就这句开圆桌」。发什么：只在点「领读本章 / 后 5 章 / 整本共读」时把<b>当前章原文</b>（一章超过单次上限时自动按段分开细读再合并，每段只发本段原文）与书名作者发给伴读接口或本机模型，普通一章 1 次调用、长章按段数调用；「让书友回应」只发那一句原文、这条想法与你的想法，再 1 次调用；不带设备标识，不发全书。没配接口时领读员用离线规则划重点句，不联网，书友划线/讨论/回应需配接口。内容由 AI 生成，<b>可能有错误、遗漏或误读</b>；书友是 AI 扮演的读者，引句已逐字核对原文，仍请以原书为准。</p>'
+    + '<h3>今日回顾和整书学习卡是什么？</h3><p>「今日回顾」在「伴读」面板的划线笔记区，按当天日期从你的划线、想法和标签里挑至多 8 条回看，纯离线、不发请求；「整书学习卡 Markdown」在「修改 → 导出」，把人物、关系、脉络、已缓存的小传 / 关系解读 / 人物动向、划线笔记与导师记录合成一份 Markdown 方便带走（其中 AI 生成的内容同样可能有错误、遗漏或误读）。想只看顾引舟的归纳，可用「导师记录」或「修改 → 导出」里的「阅读笔记 Markdown」：把全书圆桌的顾引舟归纳按章节汇成一本阅读笔记。</p>'
+    + '<h3>「共读」是什么？会发什么？准吗？</h3><p>共读是 1.6 加的陪读视角，1.7 扩成书友会：一位领读员<b>顾引舟</b>和六位 AI 书友（阿岩、小禾、老周、林见秋、阿澈、小鹿，性格、职业、读书习惯各不相同，可在侧栏勾选谁参加）先把当前一章读完，提前划重点句、写想法、提问和互相讨论，页面里按人分色下划线与「想法条」呈现；点开是共读卡片，可以「赞同」、写下自己的<b>想法</b>并「让书友回应」，或「就这句开圆桌」。发什么：只在点「领读本章 / 后 5 章 / 整本共读」时把<b>当前章原文</b>（一章超过单次上限时自动按段分开细读再合并，每段只发本段原文）与书名作者发给伴读接口或本机模型，普通一章 1 次调用、长章按段数调用；「让书友回应」只发那一句原文、这条想法与你的想法，再 1 次调用；不带设备标识，不发全书。没配接口时顾引舟用离线规则划重点句，不联网，书友划线/讨论/回应需配接口。内容由 AI 生成，<b>可能有错误、遗漏或误读</b>；书友是 AI 扮演的读者，引句已逐字核对原文，仍请以原书为准。</p>'
     + '<p class="sign">还有没写到的，请直接反馈；这一版先这样，按你的意见继续改。</p>',
     '<h3>Which formats are supported?</h3><p>TXT (UTF-8 / UTF-16 / GB18030 detected automatically), EPUB (text extracted in spine order and split into chapters), PDF (text layer; on-device OCR for scanned copies), MOBI / AZW / AZW3 (unencrypted, not Huff/CDIC), DOCX, HTML and plain-text Markdown. A <b>ZIP archive</b> also works as a book box: the books inside are unpacked and imported one by one, while images and system thumbnails are skipped; password-protected, ZIP64 or nested archives need to be unpacked by hand first. RAR / 7Z archives are not supported yet — you are told to unpack them first. PDF is read from its text layer first; when there is no text layer (scanned or image-only), the pages are OCR-ed on this device — the Android APK and the Windows build bundle the OCR pack (about 29 MB), so it works right after import with no download; the web build offers “Download &amp; OCR” and downloads the pack of about 29 MB once, then works offline; OCR runs locally and the PDF is never uploaded; you can stop at any time, and results may contain misread, missing or out-of-order characters that you can correct in place; PDFs that do have a text layer skip OCR as before; KF8-only AZW3 or Huff/CDIC MOBI should be converted to EPUB with Calibre (free) first; DRM-protected files cannot be read. Images and complex layout inside EPUB are not restored yet; “Export EPUB” builds a fresh EPUB (revised) from the current text — TXT books can be exported as EPUB too — and never touches your original file.</p>'
     + '<h3>How are books shelved when I import a folder?</h3><p>“Import folder” on the top bar (or at the top of the “More” menu on narrow windows), “Shelf → Import folder”, or dragging a folder into the window (on the web, Windows and Android builds the system folder picker lets you choose one) walks that folder and all its subfolders: each <b>top-level subfolder</b> becomes a shelf of the same name (an existing shelf with that name is reused), and books in deeper subfolders join that shelf; if the picked folder holds books directly (no subfolder), a shelf named after that folder is made; books inside ZIP archives stay in “All”. Hidden files and system folders such as __MACOSX or node_modules are skipped; you are told how many unsupported files were skipped.</p>'
@@ -5585,24 +5589,24 @@ var DOCS = {
     + '<h3>Do the AI features need the internet? Are they safe?</h3><p>AI rewrite, companion pre-read, explain, ask a word, explain character and follow-up are all <b>off by default</b> and <b>carry no key</b>: use your own OpenAI-compatible endpoint (enter URL, model and key in “More → Companion &amp; AI settings”; the key stays on this device and is never written into exports), or the offline companion model downloaded inside the Windows or Android build. Only when you press the button is that small piece (the paragraph / the chapter / the sentence or character-related quotes plus your question) sent out — never the whole book, no device identifiers; with a local 127.0.0.1 model (the in-app offline companion, or Ollama / LM Studio that you installed) nothing leaves this device. Configure nothing, press nothing — no request at all; “Download &amp; use” only fetches the model file itself from hf-mirror / Hugging Face, never your books, and sends no device identifiers. AI output is a hint; you decide how to use it.</p>'
     + '<h3>What are character voices? Do I need to download them?</h3><p>Character voices give reading aloud a better-sounding, “several people reading” feel. There are three half-built-in voice packs, downloaded on demand from <b>Read-aloud settings</b> (the gear next to “▶ Read” on the bottom bar; one pack active at a time), and every pack reads both Chinese and English: <b>Hi-fi · 24 kHz</b> (309.0 MB, 24 kHz, narrator + 12 character voices, the uncompressed model; about 388 MB unpacked), <b>Warm · 44 kHz</b> (164.5 MB, 44.1 kHz single soft female voice; about 191 MB unpacked), <b>Natural · 16 kHz</b> (122.0 MB, 16 kHz single voice for Chinese and English, the fastest; about 143 MB unpacked). All three together are about 596 MB (595,545,083 bytes; “Clear · 24 kHz” was withdrawn over quantization noise and is no longer offered) on the GitHub release; downloads are resumable and sha256-checked and unpack into the voices folder of Emendleaf’s data directory (app-private storage on Android); available in the Windows desktop and Android builds (the web build uses the browser’s system voices). With a multi-voice pack, narration uses the narrator voice and quoted dialogue is assigned per speaker from names and cues such as “said / asked / answered…”; within a book each character keeps one voice and voices are not reused (up to 12), and sentences without a clear speaker use the narrator. A misread speaker gets the wrong voice, and a voice’s gender, age or tone may not match the character — it is a reading effect only; trust the text. Voices are synthesised on this device on CPU sentence by sentence (slower than system voices), offline, nothing uploaded; “Turn off” only goes back to system voices, and the pack stays on this device until you delete it.</p>'
     + '<h3>Where does chatting with a character come from? Is it accurate?</h3><p>Press “Chat with them” on a character card and the companion answers in the character’s voice, using the endpoint you entered in “AI settings” or the offline companion model downloaded in the Windows or Android build (if neither is set, you are asked to configure one first). Each message sends only: the role instruction, the character’s name and aliases, the relation notes drawn offline, up to 10 sentences from the book that mention them, and the last 14 chat messages — never the whole book, no device identifiers, and with a local 127.0.0.1 model nothing leaves this device. Chats stay on this device per book and character, the last 40 messages are kept, and you can clear them at any time. <b>This is AI role-play: it may drift from the character in the text and may be wrong, incomplete or misleading.</b> It is not the original work — trust the book.</p>'
-    + '<h3>What is the mentor circle? How does it differ from “Chat with them”?</h3><p>Added in 0.18–0.20, the mentor circle gives you three <b>modern subject mentors</b> — History, Literature and Science (plus your own custom mentor) — to read the sentence, passage or chapter in front of you; they are subject lenses, not characters in the book and not celebrity role-play. “Chat with them” instead talks in a character’s voice. Open it from “Mentor” on the sentence card, the selection bar or the right-click menu, or the “Mentor circle” card at the top of the “Companion” panel — Ask a mentor, Roundtable, Socratic, Chapter questions, Book review and Records.</p>'
+    + '<h3>What is the mentor circle? How does it differ from “Chat with them”?</h3><p>Added in 0.18–0.20, the mentor circle gives you three <b>modern subject mentors</b> — Liang Zhiyuan (history), Su Qinghe (literature) and Fang Yiheng (science), plus your own custom mentor — to read the sentence, passage or chapter in front of you; they are subject lenses, not characters in the book and not celebrity role-play. “Chat with them” instead talks in a character’s voice. Open it from “Mentor” on the sentence card, the selection bar or the right-click menu, or the “Mentor circle” card at the top of the “Companion” panel — Ask a mentor, Roundtable, Socratic, Chapter questions, Book review and Records.</p>'
     + '<h3>Does the mentor circle send the whole book? How many calls does it cost?</h3><p>Never the whole book: Ask a mentor sends the chosen passage, up to 12 related sentences found offline, existing pre-read material and your question; the roundtable also sends the three mentors’ own views; chapter questions send an excerpt of that chapter and its pre-read material; the post-reading review sends only the title, author, chapter list, main characters and existing pre-read summaries — no full text; Socratic turns carry the earlier dialogue. No device identifiers; with the in-app offline model nothing leaves this device. Calls: 1 for a single mentor; the roundtable 4 (3 views + 1 summary) without peer review or 7 with it (3 reviews), stated up front on the panel, and you can stop any time; questions and review are 1 call each. Your provider bills you; output is AI inference and may be wrong, incomplete or misleading — trust the book.</p>'
     + '<h3>Where are custom mentors stored? Can the local model run the roundtable?</h3><p>A custom mentor keeps only a name and one line of focus in this device’s localStorage; mind that before switching devices or clearing data. The Windows and Android offline small model handles single-mentor Q&amp;A and Socratic turns; the roundtable needs 4–7 longer calls, and questions and review read longer material, so an online endpoint is recommended (the dialog tells you when to configure or switch).</p>'
     + '<h3>What do the character portrait, relation reading and “Ask about them” send? Are they accurate?</h3><p>All use the same companion endpoint or local model; with nothing configured, nothing goes online. A portrait sends the name and aliases, chapter mentions, offline relation notes, up to 12 related sentences from the book and a little existing pre-read; a relation reading sends the explicit relation sentences between the two, co-mention sentences and each character’s notes; “Ask about them” sends those notes and your question; a chapter’s “movements” note sends only that chapter’s key lines, cast and relation clues and its pre-read. Never the whole book, no device identifiers; with a 127.0.0.1 model nothing leaves this device. Output is AI inference and <b>may be wrong, incomplete or misleading</b> — trust the book; cached results stay on this device and can be regenerated in the same dialog.</p>'
-    + '<h3>What are Today’s review and the study pack?</h3><p>“Today’s review” sits in the highlights area of the “Companion” panel and picks up to 8 of your highlights, notes and tags for the day — fully offline, no request. “Study pack (Markdown)” under “Edit → Export” gathers characters, relations, the story outline, cached portraits / relation readings / chapter movements, highlights and mentor records into one Markdown file to take away (AI-generated parts may likewise be wrong, incomplete or misleading). To keep just the lead reader’s summaries, use “Compile reading notes” under “Mentor records” or “Reading notes (Markdown)” under “Edit → Export”: the book’s roundtable lead-reader summaries gathered by chapter into one reading note.</p>'
-    + '<h3>What is the reading circle? What does it send? Is it accurate?</h3><p>Added in 1.6 and grown into a book club in 1.7: a <b>lead reader</b> and six AI co-readers (Yan, He, Zhou, Lin, Che and Lu — different personalities, jobs and reading habits; tick who takes part in the side panel) read the current chapter first — underlining key lines, writing notes, asking and answering questions — shown as reader-coloured underlines and note strips in the text; open one for the reading-circle card, Agree, write your own <b>thought</b> and “Let them respond”, or open the mentor roundtable on that line. What is sent: only when you press “Pre-read this chapter / Next 5 / Whole book” is the <b>current chapter’s text</b> (truncated if very long) with title and author sent to your companion endpoint or local model, usually one call per chapter; “Let them respond” sends only that line, the note and your thought in one more call; no device identifier, never the whole book. With no endpoint the lead reader underlines by offline rules and nothing goes online; co-reader highlights, discussions and replies need an endpoint. The content is AI-generated and <b>may be wrong, incomplete or misread</b>; the co-readers are AI-played readers and quotations are checked word for word against the text, but the book itself is the authority.</p>'
+    + '<h3>What are Today’s review and the study pack?</h3><p>“Today’s review” sits in the highlights area of the “Companion” panel and picks up to 8 of your highlights, notes and tags for the day — fully offline, no request. “Study pack (Markdown)” under “Edit → Export” gathers characters, relations, the story outline, cached portraits / relation readings / chapter movements, highlights and mentor records into one Markdown file to take away (AI-generated parts may likewise be wrong, incomplete or misleading). To keep just Gu Yinzhou’s summaries, use “Compile reading notes” under “Mentor records” or “Reading notes (Markdown)” under “Edit → Export”: every roundtable summary from Gu Yinzhou in the book, gathered by chapter into one reading note.</p>'
+    + '<h3>What is the reading circle? What does it send? Is it accurate?</h3><p>Added in 1.6 and grown into a book club in 1.7: a lead reader, <b>Gu Yinzhou</b>, and six AI co-readers (Yan, He, Zhou, Lin, Che and Lu — different personalities, jobs and reading habits; tick who takes part in the side panel) read the current chapter first — underlining key lines, writing notes, asking and answering questions — shown as reader-coloured underlines and note strips in the text; open one for the reading-circle card, Agree, write your own <b>thought</b> and “Let them respond”, or open the mentor roundtable on that line. What is sent: only when you press “Pre-read this chapter / Next 5 / Whole book” is the <b>current chapter’s text</b> (truncated if very long) with title and author sent to your companion endpoint or local model, usually one call per chapter; “Let them respond” sends only that line, the note and your thought in one more call; no device identifier, never the whole book. With no endpoint Gu Yinzhou underlines by offline rules and nothing goes online; co-reader highlights, discussions and replies need an endpoint. The content is AI-generated and <b>may be wrong, incomplete or misread</b>; the co-readers are AI-played readers and quotations are checked word for word against the text, but the book itself is the authority.</p>'
     + '<p class="sign">Anything not covered here? Just ask — this is 1.1 — and it keeps improving with your feedback.</p>'
   ] },
   disclaimer: { title: ['免责声明', 'Disclaimer'], html: [
     '<p>本软件为本地电子书阅读与辅助整理工具（1.1），不是任何阅读平台或作品的官方产品，与任何第三方品牌无关联；不从任何阅读平台抓取数据。</p>'
-    + '<p>人物识别、关系抽取与同场推测默认由离线规则自动生成（「用模型修正关系」的结果由 AI 抽取并核对原句，手动添加的由你自行填写），<b>可能存在错误、遗漏或误读</b>；伴读预读、解释、问词、追问、和人物对话、导师团（问导师、导师圆桌与领读员归纳、章节思考题、读后复盘、苏格拉底式追问）、人物小传 / 关系解读 / 人物追问 / 章节人物动向 / 用模型修正关系与 AI 改稿由你自行配置的第三方 AI 接口或本机小模型生成，<b>同样可能有错误、遗漏或误读</b>，其中和人物对话是 AI 扮演，可能偏离原文里的人物；导师团的三位导师是学科视角的 AI，不是书中人物，也不是名人扮演，它们之间的分歧与领读员的归纳只是 AI 推断。角色声线由本机语音合成模型生成，可能读错多音字或断句不当，声线如何分配、听起来像谁仅供参考。这些内容仅作为阅读时的辅助线索，不构成对原作的权威解读；修改、导出前请自行核对并保留原始文件。</p>'
+    + '<p>人物识别、关系抽取与同场推测默认由离线规则自动生成（「用模型修正关系」的结果由 AI 抽取并核对原句，手动添加的由你自行填写），<b>可能存在错误、遗漏或误读</b>；伴读预读、解释、问词、追问、和人物对话、导师团（问导师、导师圆桌与顾引舟归纳、章节思考题、读后复盘、苏格拉底式追问）、人物小传 / 关系解读 / 人物追问 / 章节人物动向 / 用模型修正关系与 AI 改稿由你自行配置的第三方 AI 接口或本机小模型生成，<b>同样可能有错误、遗漏或误读</b>，其中和人物对话是 AI 扮演，可能偏离原文里的人物；导师团的三位导师是学科视角的 AI，不是书中人物，也不是名人扮演，它们之间的分歧与顾引舟的归纳只是 AI 推断。角色声线由本机语音合成模型生成，可能读错多音字或断句不当，声线如何分配、听起来像谁仅供参考。这些内容仅作为阅读时的辅助线索，不构成对原作的权威解读；修改、导出前请自行核对并保留原始文件。</p>'
     + '<p>PDF / MOBI / AZW3 / DOCX / HTML 等格式的解析为尽力而为：扫描版 PDF 可选用本机 OCR 识别（OCR 组件是开源项目 pdfjs-dist 与 tesseract.js：安卓 APK 与 Windows 版已内置；网页版首次使用前从 npm 公共 CDN 下载，只下组件本身），识别结果<b>可能有错字、漏字或串行</b>；加密或特殊压缩的文件可能读不出；解析结果可能缺字、漏段或断行不准，请以原始文件为准。简繁转换只用于显示，按单字映射，可能存在一词多字选错的情况。</p>'
     + '<p>软件不下载、不分发版权内容；导入的书籍内容由使用者自行提供，请支持正版、遵守当地法律法规。AI 功能的费用、可用性与数据处理规则由你选择的接口提供方决定，与本软件作者无关。</p>'
     + '<p>软件按「现状」提供（MIT 许可），作者不对使用后果承担责任。使用即表示理解以上说明。</p>'
     + '<p>本软件以 MIT 许可开源，版权与署名：© 2026 永远的兰兰（Lanlan Eternal）。再分发或改编时请保留版权声明、许可声明与作者署名。</p>'
     + '<p class="sign">© 永远的兰兰（Lanlan Eternal）</p>',
     '<p>This software is a local e-book reader and study aid (1.1). It is not an official product of any reading platform or work, is not affiliated with any third-party brand, and does not scrape data from any reading platform.</p>'
-    + '<p>Character recognition, relation extraction and co-mention guesses are produced automatically by offline rules by default (“Refine relations with the model” results are extracted by an AI with each quote checked against the text, and manual ones are entered by you) and <b>may be wrong, incomplete or misleading</b>; companion pre-reads, explanations, word glosses, follow-ups, character chat, the mentor circle (asking a mentor, the mentor roundtable and the lead reader’s summary, chapter questions, the post-reading review and Socratic follow-ups), character portraits, relation readings, questions about a character, chapter movements, refining relations with the model and AI rewrite are generated by the third-party AI endpoint you configure yourself or by a local model and <b>may likewise be wrong, incomplete or misleading</b> — character chat is AI role-play and may drift from the character in the text; the three mentors are subject-lens AIs, not characters in the book and not celebrity role-play, and their disagreements and the lead reader’s summary are AI inference only. Character voices are produced by an on-device speech synthesis model; voice assignment and how a voice sounds are a reading effect only. All of it is a reading hint only and not an authoritative reading of the work; check and keep your original files before editing or exporting.</p>'
+    + '<p>Character recognition, relation extraction and co-mention guesses are produced automatically by offline rules by default (“Refine relations with the model” results are extracted by an AI with each quote checked against the text, and manual ones are entered by you) and <b>may be wrong, incomplete or misleading</b>; companion pre-reads, explanations, word glosses, follow-ups, character chat, the mentor circle (asking a mentor, the mentor roundtable and Gu Yinzhou’s summary, chapter questions, the post-reading review and Socratic follow-ups), character portraits, relation readings, questions about a character, chapter movements, refining relations with the model and AI rewrite are generated by the third-party AI endpoint you configure yourself or by a local model and <b>may likewise be wrong, incomplete or misleading</b> — character chat is AI role-play and may drift from the character in the text; the three mentors are subject-lens AIs, not characters in the book and not celebrity role-play, and their disagreements and Gu Yinzhou’s summary are AI inference only. Character voices are produced by an on-device speech synthesis model; voice assignment and how a voice sounds are a reading effect only. All of it is a reading hint only and not an authoritative reading of the work; check and keep your original files before editing or exporting.</p>'
     + '<p>Parsing of PDF / MOBI / AZW3 / DOCX / HTML and other formats is best-effort: scanned PDFs can optionally be recognised with on-device OCR (the OCR pack comes from the open-source pdfjs-dist and tesseract.js projects: the Android APK and the Windows build bundle it, while the web build downloads it once from public npm CDNs before first use — components only), and OCR results <b>may contain misread, missing or out-of-order characters</b>; encrypted or unusually compressed files may not be readable; extracted text may miss characters, paragraphs or line breaks, so trust the original file. The traditional-character display is a per-character mapping for reading only and may pick a wrong variant for some words.</p>'
     + '<p>The software does not download or distribute copyrighted content; the books you import are supplied by you. Please support lawful, licensed copies and follow the laws of your jurisdiction. Cost, availability and data handling of the AI features are governed by the provider you chose and are not the software author’s responsibility.</p>'
     + '<p>The software is provided “as is” (MIT licence) without warranty of any kind; the author accepts no liability for consequences of use. Using it means you understand the above.</p>'
@@ -5652,9 +5656,10 @@ var DOCS = {
     + '<p class="sign">© 2026 永远的兰兰 (Lanlan Eternal)</p>'
   ] },
   about: { title: ['关于 Emendleaf', 'About Emendleaf'], html: [
-    '<p><b>Emendleaf</b>（emend 校订 + leaf 书页）是一个本地阅读器（以 AI 伴读为辅）：排版够舒服，书架能一次导入整个文件夹、有封面、能改书名、能批量管理、能跨书搜划线和想法；点一句话就能划线、写想法，或让伴读解释、追问、查词；伴读还能按章预读，先告诉你这一章讲什么、有哪些生词典故；人物卡、关系图与脉络帮你随时看清“谁是谁”；也能就地把错字改掉；扫描版 PDF 可用本机 OCR 识别成文字；Windows 版与安卓版还能在「朗读设置」里按需下载半内置的<b>声线包</b>（多角色朗读或单人好声线，24 kHz / 44 kHz / 16 kHz，三个包任选），并在人物卡上和书中人物对话；以及 0.18–0.20 的<b>导师团</b>——历史 / 文学 / 科学三位现代学科导师（可自定义）、导师圆桌与领读员归纳、章节思考题、读后复盘与苏格拉底式追问，陪你逐句、逐章把书读进去。</p>'
-    + '<h3>版本</h3><p>v1.8.1 · 单文件 HTML（约 1385 KB）· Windows 桌面版（约 85 MB）· 安卓 APK（约 52 MB）· 平时离线 · 中文 / English / 中英双语</p>'
+    '<p><b>Emendleaf</b>（emend 校订 + leaf 书页）是一个本地阅读器（以 AI 伴读为辅）：排版够舒服，书架能一次导入整个文件夹、有封面、能改书名、能批量管理、能跨书搜划线和想法；点一句话就能划线、写想法，或让伴读解释、追问、查词；伴读还能按章预读，先告诉你这一章讲什么、有哪些生词典故；人物卡、关系图与脉络帮你随时看清“谁是谁”；也能就地把错字改掉；扫描版 PDF 可用本机 OCR 识别成文字；Windows 版与安卓版还能在「朗读设置」里按需下载半内置的<b>声线包</b>（多角色朗读或单人好声线，24 kHz / 44 kHz / 16 kHz，三个包任选），并在人物卡上和书中人物对话；以及 0.18–0.20 的<b>导师团</b>——历史导师梁知远、文学导师苏清和、科学导师方以衡（可自定义）、导师圆桌与领读员顾引舟的归纳、章节思考题、读后复盘与苏格拉底式追问，陪你逐句、逐章把书读进去。</p>'
+    + '<h3>版本</h3><p>v1.8.2 · 单文件 HTML（约 1420 KB）· Windows 桌面版（约 85 MB）· 安卓 APK（约 52 MB）· 平时离线 · 中文 / English / 中英双语</p>'
     + '<h3>体积目标</h3><p>单文件 HTML、Windows 桌面版与安卓 APK 都尽量比同类商业阅读器小：不内置浏览器内核，不捆绑任何密钥；安装包<b>不含模型、声线包</b>：离线伴读的运行组件（llama.cpp；Windows 约 33 MB 的 DLL，安卓为 arm64 原生库、约 30.6 MB）与声线包的语音引擎（sherpa-onnx；Windows 约 28 MB，安卓为 arm64 原生库、约 37 MB）都随 Windows 版与安卓 APK 提供；模型（2B 约 1.28 GB，手机版也用这一档；Windows 版另有 4B 大档约 2.55 GB）与声线包（三个包合计约 596 MB，单个 122–309 MB，任选）都在软件里按需下载；扫描版 PDF 的本机 OCR 组件（约 29 MB）在安卓 APK 与 Windows 版里内置，所以 APK 约 52 MB、Windows 版约 85 MB；网页版不含 OCR 组件、第一次识别扫描版时按需下载；只做阅读与辅助整理。</p>'
+    + '<h3>这一版新增</h3><p>1.8.2 把「别让人打开一本书又放下」落到三处：① <b>读前导读</b>——第一章顶上多了一张导读卡：离线先给出全书章数、字数、预计读完时间和主要人物；点「让伴读写导读」再写「这本书大概讲什么、怎么读、带着什么问题读」，不剧透后文，缓存在本机、可重写。② <b>欢迎回来</b>——隔两天以上再翻开同一本书，正文顶上出现「欢迎回来」卡：上次读到第几章、几天前、前面划了多少线写了多少想法、已出场人物，还能让伴读写一段前情提要，帮你想起来再接着读。③ <b>讲明白 · 连续追问</b>——讲明白弹窗底部多了输入框：可以接着问「他为什么不肯走」「这句和前面哪句有关」，伴读带着原文和刚才的讲解回答，追问跟着这一句存在本机。另外，窗口标题、关于页和文档里的称呼从「轻量辅助阅读器」改为「伴读阅读器」：体积仍然轻，要做的事不轻。④ <b>三位导师和领读员有了名字</b>——历史导师<b>梁知远</b>、文学导师<b>苏清和</b>、科学导师<b>方以衡</b>、领读员<b>顾引舟</b>：界面、提示词、记录与导出里统一用名字相称，导师圆桌由顾引舟归纳，共读里他先读完这一章再说两句。</p>'
     + '<h3>这一版新增</h3><p>1.8.1 把共读的划线和想法做实了，也给 Windows 版加了 4B 大档：① <b>书友会七位都划线、都写想法</b>——领读员和六位书友（阿岩、小禾、老周、林见秋、阿澈、小鹿）按各自的兴趣挑句子：阿岩盯转折、关键动作和「为什么」，小禾留意情绪和对话，老周看时代背景、规矩和伏笔，林见秋挑比喻、意象和句式，阿澈找时间、数字、因果和疑点，小鹿问基础问题、划有感叹的短句；每人划完都写一句带自己口气的评语。没配接口时先按兴趣规则划（一短章最多 20 句、七位都有份，另有一条书友之间的讨论）；用 AI 接口或本机模型时，提示词要求每位在场的书友至少划 1 句，划得太少会自动重试一次，结果不足 16 句或讨论不足 2 条的再用离线规则补齐。② <b>Windows 版 4B 大档</b>——「AI 设置」的离线模型新增 Qwen3.5-4B（Q4_K_M，约 2.55 GB，内存 8 GB 起、磁盘留 3 GB），一键下载、校验 sha256；划线和想法更密、长章预读更稳，整章 1 万字上下一次读完、不再分段（本机小模型仍是 3800 字，4B 大档上限 12000 字）；只留两档：Windows 版是 4B 大档与 2B 两档，安卓版只用 2B（1.5B 和 0.6B 生成质量有限，已去掉）。③ 没配接口时的共读横幅与提示语改成实际口径：只按兴趣规则划重点句、各写一句想法，配好接口后才会细读全章、互相讨论。</p>'
     + '<h3>这一版新增</h3><p>1.8.0 专攻<b>降低阅读难度</b>：① <b>讲明白</b>——选中读不懂的字词、句子或整段（长按或拖选），点浮条或右键的「◐ 讲明白」，伴读用大白话把「谁做了什么、什么意思」讲清楚，再给 0–3 个难词、一句读法提示；可「再讲简单点」，也可「存成想法」留在这句下面。② <b>章末小聚</b>——每章结尾多了一块小聚：领读员和书友会围着这一章各说一句最大的收获、互相接话（有同意也有不同意），再留一个问题给你；你也可以留下自己的<b>所得</b>，让 1–2 位书友接你的话。离线或没配接口时，小聚先当笔记本用，只存你的所得。③ <b>读后记</b>——读完最后一章，给这本书打 1–5 档分、写一句书评，连同划线、想法、小聚所得一起导出 Markdown（带署名）；没有公开评分榜，只有你和这本书。④ <b>首页与回到首页</b>——打开软件先停在首页，上次读的书只作为首页的「继续上次阅读」，由你自己决定要不要点开；阅读中顶栏有「首页」（或按 Esc、点左上角 Emendleaf 标志）回到首页，不再只能一路读到底。</p>'
     + '<h3>这一版新增</h3><p>1.7.0 把共读扩成<b>书友会</b>：领读员之外，书友们扩到六位——男读者<b>阿岩</b>、女读者<b>小禾</b>、退休历史老师<b>老周</b>（爱考据背景与伏笔）、文学老师<b>林见秋</b>（看结构、写法与用词）、程序员<b>阿澈</b>（逻辑控，盯时间线与前后照应）、刚毕业的<b>小鹿</b>（替新手问基础问题）。他们性格、职业、读书习惯各不相同，划不同种类的句子、用自己的口气说话，会互相补充也会意见不同。侧栏「共读」里可以勾选谁参加（领读员固定），每章按当前名单一次生成。正文划线按人分色，段落下的「想法」条点开是<b>共读卡片</b>：除了「赞同」「就这句开圆桌」「看原文」，现在还多了<b>想法区</b>——在任意一句下写下你的想法并「发布」，再点「让书友回应」，1–2 位书友会针对你说的内容回你（可以补充、温和反对或提示一句原文）；你的想法和书友的回应都存在本机，可按「我的想法」筛选，也会写进导出的共读记录。书友们是 AI 扮演的读者，内容可能有错误或误读，请以原书为准。</p>'
@@ -5664,15 +5669,16 @@ var DOCS = {
     + '<h3>许可与署名</h3><p><b>MIT License</b> · © 2026 永远的兰兰（Lanlan Eternal）· 永久免费</p>'
     + '<p class="muted">MIT 许可允许任何人免费使用、复制、修改、合并、发布、分发、再授权及销售本软件，<b>唯一的强制义务是保留版权声明与许可声明</b>：「© 2026 永远的兰兰（Lanlan Eternal）」署名与界面里的作者署名请勿移除或替换；软件按「现状」提供，不附带任何担保。完整 MIT 全文见「开源与许可」。</p>'
     + '<p class="sign">名字取“会校订的书页”。这一版先这样，功能和措辞都会继续改。</p>',
-    '<p><b>Emendleaf</b> (emend + leaf) is a local reading companion with AI-assisted reading: comfortable typesetting; a shelf that can import a whole folder at once, shows cover thumbnails, lets you edit titles, manage books in batches and search highlights and notes across books; tap a sentence to highlight it, add a note, or have the companion explain it, take a follow-up or gloss a word; the companion can also pre-read chapter by chapter (what happens, hard words and allusions); character cards, a relations map and chapter threads keep “who’s who” at hand; you can fix typos right where you read; and scanned PDFs can be read with on-device OCR. On the Windows and Android builds you can also switch reading aloud to a half-built-in set of character voices (a narrator plus per-speaker dialogue voices) chat with a character from its card, and — new in 0.18–0.20 — the <b>mentor circle</b>: three modern subject mentors (History, Literature, Science; add your own), a three-mentor roundtable with a lead reader’s summary, chapter questions, a post-reading review and Socratic follow-ups.</p>'
-    + '<h3>Version</h3><p>v1.8.1 · single-file HTML (about 1385 KB) · Windows desktop build (about 85 MB) · Android APK (about 52 MB) · offline by default · 中文 / English / bilingual</p>'
+    '<p><b>Emendleaf</b> (emend + leaf) is a local reading companion with AI-assisted reading: comfortable typesetting; a shelf that can import a whole folder at once, shows cover thumbnails, lets you edit titles, manage books in batches and search highlights and notes across books; tap a sentence to highlight it, add a note, or have the companion explain it, take a follow-up or gloss a word; the companion can also pre-read chapter by chapter (what happens, hard words and allusions); character cards, a relations map and chapter threads keep “who’s who” at hand; you can fix typos right where you read; and scanned PDFs can be read with on-device OCR. On the Windows and Android builds you can also switch reading aloud to a half-built-in set of character voices (a narrator plus per-speaker dialogue voices) chat with a character from its card, and — new in 0.18–0.20 — the <b>mentor circle</b>: three modern subject mentors — Liang Zhiyuan (history), Su Qinghe (literature) and Fang Yiheng (science); add your own — a three-mentor roundtable with Gu Yinzhou’s summary, chapter questions, a post-reading review and Socratic follow-ups.</p>'
+    + '<h3>Version</h3><p>v1.8.2 · single-file HTML (about 1420 KB) · Windows desktop build (about 85 MB) · Android APK (about 52 MB) · offline by default · 中文 / English / bilingual</p>'
     + '<h3>Size goal</h3><p>The single-file HTML, the Windows desktop build and the Android APK all aim to stay smaller than comparable commercial readers: no bundled browser engine, no bundled key; the installer <b>carries no model and no voice pack</b> — the Windows and Android builds ship the offline companion runner (llama.cpp; about 33 MB of DLLs on Windows, about 30.6 MB of arm64 native libraries in the Android APK), and the voice engine (sherpa-onnx; about 28 MB on Windows, about 37 MB of arm64 native libraries in the Android APK) also ships with the Windows and Android builds, while models (2B, about 1.28 GB, also used on Android; plus a 4B tier of about 2.55 GB on Windows) and voice packs (three packs, about 596 MB in all, 122–309 MB each, pick any) are downloaded on demand inside the app; the OCR pack for scanned PDFs (about 29 MB) is bundled in the Android APK (about 52 MB) and in the Windows build (about 85 MB), and in the web build it is downloaded the first time a scanned PDF is recognised. Just reading and study aids.</p>'
+    + '<h3>New in this version</h3><p>1.8.2 puts “never let a reader open a book and give up” into three places: ① <b>Before you start</b> — a guide card sits above chapter one: offline it shows chapters, length, estimated finishing time and main characters; press “Write a guide” and the companion adds what the book is about, how to approach it and a question to carry (no spoilers; cached on this device, rewriteable). ② <b>Welcome back</b> — reopen a book after two or more days away and a card tells you which chapter you were on, how long ago, how many highlights and notes lie behind you, who has appeared — and the companion can write a short recap to remind you where you were. ③ <b>Plain words · follow-ups</b> — the Plain words dialog now has an input at the bottom: keep asking (why won’t he leave? how does this line connect to earlier ones?) and the companion answers with the paragraph, the selected lines and its earlier explanation in view; follow-ups are saved with that note on this device. The title bar, About page and docs now say “reading companion” instead of “lightweight reading companion”: still light in size, not light in what it set out to do. ④ <b>Three mentors and the lead reader now have names</b> — Liang Zhiyuan (history mentor), Su Qinghe (literature mentor), Fang Yiheng (science mentor) and Gu Yinzhou (lead reader). Interface, prompts, records and exports call them by name; Gu Yinzhou sums up the roundtable and opens each chapter’s reading circle.</p>'
     + '<h3>New in this version</h3><p>1.8.1 makes co-reading highlights and thoughts real for the whole club, and adds a 4B tier to the Windows build: ① <b>All seven in the club highlight and write</b> — the lead reader and the six co-readers (Yan, He, Zhou, Lin, Che, Lu) pick sentences by their own interests: Yan watches turns, key actions and “why”; He notices feelings and dialogue; Zhou looks at period detail, rules and foreshadowing; Lin picks out metaphors, imagery and sentence craft; Che follows time, numbers, causes and doubts; Lu asks beginner questions and marks short exclamatory lines. Each writes a short thought in their own voice. Without an endpoint the highlights come from interest rules (up to 20 sentences in a short chapter, all seven take part, plus one thread among co-readers); with an AI endpoint or a local model the prompt asks every co-reader to mark at least one line, a thin answer is retried once, and anything still under 16 highlights or 2 threads is topped up by the offline rules. ② <b>A 4B tier on Windows</b> — the offline model list in AI settings adds Qwen3.5-4B (Q4_K_M, about 2.55 GB, 8 GB RAM+, 3 GB free disk), one-click download with sha256 check; denser highlights and thoughts, steadier long-chapter pre-reads, and a chapter of about 10,000 characters is read in one pass without chunking (small local tiers stay at 3,800 characters; the 4B tier allows 12,000). Two tiers only: the Windows build keeps Qwen3.5-2B and Qwen3.5-4B, while the Android build uses only Qwen3.5-2B (the 1.5B and 0.6B tiers are dropped as their output was of limited value, leaving a simpler list). ③ The offline co-reading banners and tips now say what really happens: key lines are picked by interest rules and each reader adds a short thought; close reading and discussion need an endpoint.</p>'
     + '<h3>New in this version</h3><p>1.8.0 is about <b>making the book easier to read</b>: ① <b>Plain words</b> — select any word, sentence or passage you are stuck on and press “◐ Plain words” in the selection bar or right-click menu; the companion says in plain everyday language who does what and what it means, adds 0–3 hard words and one reading tip; press “Even simpler” to simplify again or “Save as note” to keep it under that line. ② <b>End-of-chapter gathering</b> — at the end of every chapter the club sits down for a few lines: one takeaway each, a line or two of agreement and disagreement, and a question for you; you can leave your own <b>takeaway</b> and 1–2 co-readers respond to it. Offline, or without an endpoint, it still works as a notebook for your takeaway. ③ <b>Reading note</b> — at the end of the last chapter rate the book from 1–5 and write a line you want to keep, then export it with your highlights, notes and gathering takeaways as Markdown (signed); no public scoreboard, just you and the book. ④ <b>Home first</b> — every launch stops on the home screen, with the last book offered as “Continue reading” for you to open or ignore; while reading, press “Home” in the top bar (or <code>Esc</code>, or the Emendleaf mark) to go back.</p>'
     + '<h3>New in this version</h3><p>1.7.0 grows the reading circle into a <b>book club</b>: besides the lead reader there are now six co-readers — <b>Yan</b> (male reader), <b>He</b> (female reader), <b>Zhou</b> (a retired history teacher who loves context and foreshadowing), <b>Lin</b> (a literature teacher who watches structure, craft and wording), <b>Che</b> (a software engineer, logic-minded, tracking timelines and callbacks) and <b>Lu</b> (a recent graduate who asks the basic questions for newcomers). Each has their own personality, job and reading habit, underlines different kinds of lines, writes in their own voice, and they add to or disagree with each other. In the side-panel “Reading circle” tab you can tick who takes part (the lead is fixed); each chapter is generated once from the current list. Underlines are coloured per reader, and tapping a “thought” strip opens the <b>reading-circle card</b>: besides “Agree”, “Roundtable on this line” and “Show in text”, there is now a <b>thought section</b> — write your own thought under any line, press “Post”, then “Let them respond” and 1-2 co-readers reply to what you actually said (adding, gently disagreeing, or pointing to a line). Your thoughts and their replies are kept on this device, can be filtered with “My thoughts”, and are included in the exported reading-circle notes. The co-readers are AI-played readers — content may be wrong or misread; trust the book.</p>'
     + '<h3>New in this version</h3><p>1.6.0 adds the <b>reading circle</b>: the <b>lead reader</b> no longer only sums up the roundtable — they read the whole chapter ahead of you, say at the top why the chapter is worth reading, where it is hard and what is enjoyable (the <b>reading list</b>), and <b>underline key lines in the text before you get there</b>. Two fellow readers join in: <b>Yan</b> (male; analytical, asks why) and <b>He</b> (female; careful, underlines lines with flavour and answers Yan) — together with the lead reader they underline, write notes, ask questions and discuss. Underlines are coloured by reader (dashed = a question), note strips sit under each paragraph, and tapping one opens the full quotation and discussion with “Agree” and “Open roundtable on this line”; the side panel gains a “Reading circle” tab (this chapter / next 5 / whole book, filter by reader, export as Markdown, hide underlines, clear). With no AI endpoint the lead reader underlines by offline rules first; Yan and He are AI fellow readers — content may be wrong or misread, the book itself is the authority.</p>'
     + '<h3>New in this version</h3><p>1.5.1 smooths out <b>editing characters</b> after feedback: ① An <b>alias</b> is not a new character and not a separately added “custom character” — it is another name for the same person (pet name, nickname, short form…); clicking it in the text opens that same person’s card. On a character card, tap an alias chip or “Edit aliases” to change one line at a time, tap × to remove an alias, or “Add alias” for a new one; a removed alias is not brought back by the offline rules or the model (before, aliases could only be added, never edited or removed). ② Every relation now has <b>Edit</b> (on character cards and when tapping a character or a line on the map) to change the two people, the relation word or the quoted sentence without deleting and re-adding; an edited relation is marked “manual”. ③ “Merge into the chosen character” in the right-click “Mark as a character or alias” dialog and “Merge into chosen” at the bottom of a character card are now type-to-search boxes: type a character, tap a suggestion, then confirm — no scrolling a long drop-down list.</p><p>1.5.0 reworks the <b>relations map</b>: instead of a screen of identical circles, it now reads like a character map from a book — <b>Network</b> (the default) sets the centre character in the middle and lays the rest out in rings by how closely they relate — the closer the ring, the more direct the link, same colour = one relation circle, a big card for the centre, medium cards for major figures, small tags for the rest, characters not linked to the network gathered in a dashed box below, co-mention dashes off unless ticked; <b>Groups</b> frames each relation circle and gathers unconnected characters under “Others”; <b>Tree</b> spreads level by level from the focus character (children sit below their parent, connectors run on a left rail that never crosses a card; people not linked to the main tree gather in a dashed box below); <b>Focus</b> draws the current focus character as a big card (initial avatar and mention count), major figures as medium cards and the rest as small tags; lines are coloured by the kind of relation (family / romance / mentor-friend / rivals / other), relation words read from the focus character’s side, up to 6 people per sheet with Prev / Next paging when there are more. All four zoom with pinch or wheel and pan by dragging, with ＋ / － / reset below the map on the right, and a legend and reading notes under the map. A finished map can be <b>exported as a PNG image</b> (2× crisp, light paper, title, legend and footnote included) or an <b>SVG</b> (scalable, printable). Character portraits export as Markdown one by one or all at once, and an unwritten portrait can still export that character’s offline notes (relations and sentences). Web and Windows builds: the top bar now has an “Import folder” button (in the “More” menu on narrow windows), and the “More” menu lists “Import folder” and “Import files” at the top. Android: “Import folder” on the shelf now works — the system folder picker lets you choose a folder and the app walks it for books (TXT / EPUB / PDF / MOBI / AZW3 / DOCX / HTML), still turning each top-level subfolder into a shelf of its own (books sitting directly in the picked folder get a shelf named after that folder); while reading, the phone’s Back button saves your place and returns to the home screen with the shelf open, and a second press exits the app.</p><p>1.4.1 reworks <b>Add relation</b>: both names are now type-to-search boxes (names and aliases match; manually added characters show up too, listed first and tagged “manual”); opening it from a character card, the relation map or a character portrait pre-fills the current character; relation words come with quick-pick chips and accept anything you type.</p><p>1.4.0 brings the <b>half-built-in offline companion</b> to the Android build: the APK bundles the open-source llama.cpp runner (about 30.6 MB of arm64 native libraries, no model), and pressing “Download &amp; use” in “Companion &amp; AI settings” fetches a Qwen model into the app’s private storage — three tiers: the stronger Qwen3.5-2B (about 1.28 GB), the main Qwen2.5-1.5B-Instruct (about 0.99 GB) or the smallest Qwen3-0.6B (about 0.40 GB); 8 MB parallel chunks, resumable, sha256-checked, then a local 127.0.0.1 server starts and connects itself — no key, nothing leaves the phone; “Refine relations with the model”, companion pre-reads, explain, the mentor circle and character chats can all use it. Also fixes <b>offline character recognition</b>: translated names (Ursula, Aureliano, Amaranta…) and names with a middle dot (José Arcadio Buendía) are no longer clipped or missed, and a cast list such as “X — Y’s wife / eldest son” now yields relations; every row in the People list has a “✦ Bio” shortcut. The top bar also has “Portraits” — one tap lists every character (marked written / not yet) and opens a portrait straight away; selecting a name in the text offers Character card / Portrait from the toolbar or right-click menu; portraits can be exported as Markdown (one from the portrait dialog, all from More → Export portraits as Markdown or the Portraits dialog). <b>The offline-model download is one tap away too</b>: the first card on the home screen (“⬇ Offline model”) and “Offline model download” in the More menu open the three tiers with “Download &amp; use” straight away (Android and Windows builds).</p><p>1.3.0 reworks <b>character relations</b> for the “relation lines are inaccurate or nearly useless” problem: ① “✦ Refine relations with the model” (above the relations map and in the People panel) uses your companion endpoint or local model to read the text chapter by chapter — it first finds characters (full name, aliases, a one-phrase note) and then explicit relations. Choose the first 6 chapters for a quick try, the whole book (batched, at most 40 batches — the 40 with the most character mentions if there are more), or specific chapters; each batch is about 1,800 characters and one request, and you can stop at any time, keeping what was found. Every relation must come with a sentence that <b>appears word for word in the text</b>; anything without one is dropped instead of guessed by rules alone. New names found by the model are added to the cast and marked in the text. ② Each relation shows its source — “rule”, “model” or “manual” — and can be <b>removed</b> one by one from the map or a character card; “Clear model results” in the dialog removes only what the model added and keeps rule-based and manual ones. ③ You can <b>add by hand</b>: characters, aliases (merging a mis-split name back into the right person) and relations (with an optional sentence from the book, checked against the text); select a name in the text and right-click “Mark as a character name”. ④ Model results and manual edits are stored on this device with the book; nothing goes online by default — only pressing “Refine relations with the model” sends the selected chapters’ passages to your own endpoint or local model (one batch at a time, never other chapters, no device identifiers).  1.2.3 points voice-pack downloads at the latest release (releases/latest), so tidying old releases no longer affects voice-pack downloads. 1.2.2 fixes the version label beside “About Emendleaf” in the More menu: it used to stay at v1.1 and now follows the current version; 1.2.1 fixed two taps on phones (tapping a dotted companion term near either edge opens its gloss instead of turning the page, and tapping anywhere outside the term popup closes it together with the sentence card). 1.2 brings <b>reading aloud to the Android build</b>: ① Android now uses the phone’s own system text-to-speech (offline, on device); ② Android can also use <b>character voice packs</b> — the APK bundles the open-source sherpa-onnx engine (2.0.4, about 37 MB of arm64 native libraries), and the three packs (Hi-fi · 24 kHz / Warm · 44 kHz / Natural · 16 kHz) are still downloaded on demand from Read-aloud settings: online only when you tap “Download”, fetched from the GitHub release or its mirrors in parallel chunks (6 streams), resumable, sha256-checked and unpacked into the voices folder of the app’s private storage; synthesis runs on this device, a multi-voice pack voices narration and dialogue per speaker, and the audio is played on this device — nothing is uploaded. “Turn off” goes back to system voices, and a pack can be deleted any time.</p><p>1.1 adds <b>on-device OCR for scanned PDFs</b>: importing a PDF without a text layer used to end with “cannot be read”; now you are asked first, and once you confirm, the pages are recognised on this device and added to the shelf like any other book — chapter splitting, highlights, notes and in-place fixes all work. ① The engines are open source: pdf.js (renders each page to an image about 1800 px wide) plus tesseract.js (Simplified Chinese at standard accuracy, with English language data), pinned to fixed versions. ② The Android APK and the Windows build bundle the OCR pack (about 28.8 MB in all, mostly the standard-accuracy Chinese language data), so scans start right after import; the web build downloads it on demand before the first scan from public npm CDN mirrors (npmmirror / unpkg / jsDelivr), falling back automatically to whichever answers; each file is checked for size and sha256 and stored locally, so later scans work offline. ③ A progress dialog shows which file is downloading, how much has arrived and the speed; during recognition it shows “Recognising page i / n”, a progress bar, time used and time left, with a Stop button that takes effect right after the current page — closing the dialog also stops. ④ OCR runs on this device and the PDF is never uploaded; roughly 1–3 seconds per page (a 300-page book takes about 5–10 minutes); results are tidied (extra spaces between Chinese characters removed, half-width punctuation beside Chinese turned into full-width), but OCR can still misread, drop or reorder characters — fix them in place any time. ⑤ PDFs that do have a text layer skip OCR and read as before; if OCR is cancelled or finds no text, you still get a clear reason.</p><p>1.0 strengthened characters, relations and story threads with the local model / companion endpoint: a <b>character portrait</b> on every character card (sends only name, aliases, chapter mentions, offline relation notes and up to 12 related sentences; writes three short parts; regenerate, copy or save as a note), <b>ask about them</b> (offline notes first, answers with clickable sources), <b>read this relation</b> from a solid edge in the map (evidence, change, counter-evidence; dashed lines remain co-mention guesses only) and an optional <b>chapter movements</b> note under each chapter in the story outline; plus an offline <b>Today’s review</b>, tag filters and a one-file <b>study pack</b> export; select a passage and tap <b>Mentor roundtable</b> to brainstorm right away, export the lead reader’s summary on its own, and compile all of a book’s lead-reader summaries into one <b>Reading notes (Markdown)</b>. Also fixed relation evidence on character cards not matching names. Earlier, 0.17 added <b>reading aloud with voice packs</b> and <b>chatting with a character</b>, and 0.18–0.20 added the <b>mentor circle</b>: a single mentor’s answer with offline evidence and clickable quotes (0.18), a three-mentor roundtable with optional peer review and a lead reader’s consensus / disputes / re-read list — 4 calls without review, 7 with (0.19), chapter thinking questions, a post-reading review and Socratic follow-ups, plus custom mentors (0.20). Voice packs are half-built-in: the Windows installer and the Android APK carry the voice engine (sherpa-onnx, about 28 MB on Windows; about 37 MB of arm64 native libraries in the APK), while packs themselves are downloaded on demand from <b>Read-aloud settings</b> (the gear next to “▶ Read” on the bottom bar; three packs to pick from — all reading Chinese and English — at 24 kHz / 44 kHz / 16 kHz, about 596 MB in all: Hi-fi 24 kHz 309.0 MB, Warm 44 kHz 164.5 MB, Natural 16 kHz 122.0 MB; “Clear 24 kHz” was withdrawn over quantization noise; parallel streams, resumable, sha256-checked; skipping them keeps system-voice reading working). Speed, system voice and voice packs now live in the new Read-aloud settings popover (gear next to “▶ Read”, More → Read-aloud settings, right-click menu), no longer buried under Layout. With a multi-voice pack, narration uses the narrator voice and quoted dialogue gets a character voice per speaker automatically (one fixed voice per character within a book, up to 12; a misread speaker gets the wrong voice, and a voice may not suit the character — trust the text). Chatting with a character works from the “Chat with them” button on a character card: it uses the companion endpoint or local model you already set up and answers in the character’s voice; chats are stored on this device per book and character (AI role-play, may drift from the text and may be wrong, incomplete or misleading). Earlier, 0.16 added the stronger offline companion tier Qwen3.5-2B (about 1.28 GB; three tiers to pick from, 8 parallel streams + resume + sha256); 0.15 moved theme and language to the top bar, added system-voice reading, free selection highlighting and immersive mode; 0.14 brought the Windows half-built-in offline companion (llama.cpp runner inside the installer, one-click “Download &amp; use”); 0.13 brought the right-click menu, single-key shortcuts, explain character and the local-model entry; and still earlier: folder import, the offline mini dictionary, auto-read, bilingual interface, shelf covers / batch actions / cross-book search and more.</p>'
-    + '<h3>Privacy</h3><p><b>No network requests are made by default</b>: no sign-up, no login, no analytics, no collection, nothing uploaded. Only things you do yourself go online: pressing “Check for updates” fetches the version list once (about 100 KB; it just asks for the latest version number — no book, no device identifier); pressing “Download &amp; use” in the Windows or Android build fetches the model file itself from hf-mirror / Hugging Face, and pressing “Download” on a voice pack in Read-aloud settings fetches that pack archive itself from the GitHub release or its mirrors (122–309 MB) — neither sends your books or device identifiers; in the web build, pressing “Download &amp; OCR” for a scanned PDF fetches the OCR pack itself (pdf.js, tesseract.js, its core and Chinese/English language data, about 28.8 MB in all, size- and sha256-checked, downloaded once and cached locally) from public npm CDN mirrors (npmmirror / unpkg / jsDelivr) — the Android APK and the Windows build bundle the same pack, so nothing is fetched there; only the component files are ever requested, never your PDF, books or device identifiers; and if you enter your own endpoint in “AI settings” and press an AI feature yourself — AI rewrite sends the paragraph you are editing; a pre-read pack sends that chapter and the previous summary; explain / ask a word / follow-up send that sentence and your question; explaining a character sends the name, relation summary and related sentences from the book; chatting with a character sends the character’s name, aliases, relation notes, related sentences and the last 14 chat messages; the mentor circle sends only the chosen passage, a few related sentences found offline, existing pre-read material and your question (the roundtable adds the three mentors’ own views; the post-reading review sends only the title, outline, character names and existing pre-read summaries — never the full text). A character portrait sends only the name and aliases, chapter mentions, offline relation notes, related sentences from the book and a little existing pre-read; a relation reading sends the relation sentences between the two, co-mention sentences and each character’s notes; asking about a character adds your question; “Refine relations with the model” sends only the selected chapters’ passages and the names found so far, one chapter batch at a time, never other chapters; a chapter’s movements note sends only that chapter’s key lines, cast and relation clues and its pre-read; Today’s review is fully offline. With a local 127.0.0.1 model (the in-app offline companion, or Ollama / LM Studio) nothing leaves this device (on Android the page talks to an in-app 127.0.0.1 proxy that forwards to the local llama-server). Never the whole book, no device identifiers. Configure nothing, press nothing — no request at all. Download opens the official release page in your system browser. Parsing, OCR of scanned PDFs, character analysis, highlights and edits all happen on this device; reading aloud with system voices happens here, and voice packs are synthesised here once downloaded — both offline. Characters and relations come from offline rules by default; “Refine relations with the model” results come from your own endpoint or local model (each checked against a quoted sentence); companion, explanations and character chat come from your own endpoint or local model and may be wrong, incomplete or misleading; character chat is AI role-play and may drift from the character in the text; the three mentors are subject-lens AIs, not characters in the book and not celebrity role-play, and their disagreements and the lead reader’s summary are AI inference only.</p>'
+    + '<h3>Privacy</h3><p><b>No network requests are made by default</b>: no sign-up, no login, no analytics, no collection, nothing uploaded. Only things you do yourself go online: pressing “Check for updates” fetches the version list once (about 100 KB; it just asks for the latest version number — no book, no device identifier); pressing “Download &amp; use” in the Windows or Android build fetches the model file itself from hf-mirror / Hugging Face, and pressing “Download” on a voice pack in Read-aloud settings fetches that pack archive itself from the GitHub release or its mirrors (122–309 MB) — neither sends your books or device identifiers; in the web build, pressing “Download &amp; OCR” for a scanned PDF fetches the OCR pack itself (pdf.js, tesseract.js, its core and Chinese/English language data, about 28.8 MB in all, size- and sha256-checked, downloaded once and cached locally) from public npm CDN mirrors (npmmirror / unpkg / jsDelivr) — the Android APK and the Windows build bundle the same pack, so nothing is fetched there; only the component files are ever requested, never your PDF, books or device identifiers; and if you enter your own endpoint in “AI settings” and press an AI feature yourself — AI rewrite sends the paragraph you are editing; a pre-read pack sends that chapter and the previous summary; explain / ask a word / follow-up send that sentence and your question; explaining a character sends the name, relation summary and related sentences from the book; chatting with a character sends the character’s name, aliases, relation notes, related sentences and the last 14 chat messages; the mentor circle sends only the chosen passage, a few related sentences found offline, existing pre-read material and your question (the roundtable adds the three mentors’ own views; the post-reading review sends only the title, outline, character names and existing pre-read summaries — never the full text). A character portrait sends only the name and aliases, chapter mentions, offline relation notes, related sentences from the book and a little existing pre-read; a relation reading sends the relation sentences between the two, co-mention sentences and each character’s notes; asking about a character adds your question; “Refine relations with the model” sends only the selected chapters’ passages and the names found so far, one chapter batch at a time, never other chapters; a chapter’s movements note sends only that chapter’s key lines, cast and relation clues and its pre-read; Today’s review is fully offline. With a local 127.0.0.1 model (the in-app offline companion, or Ollama / LM Studio) nothing leaves this device (on Android the page talks to an in-app 127.0.0.1 proxy that forwards to the local llama-server). Never the whole book, no device identifiers. Configure nothing, press nothing — no request at all. Download opens the official release page in your system browser. Parsing, OCR of scanned PDFs, character analysis, highlights and edits all happen on this device; reading aloud with system voices happens here, and voice packs are synthesised here once downloaded — both offline. Characters and relations come from offline rules by default; “Refine relations with the model” results come from your own endpoint or local model (each checked against a quoted sentence); companion, explanations and character chat come from your own endpoint or local model and may be wrong, incomplete or misleading; character chat is AI role-play and may drift from the character in the text; the three mentors are subject-lens AIs, not characters in the book and not celebrity role-play, and their disagreements and Gu Yinzhou’s summary are AI inference only.</p>'
     + '<h3>Licence &amp; attribution</h3><p><b>MIT License</b> · © 2026 永远的兰兰 (Lanlan Eternal) · free of charge</p>'
     + '<p class="muted">The MIT licence lets anyone use, copy, modify, merge, publish, distribute, sublicense and sell the software free of charge; <b>the only mandatory condition is keeping the copyright and licence notices</b>: do not remove or replace the credit “© 2026 永远的兰兰 (Lanlan Eternal)” or the author credit shown in the interface. The software is provided “as is”, without warranty of any kind. Full MIT text: see “Open source &amp; licence”.</p>'
     + '<p class="sign">Named for “a leaf that emends”. This version is a waypoint — features and wording will keep changing.</p>'
@@ -5778,6 +5784,8 @@ async function openBook(id){
   var pr = loadProgress(id) || {ch: 0, page: 0, frac: 0};
   cur.ch = Math.max(0, Math.min(pr.ch || 0, Math.max(0, BOOK.chapters.length - 1)));
   cur.page = 0;
+  try{ if (typeof guideOnOpen === 'function') guideOnOpen(id); }catch(e){}
+  try{ if (typeof wbOnOpen === 'function') wbOnOpen(id, pr); }catch(e){}
   closeModal(); closeDrops(); closeSide();
   try{ localStorage.setItem(LAST_KEY, id); }catch(e){}
   var sig = modelSig(BOOK), big = bookIsBig(BOOK);
@@ -5791,6 +5799,8 @@ async function openBook(id){
   if (!BASE_MODEL) BASE_MODEL = emptyModel();
   MODEL = relApplyExtras(BASE_MODEL);
   await marksLoad(id);
+  try{ if (typeof guideLoadCache === 'function') await guideLoadCache(id); }catch(e){}
+  try{ if (typeof wbLoadCache === 'function') await wbLoadCache(id); }catch(e){}
   try{ await bmLoad(id); }catch(e){ BMARKS = []; }
   NTQ.q = ''; NTQ.col = 'all'; NTQ.only = false;
   try{ marksReconcileAll(); }catch(e){}
@@ -6410,6 +6420,12 @@ function handleAct(act, el){
     case 'ctxPlain': { var cpI = CTX_SEL_INFO || selInfo(); ctxHide(); selPlain(cpI); break; }
     case 'plAgain': plainAgain(); break;
     case 'plSave': plainSave(); break;
+    case 'plAsk': plainAsk(); break;
+    /* 1.8.2 读前导读 / 欢迎回来 */
+    case 'guideRun': guideRun(); break;
+    case 'guideHide': guideHide(); break;
+    case 'wbRun': wbRun(); break;
+    case 'wbHide': wbHide(); break;
     case 'meetOpen': meetOpen(); break;
     case 'meetPost': meetPost(parseInt(el.getAttribute('data-ci'), 10)); break;
     case 'meetRun': meetRun(parseInt(el.getAttribute('data-ci'), 10), el.getAttribute('data-again') === '1'); break;
@@ -6692,6 +6708,7 @@ function bindGlobal(){
       if (e.key === 'Enter' && !e.shiftKey && t.id === 'rcIn'){ e.preventDefault(); if (!RC.busy) roleSend(); return; }
       if (e.key === 'Enter' && !e.shiftKey && t.id === 'socIn'){ e.preventDefault(); if (!MT_SOC || !MT_SOC.busy) mtSocSend(); return; }
       if (e.key === 'Enter' && !e.shiftKey && t.id === 'paQ'){ e.preventDefault(); if (typeof PA !== 'undefined' && PA && !PA.busy) paSend(); return; }
+      if (e.key === 'Enter' && !e.shiftKey && t.id === 'plAskIn'){ e.preventDefault(); if (typeof plainAsk === 'function') plainAsk(); return; }
       if (e.key === 'Escape'){ if (t.id === 'findInput'){ t.blur(); } }
       return;
     }
@@ -8018,7 +8035,7 @@ var shQTimer = 0;
    只读版本号、包名、大小、sha256 与下载地址，不带任何本机信息。
    下载交给系统浏览器：安卓壳里 location.href 由 WebViewClient 交给浏览器，
    Windows 壳里 window.open 由宿主改为系统默认浏览器；页面自己不下载、不覆盖安装。 */
-var VER = '1.8.1';
+var VER = '1.8.2';
 (function(){var e=document.getElementById('moreAboutVer'); if(e) e.textContent='v'+VER;})();
 var UPD = { busy: false, last: null };
 var UPD_SRC = [
@@ -10625,7 +10642,7 @@ function ctxSBarHTML(){
   var word0 = wordAt(SENT.text, (typeof SENT.off === 'number' ? SENT.off : 0) - SENT.s);
   var h = '<div class="ctx-quote">“' + escHtml(trunc(disp(SENT.text), 44)) + '”</div>';
   h += ctxIt('sbExplain', T('解释这句', 'Explain this sentence'), '', '✦');
-  h += ctxIt('mtAsk', T('问导师（历史 / 文学 / 科学）', 'Ask a mentor (History / Literature / Science)'), '', '导');
+  h += ctxIt('mtAsk', T('问导师（梁知远 / 苏清和 / 方以衡）', 'Ask a mentor (Liang Zhiyuan / Su Qinghe / Fang Yiheng)'), '', '导');
   var pc = charsInText(SENT.text).slice(0, 3);
   for (var i = 0; i < pc.length; i++){
     h += ctxIt('ctxPerson', T('解释人物：{1}', 'Explain character: {1}', pc[i].name), ' data-name="' + escAttr(pc[i].name) + '"', '人');
@@ -11130,14 +11147,14 @@ function ctxInit(){
 
 
 /* ================= 0.18–0.20 导师团（可选 · 自备接口或本机模型） =================
-   三位学科视角的现代导师（历史 / 文学 / 科学）+ 自定义导师：不是名人扮演，也不替代读原文。
+   三位学科视角的现代导师（历史梁知远 / 文学苏清和 / 科学方以衡）+ 自定义导师：不是名人扮演，也不替代读原文。
    0.18 单导师问句：离线检索原句 → 导师作答（流式）→ 引用可点回原文 → 本机按书+章+句存档；
    0.19 导师圆桌：三位导师独立作答 → 可选互评一轮 → 领读员归纳（共识 / 分歧 / 值得回读 / 留给读者）；
    0.20 整书引领：章节思考题、读后复盘、苏格拉底式追问，与预读包和人物脉络打通。
    只有读者点了按钮才联网；每次只发所选句段、离线检索出的少量原句、已有预读与问题，
    不发全书、不带设备标识。所有回答均为 AI 生成，可能有错误、遗漏或误读，请以原书为准。 */
 var MENTORS = [
-  { id: 'hist', nm: ['历史导师', 'History mentor'], ico: '史', short: ['时代 · 制度 · 礼俗', 'era · institutions · customs'],
+  { id: 'hist', nm: ['梁知远', 'Liang Zhiyuan'], rl: ['历史导师', 'History mentor'], ico: '史', short: ['时代 · 制度 · 礼俗', 'era · institutions · customs'],
     focus: ['把句子放回它所在的时代、制度、礼俗与器物里看：这个身份、官职、称谓、礼数、地理在当时意味着什么，哪些是想当然的现代眼光，哪些是书中设定。',
       'Read the sentence in its own era, institutions, customs and material world: what this status, office, address, courtesy or place meant then, and which modern assumptions would mislead us.'],
     qs: [
@@ -11146,7 +11163,7 @@ var MENTORS = [
       ['作者写这个细节，可能是在提醒当时的读者什么？', 'What might this detail have reminded contemporary readers of?'],
       ['这里有没有以今律古、容易被现代读者误解的地方？', 'Is there anything here a modern reader might misread by present-day assumptions?']
     ] },
-  { id: 'lit', nm: ['文学导师', 'Literature mentor'], ico: '文', short: ['叙述 · 意象 · 结构', 'voice · imagery · form'],
+  { id: 'lit', nm: ['苏清和', 'Su Qinghe'], rl: ['文学导师', 'Literature mentor'], ico: '文', short: ['叙述 · 意象 · 结构', 'voice · imagery · form'],
     focus: ['看这句话是怎么写的：叙述视角、语气、节奏、意象、修辞和结构位置——作者为什么用这个说法而不是别的说法，它在全章、全书里起了什么作用。',
       'See how the sentence is written: point of view, tone, rhythm, imagery, rhetoric and structural place — why this wording rather than another, and what it does in the chapter and the whole book.'],
     qs: [
@@ -11155,7 +11172,7 @@ var MENTORS = [
       ['这一句在全章结构里起什么作用：铺垫、转折还是收束？', 'What does this sentence do in the chapter’s structure: set up, turn or close?'],
       ['说话人的语气里有没有言外之意或反讽？从哪里看出来？', 'Is there an undertone or irony in the tone? What shows it?']
     ] },
-  { id: 'sci', nm: ['科学导师', 'Science mentor'], ico: '科', short: ['事实 · 因果 · 证据', 'facts · causes · evidence'],
+  { id: 'sci', nm: ['方以衡', 'Fang Yiheng'], rl: ['科学导师', 'Science mentor'], ico: '科', short: ['事实 · 因果 · 证据', 'facts · causes · evidence'],
     focus: ['做事实与逻辑核查：句中的自然现象、器物、技术、数目、因果推断是否站得住，哪些属于书中设定或时代局限，哪些与今天的常识相符或相悖，证据够不够。',
       'Check facts and reasoning: the natural phenomena, objects, technology, numbers and causal claims in the sentence — what is fiction or period limitation, what agrees or conflicts with today’s knowledge, and whether the evidence suffices.'],
     qs: [
@@ -11447,7 +11464,7 @@ function mtPersonaRule(m, en){
   var nm = m.custom ? m.nm[0] : (en ? m.nm[1] : m.nm[0]);
   var fc = m.custom ? m.focus[0] : (en ? m.focus[1] : m.focus[0]);
   if (en) return [
-    'You are the ' + nm + ', a modern subject mentor reading alongside the reader (not a character in the book, and not a celebrity role-play).',
+    'You are ' + nm + ', a modern subject mentor reading alongside the reader (not a character in the book, and not a celebrity role-play).',
     'Your angle: ' + fc,
     'Follow these rules:',
     '- Use only the excerpts given below, the reader’s question and common knowledge. If the text does not say, say "the text does not say" or "not enough evidence"; never invent plot, history or data.',
@@ -11496,13 +11513,13 @@ function mtRoundReviewSys(m, others){
 }
 function mtRoundLeadSys(){
   if (LANG === 'en') return [
-    'You are the "Lead Reader" (领读员) of a mentor roundtable: you take no side and help the reader see what three mentors (History, Literature, Science) said about one passage.',
+    'You are Gu Yinzhou, the lead reader of a mentor roundtable: you take no side and help the reader see what three mentors (Liang Zhiyuan on history, Su Qinghe on literature, Fang Yiheng on science) said about one passage.',
     'Reply with ONLY a JSON object (no markdown fence, no commentary) of this shape:',
     '{"consensus":"1-3 sentences, 60-120 words: what all three mentors agree on or support in each other. Required.","disputes":[{"between":"History vs Literature etc.","point":"what they see differently or emphasise (under 40 words)"}],"reread":[{"quote":"a sentence worth re-reading, copied VERBATIM from the given material (the passage, mentor views or related sentences), 8-60 characters/words","why":"why it is worth re-reading (under 30 words)"}],"question":"one open question left for the reader (under 30 words)"}',
     'Rules: consensus is required; 0-3 disputes; 2-3 reread items with verbatim quotes (if none, an empty array); question is required. Do not invent views the mentors did not express. Everything in English.'
   ].join('\n');
   return [
-    '你是导师圆桌的「领读员」，不站队，负责把历史、文学、科学三位导师对同一句／同一段的看法收拢清楚给读者。',
+    '你是导师圆桌的领读员「顾引舟」，不站队，负责把梁知远（历史）、苏清和（文学）、方以衡（科学）三位导师对同一句／同一段的看法收拢清楚给读者。',
     '只输出一个 JSON 对象（不要 Markdown 代码块，不要多余解释），结构如下：',
     '{"consensus":"1–3 句话、约 80–160 字：三位导师都同意或相互印证的读法（必填）","disputes":[{"between":"如 历史 vs 文学","point":"分歧或各有侧重之处（60 字内）"}],"reread":[{"quote":"值得回读的原句，必须逐字摘自下面给出的材料（原句、导师看法或相关原句），8–60 字","why":"为什么值得回读（40 字内）"}],"question":"留给读者的一个开放问题（40 字内）"}',
     '要求：consensus 必填；disputes 0–3 条；reread 2–3 条，quote 必须逐字出现在给出的材料里，找不到就给空数组；question 必填。不要编造导师没说过的观点。全部用简体中文。'
@@ -11726,7 +11743,9 @@ function mtFocusHTML(mid){
   if (mid === 'custom') return mtCustomQ(MT.ask ? 'ask' : (MT_SOC ? 'soc' : ''));
   var m = mtMentor(mid);
   var nm = m.custom ? m.nm[0] : T(m.nm[0], m.nm[1]);
-  return '<div class="mt-focus-h"><span class="mt-focus-ico">' + escHtml(m.ico || '导') + '</span><b>' + escHtml(nm) + '</b><span class="muted">' + T('现代学科视角的导师，不是书中人物或名人扮演', 'A modern subject mentor — not a character or a celebrity') + '</span></div>'
+  var roleNote = m.custom ? T('现代学科视角的导师，不是书中人物或名人扮演', 'A modern subject mentor — not a character or a celebrity')
+    : T(m.rl[0] + ' · 现代学科视角，不是书中人物或名人扮演', m.rl[1] + ' · a modern subject lens, not a character or a celebrity');
+  return '<div class="mt-focus-h"><span class="mt-focus-ico">' + escHtml(m.ico || '导') + '</span><b>' + escHtml(nm) + '</b><span class="muted">' + escHtml(roleNote) + '</span></div>'
     + '<p class="mt-focus-p">' + escHtml(mtFocusText(mid)) + '</p>';
 }
 function mtStartersHTML(mid){
@@ -12065,7 +12084,7 @@ function mtRecordsMd(book, list){
         ['hist', 'lit', 'sci'].forEach(function(id){ var v = r.views && r.views[id]; if (v && v.text) L.push('- ' + mtMentor(id).nm[1] + ': ' + v.text.replace(/\n+/g, ' ')); });
         ['hist', 'lit', 'sci'].forEach(function(id){ var v = r.reviews && r.reviews[id]; if (v && v.text) L.push('- ' + mtMentor(id).nm[1] + ' (review): ' + v.text.replace(/\n+/g, ' ')); });
         if (r.lead){
-          if (r.lead.consensus) L.push('- Lead reader — consensus: ' + r.lead.consensus);
+          if (r.lead.consensus) L.push('- Gu Yinzhou — consensus: ' + r.lead.consensus);
           (r.lead.disputes || []).forEach(function(d){ L.push('- Dispute' + (d.between ? ' (' + d.between + ')' : '') + ': ' + d.point); });
           (r.lead.reread || []).forEach(function(x){ L.push('- Re-read: “' + x.quote + '”' + (x.why ? ' — ' + x.why : '')); });
           if (r.lead.question) L.push('- Question for the reader: ' + r.lead.question);
@@ -12086,7 +12105,7 @@ function mtRecordsMd(book, list){
       ['hist', 'lit', 'sci'].forEach(function(id){ var v = r.views && r.views[id]; if (v && v.text) L.push('- ' + mtMentor(id).nm[0] + '：' + v.text.replace(/\n+/g, ' ')); });
       ['hist', 'lit', 'sci'].forEach(function(id){ var v = r.reviews && r.reviews[id]; if (v && v.text) L.push('- ' + mtMentor(id).nm[0] + '（互评）：' + v.text.replace(/\n+/g, ' ')); });
       if (r.lead){
-        if (r.lead.consensus) L.push('- 领读员 · 共识：' + r.lead.consensus);
+        if (r.lead.consensus) L.push('- 顾引舟 · 共识：' + r.lead.consensus);
         (r.lead.disputes || []).forEach(function(d){ L.push('- 分歧' + (d.between ? '（' + d.between + '）' : '') + '：' + d.point); });
         (r.lead.reread || []).forEach(function(x){ L.push('- 值得回读：“' + x.quote + '”' + (x.why ? ' —— ' + x.why : '')); });
         if (r.lead.question) L.push('- 留给读者的问题：' + r.lead.question);
@@ -12119,8 +12138,8 @@ function mtExportRecords(){
 /* ================= 0.19 导师圆桌（三位导师 → 互评 → 领读员） ================= */
 function mtRoundEst(){
   var st = MT_RT; var rv = st ? st.review : true;
-  return rv ? T('预计 7 次调用：3 位导师各答 1 次 + 互评 3 次 + 领读员归纳 1 次（只请三位说看法、不互评时为 4 次）。', 'About 7 calls: 3 mentor views + 3 peer reviews + 1 lead summary (4 calls without peer review).')
-    : T('预计 4 次调用：3 位导师各答 1 次 + 领读员归纳 1 次（含互评时为 7 次）。', 'About 4 calls: 3 mentor views + 1 lead summary (7 calls with peer review).');
+  return rv ? T('预计 7 次调用：3 位导师各答 1 次 + 互评 3 次 + 顾引舟归纳 1 次（只请三位说看法、不互评时为 4 次）。', 'About 7 calls: 3 mentor views + 3 peer reviews + 1 summary from Gu Yinzhou (4 calls without peer review).')
+    : T('预计 4 次调用：3 位导师各答 1 次 + 顾引舟归纳 1 次（含互评时为 7 次）。', 'About 4 calls: 3 mentor views + 1 summary from Gu Yinzhou (7 calls with peer review).');
 }
 function mtRoundOpen(sent, auto){
   if (!BOOK) return;
@@ -12135,7 +12154,7 @@ function mtRoundOpen(sent, auto){
 function mtRoundBody(){
   var st = MT_RT, s = st.sent;
   return '<div id="rtRoot" class="mt-root">'
-    + '<p class="muted mt-intro">' + T('历史、文学、科学三位导师先各自独立作答，再互评一轮，最后由领读员归纳共识、分歧与值得回读的句子——像三位懂行的书友一起陪你读这一句，但各自站在自己的学科里。', 'Three mentors — History, Literature, Science — answer independently, review each other once, and a lead reader sums up consensus, disagreements and sentences worth re-reading.') + ' <b>' + T('AI 生成，可能有错误、遗漏或误读，请以原书为准。', 'AI-generated — may be wrong, incomplete or misleading; trust the book.') + '</b></p>'
+    + '<p class="muted mt-intro">' + T('梁知远、苏清和、方以衡三位导师先各自独立作答，再互评一轮，最后由领读员顾引舟归纳共识、分歧与值得回读的句子——像三位懂行的书友一起陪你读这一句，但各自站在自己的学科里。', 'Three mentors — Liang Zhiyuan (history), Su Qinghe (literature), Fang Yiheng (science) — answer independently, review each other once, and Gu Yinzhou, the lead reader, sums up consensus, disagreements and sentences worth re-reading.') + ' <b>' + T('AI 生成，可能有错误、遗漏或误读，请以原书为准。', 'AI-generated — may be wrong, incomplete or misleading; trust the book.') + '</b></p>'
     + '<div class="mt-quote"><span class="mt-ch">' + T('第 {1} 章 · {2}', 'Ch. {1} · {2}', s.ch + 1, escHtml(disp(mtChTitle(s.ch) || T('无标题', 'untitled')))) + '</span><span class="mt-qt">“' + escHtml(trunc(disp(s.text), 220)) + '”</span></div>'
     + '<label class="ai-lab" for="rtQ">' + T('想问这一句／这一段什么？（可留空：默认请三位导师说说各自会怎么读）', 'What do you want to ask about this passage? (Optional — default: how would each mentor read it?)') + '</label>'
     + '<textarea id="rtQ" class="ai-ta" rows="2" maxlength="500" placeholder="' + escAttr(T('例如：这一段谁最可疑？作者这里的写法是不是在埋线？', 'e.g. who is most suspicious here? is this a planted clue?')) + '">' + escHtml(st.q || '') + '</textarea>'
@@ -12153,10 +12172,10 @@ function mtRoundBoxHTML(){
   if (st.review || Object.keys(st.reviews || {}).length) h += '<div class="mt-rev-wrap" id="rtReviews">' + mtRoundReviewsInner() + '</div>';
   if (st.lead || st.leadRaw) h += '<div class="mt-lead" id="rtLead">' + mtRoundLeadInner() + '</div>';
   else {
-    var lt = st.stopped ? T('已停止，领读员归纳没有生成。', 'Stopped — no lead-reader summary was generated.')
-      : (st.busy ? T('等三位导师看法（和互评）出来，领读员会归纳共识、分歧、值得回读的 2–3 句，再留给你一个问题。', 'Once the three views (and peer reviews) are in, the lead reader gathers consensus, disputes and 2–3 sentences worth re-reading, and leaves you a question.')
-      : T('点「⚖ 开始圆桌」后，领读员会在第 3 步归纳共识、分歧与值得回读的句子。', 'Press “⚖ Start roundtable”: at step 3 the lead reader gathers consensus, disputes and passages worth re-reading.'));
-    h += '<div class="mt-lead mt-lead-idle" id="rtLead"><div class="mt-lead-h"><span class="mt-v-ico lead">领</span><b>' + T('领读员归纳', 'Lead reader') + '</b><span class="muted">' + T('第 3 步 · 不站队，只收拢三位导师的看法', 'Step 3 · takes no side; gathers the three views') + '</span></div><p class="muted mt-lead-idle-tx">' + lt + '</p></div>';
+    var lt = st.stopped ? T('已停止，顾引舟归纳没有生成。', 'Stopped — Gu Yinzhou’s summary was not generated.')
+      : (st.busy ? T('等三位导师看法（和互评）出来，顾引舟会归纳共识、分歧、值得回读的 2–3 句，再留给你一个问题。', 'Once the three views (and peer reviews) are in, Gu Yinzhou gathers consensus, disputes and 2–3 sentences worth re-reading, and leaves you a question.')
+      : T('点「⚖ 开始圆桌」后，顾引舟会在第 3 步归纳共识、分歧与值得回读的句子。', 'Press “⚖ Start roundtable”: at step 3 Gu Yinzhou gathers consensus, disputes and passages worth re-reading.'));
+    h += '<div class="mt-lead mt-lead-idle" id="rtLead"><div class="mt-lead-h"><span class="mt-v-ico lead">顾</span><b>' + T('顾引舟归纳', 'Gu Yinzhou sums up') + '</b><span class="muted">' + T('领读员 · 第 3 步 · 不站队，只收拢三位导师的看法', 'Lead reader · step 3 · takes no side; gathers the three views') + '</span></div><p class="muted mt-lead-idle-tx">' + lt + '</p></div>';
   }
   return h;
 }
@@ -12235,8 +12254,8 @@ function mtLeadParse(txt){
 }
 function mtLeadHTML(ld, prefCh){
   if (!ld) return '';
-  var h = '<div class="mt-lead-h"><span class="mt-v-ico lead">领</span><b>' + T('领读员归纳', 'Lead reader') + '</b><span class="muted">' + T('不站队 · 只收拢三位导师的看法', 'Takes no side · gathers the three views') + '</span></div>';
-  if (ld.raw) h += '<div class="bd-ans mt-lead-tx">' + escHtml(ld.consensus || '').replace(/\n+/g, '<br>') + '</div><p class="muted">' + T('（领读员这次没按约定格式回，以上为原文。）', '(The lead reader did not use the agreed format; raw reply above.)') + '</p>';
+  var h = '<div class="mt-lead-h"><span class="mt-v-ico lead">顾</span><b>' + T('顾引舟归纳', 'Gu Yinzhou sums up') + '</b><span class="muted">' + T('领读员 · 不站队 · 只收拢三位导师的看法', 'Lead reader · takes no side · gathers the three views') + '</span></div>';
+  if (ld.raw) h += '<div class="bd-ans mt-lead-tx">' + escHtml(ld.consensus || '').replace(/\n+/g, '<br>') + '</div><p class="muted">' + T('（顾引舟这次没按约定格式回，以上为原文。）', '(Gu Yinzhou did not use the agreed format; raw reply above.)') + '</p>';
   else {
     h += '<div class="mt-lead-sec"><div class="mt-lead-lab">' + T('共识', 'Consensus') + '</div><div class="bd-ans">' + escHtml(ld.consensus || T('（无）', '(none)')).replace(/\n+/g, '<br>') + '</div></div>';
     if (ld.disputes && ld.disputes.length){
@@ -12262,7 +12281,7 @@ function mtRoundLeadInner(){
   var l = st.lead;
   if (!l) return '';
   var h = '';
-  if (l.busy && !(l.raw && l.data)) h += '<div class="mt-lead-h"><span class="mt-v-ico lead">领</span><b>' + T('领读员', 'Lead reader') + '</b><span class="muted">' + T('正在收拢三位导师的看法…', 'Gathering the three views…') + '</span></div><div class="bd-ans mt-lead-tx" id="rtLeadRaw">' + escHtml(l.raw || '').replace(/\n+/g, '<br>') + '</div>';
+  if (l.busy && !(l.raw && l.data)) h += '<div class="mt-lead-h"><span class="mt-v-ico lead">顾</span><b>' + T('顾引舟', 'Gu Yinzhou') + '</b><span class="muted">' + T('领读员 · 正在收拢三位导师的看法…', 'Lead reader · gathering the three views…') + '</span></div><div class="bd-ans mt-lead-tx" id="rtLeadRaw">' + escHtml(l.raw || '').replace(/\n+/g, '<br>') + '</div>';
   if (l.data){
     h += mtLeadHTML(l.data, st.sent ? st.sent.ch : cur.ch);
     h += '<div class="mt-lead-acts"><button type="button" class="btn small" data-act="rtLeadCopy">' + T('复制归纳', 'Copy summary') + '</button><button type="button" class="btn small" data-act="rtLeadExport">' + T('导出归纳 Markdown', 'Export summary (Markdown)') + '</button></div>';
@@ -12289,7 +12308,7 @@ function mtRoundStageSync(){
   else if (!st.busy) txt = st.err ? st.err : (st.lead && st.lead.done ? T('圆桌完成。结果会自动存到本机「导师记录」。', 'Roundtable complete. Saved on this device under “Mentor records”.') : '');
   else if (st.stage === 'views') txt = T('第 1 步 / 共 3 步：三位导师各自独立作答…（3 次调用）', 'Step 1 of 3: the three mentors answer independently… (3 calls)');
   else if (st.stage === 'review') txt = T('第 2 步 / 共 3 步：三位导师互评一轮…（3 次调用）', 'Step 2 of 3: peer review… (3 calls)');
-  else if (st.stage === 'lead') txt = T('第 3 步 / 共 3 步：领读员归纳共识、分歧与值得回读…（1 次调用）', 'Step 3 of 3: the lead reader gathers consensus, disputes and passages to re-read… (1 call)');
+  else if (st.stage === 'lead') txt = T('第 3 步 / 共 3 步：顾引舟归纳共识、分歧与值得回读…（1 次调用）', 'Step 3 of 3: Gu Yinzhou gathers consensus, disputes and passages to re-read… (1 call)');
   if (!st.busy && st.stopped) txt = T('已停止。', 'Stopped.');
   if (!st.busy && st.err && st.err !== txt) txt = txt ? txt + ' ' + st.err : st.err;
   el.textContent = txt;
@@ -12339,7 +12358,7 @@ function mtRoundLeadMsgs(ev, q, views, reviews){
     + (en ? '\n\nRoundtable question: ' + mtQuestionOf(q, en) : '\n\n圆桌的问题：' + mtQuestionOf(q, false))
     + (en ? '\n\nMentor views:\n' : '\n\n三位导师的看法：\n') + mtViewsText(views, en)
     + (reviews && Object.keys(reviews).length ? ((en ? '\n\nPeer reviews:\n' : '\n\n互评：\n') + mtReviewText(reviews, en)) : '')
-    + (en ? '\n\nNow produce the lead reader JSON only.' : '\n\n现在只输出领读员的 JSON。');
+    + (en ? '\n\nNow produce Gu Yinzhou’s JSON only.' : '\n\n现在只输出领读员顾引舟的 JSON。');
   return [{ role: 'system', content: mtRoundLeadSys() }, { role: 'user', content: user }];
 }
 function mtRoundSend(){
@@ -12470,7 +12489,7 @@ function mtRoundRecordText(s, r){
   ['hist', 'lit', 'sci'].forEach(function(id){ var v = r.reviews && r.reviews[id]; if (v && v.text) L.push('【' + mtMentorName(id) + ' · ' + T('互评', 'review') + '】' + v.text); });
   var ld = (r.lead && r.lead.data) ? r.lead.data : r.lead;
   if (ld && (ld.consensus || (ld.disputes && ld.disputes.length) || (ld.reread && ld.reread.length) || ld.question)){
-    L.push('【' + T('领读员', 'Lead reader') + '】');
+    L.push('【' + T('顾引舟', 'Gu Yinzhou') + '】');
     if (ld.consensus) L.push(T('共识：', 'Consensus: ') + ld.consensus);
     (ld.disputes || []).forEach(function(d){ L.push(T('分歧', 'Dispute') + (d.between ? '（' + d.between + '）' : '') + '：' + d.point); });
     (ld.reread || []).forEach(function(x){ L.push(T('值得回读：', 'Re-read: ') + '“' + x.quote + '”' + (x.why ? ' —— ' + x.why : '')); });
@@ -12515,7 +12534,7 @@ function mtLeadPlainText(s, ld, q, en){
   var bt = (BOOK && BOOK.title) || '';
   var ct = (BOOK && BOOK.chapters && BOOK.chapters[ch] && BOOK.chapters[ch].title) || '';
   if (en){
-    L.push('[Lead reader summary] 《' + bt + '》 Ch. ' + (ch + 1) + (ct ? ' · ' + ct : ''));
+    L.push('[Gu Yinzhou’s summary] 《' + bt + '》 Ch. ' + (ch + 1) + (ct ? ' · ' + ct : ''));
     L.push('Passage: “' + String(s.text || '') + '”');
     if (q) L.push('Question: ' + q);
     if (ld.raw){ L.push(String(ld.consensus || '').trim()); }
@@ -12528,7 +12547,7 @@ function mtLeadPlainText(s, ld, q, en){
     L.push('(AI-generated — may be wrong, incomplete or misleading; trust the book.)');
     return L.join('\n');
   }
-  L.push('【领读员归纳】《' + bt + '》第 ' + (ch + 1) + ' 章' + (ct ? ' · ' + ct : ''));
+  L.push('【顾引舟归纳】《' + bt + '》第 ' + (ch + 1) + ' 章' + (ct ? ' · ' + ct : ''));
   L.push('原句：“' + String(s.text || '') + '”');
   if (q) L.push('提问：' + q);
   if (ld.raw){ L.push(String(ld.consensus || '').trim()); }
@@ -12548,13 +12567,13 @@ function mtLeadSummaryMd(s, ld, q, en){
   var bt = (BOOK && BOOK.title) || '';
   var ct = (BOOK && BOOK.chapters && BOOK.chapters[ch] && BOOK.chapters[ch].title) || '';
   if (en){
-    L.push('# 《' + bt + '》 — Lead reader summary', '');
+    L.push('# 《' + bt + '》 — Gu Yinzhou’s summary', '');
     L.push('> Exported by Emendleaf 1.0' + (today ? ' · ' + today : '') + '. AI-generated — may be wrong, incomplete or misleading; trust the original text.', '');
     L.push('- Chapter: Ch. ' + (ch + 1) + (ct ? ' · ' + ct : ''));
     L.push('- Passage: “' + String(s.text || '') + '”');
     if (q) L.push('- Question: ' + q);
     L.push('');
-    if (ld.raw){ L.push('## Lead reader (raw reply)', '', String(ld.consensus || '').trim(), ''); }
+    if (ld.raw){ L.push('## Gu Yinzhou (raw reply)', '', String(ld.consensus || '').trim(), ''); }
     else {
       L.push('## Consensus', '', String(ld.consensus || '—').trim(), '');
       if (ld.disputes && ld.disputes.length){ L.push('## Disagreements & emphases', ''); ld.disputes.forEach(function(d){ L.push('- ' + (d.between ? '**' + d.between + '** — ' : '') + d.point); }); L.push(''); }
@@ -12564,13 +12583,13 @@ function mtLeadSummaryMd(s, ld, q, en){
     L.push('---', '© 永远的兰兰 (Lanlan Eternal)');
     return L.join('\n');
   }
-  L.push('# 《' + bt + '》领读员归纳', '');
+  L.push('# 《' + bt + '》顾引舟归纳', '');
   L.push('> 由 Emendleaf 1.0 导出' + (today ? ' · ' + today : '') + '。AI 生成，可能有错误、遗漏或误读，请以原书为准。', '');
   L.push('- 章节：第 ' + (ch + 1) + ' 章' + (ct ? ' · ' + ct : ''));
   L.push('- 原句：“' + String(s.text || '') + '”');
   if (q) L.push('- 提问：' + q);
   L.push('');
-  if (ld.raw){ L.push('## 领读员（原始回复）', '', String(ld.consensus || '').trim(), ''); }
+  if (ld.raw){ L.push('## 顾引舟（原始回复）', '', String(ld.consensus || '').trim(), ''); }
   else {
     L.push('## 共识', '', String(ld.consensus || '（无）').trim(), '');
     if (ld.disputes && ld.disputes.length){ L.push('## 分歧与侧重', ''); ld.disputes.forEach(function(d){ L.push('- ' + (d.between ? '**' + d.between + '** —— ' : '') + d.point); }); L.push(''); }
@@ -12582,17 +12601,17 @@ function mtLeadSummaryMd(s, ld, q, en){
 }
 function mtLeadCopy(){
   var st = MT_RT;
-  if (!st || !st.sent || !st.lead || !st.lead.data){ toast(T('领读员归纳还没出来。', 'The lead reader summary is not ready yet.')); return; }
-  copyPlain(mtLeadPlainText(st.sent, st.lead.data, st.q, LANG === 'en'), T('已复制领读员归纳', 'Lead reader summary copied.'));
+  if (!st || !st.sent || !st.lead || !st.lead.data){ toast(T('顾引舟归纳还没出来。', 'Gu Yinzhou’s summary is not ready yet.')); return; }
+  copyPlain(mtLeadPlainText(st.sent, st.lead.data, st.q, LANG === 'en'), T('已复制顾引舟归纳', 'Gu Yinzhou’s summary copied.'));
 }
 function mtLeadExport(){
   var st = MT_RT;
-  if (!st || !st.sent || !st.lead || !st.lead.data){ toast(T('领读员归纳还没出来。', 'The lead reader summary is not ready yet.')); return; }
+  if (!st || !st.sent || !st.lead || !st.lead.data){ toast(T('顾引舟归纳还没出来。', 'Gu Yinzhou’s summary is not ready yet.')); return; }
   var ch = (typeof st.sent.ch === 'number') ? st.sent.ch : 0;
   var en = LANG === 'en';
-  var fn = en ? safeName(BOOK.title) + '-lead-summary-ch' + (ch + 1) + '.md' : safeName(BOOK.title) + '-领读员归纳-第' + (ch + 1) + '章.md';
+  var fn = en ? safeName(BOOK.title) + '-lead-summary-ch' + (ch + 1) + '.md' : safeName(BOOK.title) + '-顾引舟归纳-第' + (ch + 1) + '章.md';
   downloadText(fn, mtLeadSummaryMd(st.sent, st.lead.data, st.q, en), 'text/markdown;charset=utf-8');
-  toast(T('已导出领读员归纳 Markdown', 'Lead reader summary exported as Markdown'));
+  toast(T('已导出顾引舟归纳 Markdown', 'Gu Yinzhou’s summary exported as Markdown'));
 }
 function leadRoundList(list){
   var out = [], seen = {};
@@ -12617,9 +12636,9 @@ function bookNoteMd(book, list, en){
   try{ var d0 = new Date(); today = d0.getFullYear() + '-' + ('0' + (d0.getMonth() + 1)).slice(-2) + '-' + ('0' + d0.getDate()).slice(-2); }catch(e){}
   function cht(ch){ return (book.chapters && book.chapters[ch] && book.chapters[ch].title) || ''; }
   if (en){
-    L.push('# 《' + (book.title || '') + '》 — Reading notes (lead reader summaries)', '');
-    L.push('> Compiled by Emendleaf 1.0' + (today ? ' · ' + today : '') + '. AI-generated (mentor roundtable · lead reader summaries) — may be wrong, incomplete or misleading; trust the original text.', '');
-    L.push('> ' + items.length + ' lead reader ' + (items.length === 1 ? 'summary' : 'summaries') + ', in chapter and text order; when a passage was discussed more than once, the latest one is kept.', '');
+    L.push('# 《' + (book.title || '') + '》 — Reading notes (Gu Yinzhou’s summaries)', '');
+    L.push('> Compiled by Emendleaf 1.0' + (today ? ' · ' + today : '') + '. AI-generated (mentor roundtable · Gu Yinzhou’s summaries) — may be wrong, incomplete or misleading; trust the original text.', '');
+    L.push('> ' + items.length + ' ' + (items.length === 1 ? 'summary from Gu Yinzhou' : 'summaries from Gu Yinzhou') + ', in chapter and text order; when a passage was discussed more than once, the latest one is kept.', '');
     var byChE = {};
     items.forEach(function(o){ (byChE[o.r.ch] || (byChE[o.r.ch] = [])).push(o); });
     Object.keys(byChE).map(Number).sort(function(a, b){ return a - b; }).forEach(function(ch){
@@ -12640,8 +12659,8 @@ function bookNoteMd(book, list, en){
     return L.join('\n');
   }
   L.push('# 《' + (book.title || '') + '》阅读笔记', '');
-  L.push('> 由 Emendleaf 1.0 汇总' + (today ? ' · ' + today : '') + '。内容由 AI 生成（导师圆桌 · 领读员归纳），可能有错误、遗漏或误读，请以原书为准。', '');
-  L.push('> 共 ' + items.length + ' 段领读员归纳，按章节与原文顺序排列；同一句如果开过多次圆桌，取最新一次。', '');
+  L.push('> 由 Emendleaf 1.0 汇总' + (today ? ' · ' + today : '') + '。内容由 AI 生成（导师圆桌 · 顾引舟归纳），可能有错误、遗漏或误读，请以原书为准。', '');
+  L.push('> 共 ' + items.length + ' 段顾引舟归纳，按章节与原文顺序排列；同一句如果开过多次圆桌，取最新一次。', '');
   var byChZ = {};
   items.forEach(function(o){ (byChZ[o.r.ch] || (byChZ[o.r.ch] = [])).push(o); });
   Object.keys(byChZ).map(Number).sort(function(a, b){ return a - b; }).forEach(function(ch){
@@ -12666,10 +12685,10 @@ async function exportLeadNote(){
   try{ await mtLoadRecords(); }catch(e){}
   var list = (MT_REC && MT_REC.book === BOOK.id && MT_REC.list) ? MT_REC.list : [];
   var items = leadRoundList(list);
-  if (!items.length){ toast(T('这本书还没有「领读员归纳」可以汇总。先在正文里选中一段，点「导师圆桌」开一次。', 'No lead reader summaries to compile yet. Select a passage and open the roundtable first.'), 3600); return; }
+  if (!items.length){ toast(T('这本书还没有「顾引舟归纳」可以汇总。先在正文里选中一段，点「导师圆桌」开一次。', 'No summaries from Gu Yinzhou to compile yet. Select a passage and open the roundtable first.'), 3600); return; }
   var en = LANG === 'en';
   downloadText(safeName(BOOK.title) + T('-阅读笔记.md', '-reading-notes.md'), bookNoteMd(BOOK, list, en), 'text/markdown;charset=utf-8');
-  toast(T('已汇总 {1} 段领读员归纳 → 阅读笔记 Markdown', 'Compiled {1} lead summaries into reading notes (Markdown)', items.length));
+  toast(T('已汇总 {1} 段顾引舟归纳 → 阅读笔记 Markdown', 'Compiled {1} summaries from Gu Yinzhou into reading notes (Markdown)', items.length));
 }
 function mtRoundHistoryOpen(){
   if (!BOOK) return;
@@ -12736,13 +12755,13 @@ function mtQuizMaterials(ci){
 }
 function mtQuizSys(){
   if (LANG === 'en') return [
-    'You are a trio of reading mentors (History, Literature, Science) designing 3 “think first” questions for one chapter of a book, so the reader reads with questions in mind or reflects after reading.',
+    'You are a trio of reading mentors — Liang Zhiyuan (history), Su Qinghe (literature) and Fang Yiheng (science) — designing 3 “think first” questions for one chapter of a book, so the reader reads with questions in mind or reflects after reading.',
     'Reply with ONLY a JSON object (no markdown fence, no commentary):',
     '{"qs":[{"q":"question (1-2 sentences, open-ended, not rote recall)","hint":"where to look or how to think (under 30 words)","ref":"a reference line of thought (60-130 words), grounded in the chapter excerpt and pre-read notes; say plainly it is a reference, not the one right answer"}]}',
     'Rules: exactly 3 questions. Q1 about what happens / who is present (comprehension); Q2 about a character’s motive, implication or an echo (inference); Q3 about evaluating, questioning or connecting to the reader’s own experience. Use only the material given; do not invent later plot. No markdown, all in English.'
   ].join('\n');
   return [
-    '你是导师团（历史、文学、科学三位导师一起），要为书里的这一章出 3 道“先想再看”的思考题，让读者带着问题读，或读完回想。',
+    '你是导师团（历史导师梁知远、文学导师苏清和、科学导师方以衡），要为书里的这一章出 3 道“先想再看”的思考题，让读者带着问题读，或读完回想。',
     '只输出一个 JSON 对象（不要 Markdown 代码块，不要多余解释）：',
     '{"qs":[{"q":"问题（1–2 句，开放，不考死记硬背）","hint":"提示：往哪里想、回到哪里找（30 字内）","ref":"参考思路（60–130 字），依据本章原文和已有预读材料；要说明这是参考，不是唯一标准答案"}]}',
     '要求：正好 3 题。第 1 题问“发生了什么 / 谁在场”（理解）；第 2 题问“人物为什么这样、前后怎么呼应”（推断）；第 3 题问“你怎么评价、质疑或联系自己”（评价）。只用给出的原文节选和预读材料，不要编造后文情节。不要用 Markdown，全部用简体中文。'
@@ -12915,14 +12934,14 @@ function mtReviewMaterials(){
 }
 function mtReviewSys(){
   if (LANG === 'en') return [
-    'You are the reading mentor trio (History, Literature, Science) doing a post-reading review of one book with the reader.',
+    'You are the reading mentor trio — Liang Zhiyuan (history), Su Qinghe (literature) and Fang Yiheng (science) — doing a post-reading review of one book with the reader.',
     'You receive the book title, author, chapter titles, main characters and any existing pre-read summaries/notes — NOT the full text. Base everything on this material and common literary/historical knowledge; where the material is too thin, say so instead of inventing plot.',
     'Reply with ONLY a JSON object (no markdown fence, no commentary):',
     '{"overview":"120-220 words: the main arc / question of the book as far as the material shows","threads":[{"name":"thread or theme","note":"how it develops (under 25 words)"}],"people":[{"name":"character","note":"their role or change (under 25 words)"}],"reread":[{"quote":"a line worth re-reading, copied VERBATIM from the material given; empty array if none","why":"why (under 20 words)"}],"questions":["2-4 open questions for the reader"],"next":"one suggestion for what to read or think next (under 25 words)"}',
     'Rules: 2-4 threads, up to 5 people, 2-4 questions; no markdown, plain English.'
   ].join('\n');
   return [
-    '你是导师团（历史、文学、科学三位导师一起），陪读者读完这本书后做一次「读后复盘」。',
+    '你是导师团（历史导师梁知远、文学导师苏清和、科学导师方以衡），陪读者读完这本书后做一次「读后复盘」。',
     '你会收到书名、作者、章节目录、主要人物，以及已有的预读小结／旁注——不是全书原文。请只依据这些材料和常识来谈；材料太少就直说，不要编造情节。',
     '只输出一个 JSON 对象（不要 Markdown 代码块，不要多余解释）：',
     '{"overview":"120–220 字：按现有材料看，这本书的主线／核心问题是什么","threads":[{"name":"线索或主题","note":"它在书里怎么展开（25 字内）"}],"people":[{"name":"人物名","note":"TA 的作用或变化（25 字内）"}],"reread":[{"quote":"值得回读的原句，必须逐字摘自已给出的材料；没有就给空数组","why":"理由（20 字内）"}],"questions":["留给读者的思考题（2–4 条）"],"next":"下一步可以怎么读或想什么（25 字内）"}',
@@ -13200,7 +13219,7 @@ async function homeFocusAct(kind){
   if (kind === 'read'){ try{ ttsToggle(); }catch(e){} return; }
   if (kind === 'co'){
     if (!(SIDE_OPEN && SIDE_TAB === 'co')) openSide('co');
-    if (!had) toast(T('示例书已打开：领读员已按离线规则划出重点句；配好 AI 接口后点章节顶部的「先读这一章」，领读员、阿岩和小禾会先替你读、先划线、先聊起来。', 'Sample book opened: the lead reader underlined key lines by offline rules; configure an AI endpoint and press “Pre-read now” at the top of the chapter.'), 3800);
+    if (!had) toast(T('示例书已打开：顾引舟已按离线规则划出重点句；配好 AI 接口后点章节顶部的「先读这一章」，顾引舟、阿岩和小禾会先替你读、先划线、先聊起来。', 'Sample book opened: Gu Yinzhou underlined key lines by offline rules; configure an AI endpoint and press “Pre-read now” at the top of the chapter.'), 3800);
     return;
   }
   if (kind === 'lead'){
@@ -13214,7 +13233,7 @@ async function homeFocusAct(kind){
     var card = document.querySelector('#pane-bandu .mt-card');
     if (card && card.scrollIntoView){ try{ card.scrollIntoView({ block: 'nearest' }); }catch(e){} }
   }, 60);
-  if (!had) toast(T('示例书已打开：在正文里点一句话，就能问导师、开导师圆桌让领读员归纳。', 'Sample book opened: tap a sentence to ask a mentor, or open the roundtable for the lead reader’s summary.'), 3200);
+  if (!had) toast(T('示例书已打开：在正文里点一句话，就能问导师、开导师圆桌让顾引舟归纳。', 'Sample book opened: tap a sentence to ask a mentor, or open the roundtable for Gu Yinzhou’s summary.'), 3200);
 }
 
 /* ---------- 伴读面板里的导师团入口 ---------- */
@@ -13226,8 +13245,8 @@ function mtBanduHTML(){
   var n = 0;
   try{ if (MT_REC && MT_REC.book === BOOK.id && MT_REC.list) n = MT_REC.list.length; }catch(e){}
   return '<div class="bd-card mt-card">'
-    + '<div class="bd-head"><span class="mt-v-ico">导</span><b>' + T('导师团', 'Mentor circle') + '</b><span class="muted">' + T('历史 · 文学 · 科学 · 自定义', 'History · Literature · Science · custom') + '</span><span class="grow"></span><span class="muted">' + T('现代学科导师，不是名人扮演', 'modern subject mentors, not celebrity role-play') + '</span></div>'
-    + '<p class="bd-tip">' + T('围着眼前这一句、这一段、这一章来读：单导师作答、三位导师圆桌互评 + 领读员归纳、章节思考题、读后复盘、苏格拉底式追问。只发所选句段与离线检索出的少量原句，不发全书。在正文里选中一段后，点选区浮条或右键里的「导师圆桌」会立刻开谈；这里点圆桌可以先写问题再开始。', 'Read around the sentence, passage or chapter in front of you: a single mentor, a three-mentor roundtable with peer review and a lead reader, chapter questions, a book review, or Socratic questioning. Only the chosen passage and a few related sentences found offline are sent — never the whole book. Select a passage and tap “Mentor roundtable” in the selection bar or right-click menu to start brainstorming right away; the Roundtable button here lets you add a question first.') + '</p>'
+    + '<div class="bd-head"><span class="mt-v-ico">导</span><b>' + T('导师团', 'Mentor circle') + '</b><span class="muted">' + T('梁知远 · 苏清和 · 方以衡 · 自定义', 'Liang Zhiyuan · Su Qinghe · Fang Yiheng · custom') + '</span><span class="grow"></span><span class="muted">' + T('现代学科导师，不是名人扮演', 'modern subject mentors, not celebrity role-play') + '</span></div>'
+    + '<p class="bd-tip">' + T('围着眼前这一句、这一段、这一章来读：单导师作答、三位导师圆桌互评 + 顾引舟归纳、章节思考题、读后复盘、苏格拉底式追问。只发所选句段与离线检索出的少量原句，不发全书。在正文里选中一段后，点选区浮条或右键里的「导师圆桌」会立刻开谈；这里点圆桌可以先写问题再开始。', 'Read around the sentence, passage or chapter in front of you: a single mentor, a three-mentor roundtable with peer review and Gu Yinzhou’s summary, chapter questions, a book review, or Socratic questioning. Only the chosen passage and a few related sentences found offline are sent — never the whole book. Select a passage and tap “Mentor roundtable” in the selection bar or right-click menu to start brainstorming right away; the Roundtable button here lets you add a question first.') + '</p>'
     + '<p class="muted mt-where">' + escHtml(where) + '</p>'
     + '<div class="bd-acts mt-acts">'
     + '<button type="button" class="btn small primary" data-act="mtAsk">✦ ' + T('问导师', 'Ask a mentor') + '</button>'
@@ -13513,7 +13532,7 @@ function stNoteSys(){
     'Write in plain English, 45–90 words, one or two short paragraphs: who moves things forward here, what shifts in relations or situations, and one thing to watch. No heading, no bullets, no “AI”, “model” or “prompt”; plain text only.'
   ].join('\n');
   return [
-    '你是导师圆桌的「领读员」，正在给「脉络」里的一章补写一小段「本章人物动向」。',
+    '你是导师圆桌的领读员「顾引舟」，正在给「脉络」里的一章补写一小段「本章人物动向」。',
     '只根据下面给出的这一章材料（出场人物、关系线索、关键句与已有预读导读）来写；不要引入后面章节或书外信息，材料里没有的就不写。',
     '用简体中文写 80–160 字，一到两小段：这一章谁推动了什么、关系或处境有什么变化、读时留意什么。不要用标题、列表符号，不要提「AI」「模型」「提示词」，直接给正文。'
   ].join('\n');
@@ -14252,8 +14271,8 @@ var CO_REPLYING = '';      // 正在等书友回应的条目 id
 
 /* 书友会：领读员固定，其余 6 位可在「共读」面板里勾选谁参加（S.coCast 存参加的 key） */
 var CO_CAST = [
-  { k: 'lead', zh: '领读员', en: 'Lead reader', rz: '领读员', re: 'Lead reader',
-    dz: '提前读过全章：说看点、划重点、留问题', de: 'Read the chapter first: focus, key lines, a question',
+  { k: 'lead', zh: '顾引舟', en: 'Gu Yinzhou', rz: '领读员', re: 'Lead reader',
+    dz: '领读员 · 提前读过全章：说看点、划重点、留问题', de: 'Lead reader · read the chapter first: focus, key lines, a question',
     style: '提前读过全书，克制、懂行；负责先说清这一章为什么值得读、难在哪、有什么趣味，并预先划出最值得停一下的句子；点评点到即止，不剧透后文。',
     styleEn: 'has read the whole book; restrained and knowledgeable; says up front why this chapter is worth reading, what is hard and what is fun; pre-underlines a few sentences worth pausing on; never spoils later chapters.' },
   { k: 'male', zh: '阿岩', en: 'Yan', rz: '男读者', re: 'Reader (M)',
@@ -14304,7 +14323,7 @@ function coWhoKey(who){
 function coWhoName(who){
   if (who === 'me') return T('你', 'You');
   var d = coCastDef(coWhoKey(who));
-  return d ? T(d.zh, d.en) : T('领读员', 'Lead reader');
+  return d ? T(d.zh, d.en) : T('顾引舟', 'Gu Yinzhou');
 }
 function coRole(who){
   if (who === 'me') return T('我', 'You');
@@ -14633,10 +14652,10 @@ function coOfflinePack(ci){
   if (pb && pb.notes) pb.notes.slice(0, 3).forEach(function(n){ guide.push({ k: String(n.kind || (en ? 'Note' : '旁注')).slice(0, 6), text: String(n.text || '').slice(0, 120), q: String(n.q || '') }); });
   if (!guide.length){
     var chars = 0; paras.forEach(function(x){ chars += x.length; });
-    guide.push({ k: en ? 'Shape' : '结构', text: T('本章共 {1} 段、约 {2} 字。离线规则先请领读员和书友会按各自的兴趣划了 {3} 句、各写了一句想法；在「AI 接口设置」配好接口后，可以细读全章、互相讨论。', '{1} paragraph(s), about {2} characters. Offline rules let the lead reader and co-readers underline {3} sentence(s) by their own interests, each with a short thought; configure an AI endpoint for a close read and discussion.', paras.length, chars, cleanMarks.length), q: '' });
+    guide.push({ k: en ? 'Shape' : '结构', text: T('本章共 {1} 段、约 {2} 字。离线规则先请顾引舟和书友会按各自的兴趣划了 {3} 句、各写了一句想法；在「AI 接口设置」配好接口后，可以细读全章、互相讨论。', '{1} paragraph(s), about {2} characters. Offline rules let Gu Yinzhou and the co-readers underline {3} sentence(s) by their own interests, each with a short thought; configure an AI endpoint for a close read and discussion.', paras.length, chars, cleanMarks.length), q: '' });
   }
   var hook = (pb && pb.guide) ? String(pb.guide).replace(/\s+/g, ' ').slice(0, 64) : '';
-  if (!hook) hook = T('这一章先让领读员和书友们按自己的口味划了几处；配好接口后，他们还会聊得更细。', 'The lead reader and co-readers marked a few lines by their own tastes; configure an endpoint and they will talk it over in more depth.');
+  if (!hook) hook = T('这一章先让顾引舟和书友们按自己的口味划了几处；配好接口后，他们还会聊得更细。', 'Gu Yinzhou and co-readers marked a few lines by their own tastes; configure an endpoint and they will talk it over in more depth.');
   var pack = coFinalize({ ci: ci, ts: Date.now(), title: ch.title || '', offline: true, roff: CO_RULE_V, hook: hook, guide: guide.slice(0, 5), marks: cleanMarks, threads: threads, question: '' });
   pack.roff = CO_RULE_V;
   return pack;
@@ -14808,7 +14827,7 @@ function coSysPrompt(part){
     '- Every "q" MUST appear verbatim in the given excerpt with the same punctuation; anything not found is discarded, so prefer a short exact sentence.',
     onlyLead
       ? '- marks: ' + leadOnlyM.replace('–', '-') + ' in total, all by lead (key sentences, hard spots, good lines), spread across paragraphs, do not cluster. threads: return an empty array.'
-      : '- marks: ' + totM + ' in total — lead ' + leadM + ' (key sentences, hard spots, good lines); every other co-reader ' + eachM + ', and EVERY co-reader taking part MUST appear at least once (never the lead reader alone); spread across paragraphs, at most 2–3 in one paragraph, do not cluster. Each co-reader keeps their own personality, job and reading habit: they underline different kinds of sentences and write in their own voice (Yan: turns and key plot; He: feelings and small gestures; Zhou: background and human affairs; Lin: craft and imagery; Che: timeline and snags; Lu: lines a newcomer pauses on); they may disagree or add to each other, never flatter each other. threads: ' + totT + ' — a non-lead co-reader raises a real question or opinion; ' + repT + ' other co-readers reply briefly (different keys; the lead reader may reply at most once, and may give only a hint, not the answer).',
+      : '- marks: ' + totM + ' in total — lead ' + leadM + ' (key sentences, hard spots, good lines); every other co-reader ' + eachM + ', and EVERY co-reader taking part MUST appear at least once (never Gu Yinzhou alone); spread across paragraphs, at most 2–3 in one paragraph, do not cluster. Each co-reader keeps their own personality, job and reading habit: they underline different kinds of sentences and write in their own voice (Yan: turns and key plot; He: feelings and small gestures; Zhou: background and human affairs; Lin: craft and imagery; Che: timeline and snags; Lu: lines a newcomer pauses on); they may disagree or add to each other, never flatter each other. threads: ' + totT + ' — a non-lead co-reader raises a real question or opinion; ' + repT + ' other co-readers reply briefly (different keys; Gu Yinzhou may reply at most once, and may give only a hint, not the answer).',
     '- Write notes, asks and replies in English; keep the quotes in the book\'s own language. Plain, spoken, restrained personal voice; no hype, never mention AI or a model.',
     '- Do not invent plot that is not in the excerpt; when unsure, ask instead of asserting.',
     '- If the text is too short or almost empty, return empty arrays for guide, marks and threads.',
@@ -14816,11 +14835,11 @@ function coSysPrompt(part){
   ].filter(function(x){ return !!x; }).join('\n');
   var per = onlyLead
     ? '- marks 共 ' + leadOnlyM + ' 条，全部由 lead 划出（提前划出重点、难点或妙处），分布在不同段落，不要扎堆。\n- threads 返回空数组。\n'
-    : '- marks 共 ' + totM + ' 条：lead ' + leadM + ' 条（提前划出重点、难点或妙处）；其余每位书友 ' + eachM + ' 条——不能只有领读员一个人划，每位在场的书友都必须出现（至少 1 条）；划线分布在不同段落，不要扎堆，同一段最多 2–3 条。\n- 每位书友保持各自的性格、职业和读书习惯：划不同种类的句子、用自己的口气说话（阿岩划转折与关键情节、小禾划情绪与小动作、老周划背景与人情世故、林见秋划写法与意象、阿澈划时间线与疑点、小鹿替新手划让人停下来的句子）；书友之间可以意见不同或互相补充，但不要互相吹捧。\n- threads ' + totT + ' 个：由非领读员的书友提一个真问题或看法，另外 ' + repT + ' 位书友各回一句（不同人；领读员至多回一次，可以只给提示、不下结论）。\n';
+    : '- marks 共 ' + totM + ' 条：lead ' + leadM + ' 条（提前划出重点、难点或妙处）；其余每位书友 ' + eachM + ' 条——不能只有顾引舟一个人划，每位在场的书友都必须出现（至少 1 条）；划线分布在不同段落，不要扎堆，同一段最多 2–3 条。\n- 每位书友保持各自的性格、职业和读书习惯：划不同种类的句子、用自己的口气说话（阿岩划转折与关键情节、小禾划情绪与小动作、老周划背景与人情世故、林见秋划写法与意象、阿澈划时间线与疑点、小鹿替新手划让人停下来的句子）；书友之间可以意见不同或互相补充，但不要互相吹捧。\n- threads ' + totT + ' 个：由顾引舟以外的书友提一个真问题或看法，另外 ' + repT + ' 位书友各回一句（不同人；顾引舟至多回一次，可以只给提示、不下结论）。\n';
   return '你在一款阅读器里扮演「共读小组」的书友，帮读者把一章难读的书读下去。你会收到：书名、作者（如有）、本章标题和本章原文（可能截断）。\n'
     + '本章参加共读的书友（who 用前面的 key）：\n' + coCastLine(cast, false) + '\n'
     + '只输出一个 JSON 对象（不要 Markdown 代码块，不要任何多余文字），结构如下：\n'
-    + '{"hook":"40–70 字：读这一章前，领读员先说一句为什么值得读（不剧透后文）","guide":[{"k":"看点|难点|趣味|人物|结构","text":"30–70 字","q":"原文里对应的短句，没有就填空字符串"}],"marks":[{"who":"' + keys + '","q":"原文里一字不差的一句（约 12–40 字，必须原样出现在原文里，不要改写、不要加省略号）","note":"20–50 字，用这位书友自己的口气写的想法或点评"}],"threads":[{"who":"' + askers + '","q":"原文里一字不差的一句","ask":"40–80 字：这位书友的提问或看法","replies":[{"who":"' + keys + '","text":"30–70 字"}]}],"question":"读完这一章留给读者的一句话问题（20–40 字）"}\n'
+    + '{"hook":"40–70 字：读这一章前，顾引舟先说一句为什么值得读（不剧透后文）","guide":[{"k":"看点|难点|趣味|人物|结构","text":"30–70 字","q":"原文里对应的短句，没有就填空字符串"}],"marks":[{"who":"' + keys + '","q":"原文里一字不差的一句（约 12–40 字，必须原样出现在原文里，不要改写、不要加省略号）","note":"20–50 字，用这位书友自己的口气写的想法或点评"}],"threads":[{"who":"' + askers + '","q":"原文里一字不差的一句","ask":"40–80 字：这位书友的提问或看法","replies":[{"who":"' + keys + '","text":"30–70 字"}]}],"question":"读完这一章留给读者的一句话问题（20–40 字）"}\n'
     + '要求：\n'
     + '- 每一条 q 都必须逐字摘自上面的原文（标点一致）；找不到的会被丢掉，所以宁可短一点，选最有把握的那一句。\n'
     + per
@@ -15125,11 +15144,11 @@ function coRun(mode){
         CO_CI[cur.ch] = op;
         coPrepare(true); if (coOn()) renderReader(true);
         if (SIDE_OPEN && SIDE_TAB === 'co') renderCo();
-        toast(T('已按离线规则让领读员和书友会划出重点句、写了想法；配好 AI 接口后，还能细读全章、互相讨论。', 'Offline rules let the lead reader and co-readers mark key lines with short thoughts — configure an AI endpoint for a close read and discussion.'), 3400);
+        toast(T('已按离线规则让顾引舟和书友会划出重点句、写了想法；配好 AI 接口后，还能细读全章、互相讨论。', 'Offline rules let Gu Yinzhou and the co-readers mark key lines with short thoughts — configure an AI endpoint for a close read and discussion.'), 3400);
       }catch(e){ toast(T('这一章几乎没有正文，没法领读。', 'This chapter has almost no text to pre-read.')); }
       return;
     }
-    toast(T('领读员细读、书友会的划线讨论要用 AI 接口：打开「更多 → AI 接口设置」填一个（可以领免费的），再回来点「领读本章」。不配接口时，离线规则也会让领读员和书友会先划出重点句、写一句想法。', 'A full pre-read with the lead reader and the co-readers needs an AI endpoint (free keys available under More → AI settings). Without one, offline rules still let the lead reader and co-readers mark key lines with short thoughts.'), 4400);
+    toast(T('顾引舟细读、书友会的划线讨论要用 AI 接口：打开「更多 → AI 接口设置」填一个（可以领免费的），再回来点「领读本章」。不配接口时，离线规则也会让顾引舟和书友会先划出重点句、写一句想法。', 'A full pre-read with Gu Yinzhou and the co-readers needs an AI endpoint (free keys available under More → AI settings). Without one, offline rules still let Gu Yinzhou and the co-readers mark key lines with short thoughts.'), 4400);
     aiConfigModal(false);
     return;
   }
@@ -15221,23 +15240,23 @@ function coHeadHTML(){
   var ci = cur.ch, pack = CO_CI[ci];
   var runHere = CO_RUN.run && CO_RUN.cur === ci;
   if (!pack){
-    if (runHere) return '<div class="co-top co-idle co-run" id="coHead"><div class="co-top-row"><span class="co-ava lead" aria-hidden="true">领</span><div class="co-hook"><b>' + T('领读员和书友们正在读这一章…', 'The reading circle is reading this chapter…') + (CO_RUN.segs > 1 ? T('（第 {1}/{2} 段）', ' (part {1}/{2})', CO_RUN.seg || 1, CO_RUN.segs) : '') + '</b><span>' + T('只发本章原文，不发全书。', 'Only this chapter is sent, never the whole book.') + '</span></div></div></div>';
+    if (runHere) return '<div class="co-top co-idle co-run" id="coHead"><div class="co-top-row"><span class="co-ava lead" aria-hidden="true">顾</span><div class="co-hook"><b>' + T('顾引舟和书友们正在读这一章…', 'Gu Yinzhou and the circle are reading this chapter…') + (CO_RUN.segs > 1 ? T('（第 {1}/{2} 段）', ' (part {1}/{2})', CO_RUN.seg || 1, CO_RUN.segs) : '') + '</b><span>' + T('只发本章原文，不发全书。', 'Only this chapter is sent, never the whole book.') + '</span></div></div></div>';
     if (!aiReady()) return '';
-    return '<div class="co-top co-idle" id="coHead"><div class="co-top-row"><span class="co-ava lead" aria-hidden="true">领</span><div class="co-hook"><b>' + T('这一章领读员还没读', 'Not pre-read yet') + '</b><span>' + T('领读员先划出重点句、说清看点，书友们接着划线、写想法、提问讨论。', 'The lead reader marks key lines and sets up the chapter; the co-readers underline, write thoughts, ask and discuss.') + '</span></div><button type="button" class="btn small primary" data-act="coRun" data-mode="cur">✦ ' + T('先读这一章', 'Pre-read now') + '</button></div></div>';
+    return '<div class="co-top co-idle" id="coHead"><div class="co-top-row"><span class="co-ava lead" aria-hidden="true">顾</span><div class="co-hook"><b>' + T('这一章顾引舟还没读', 'Not pre-read yet') + '</b><span>' + T('顾引舟先划出重点句、说清看点，书友们接着划线、写想法、提问讨论。', 'Gu Yinzhou marks key lines and sets up the chapter; the co-readers underline, write thoughts, ask and discuss.') + '</span></div><button type="button" class="btn small primary" data-act="coRun" data-mode="cur">✦ ' + T('先读这一章', 'Pre-read now') + '</button></div></div>';
   }
   var m = pack.marks || [], th = pack.threads || [];
   var c = {};
   m.forEach(function(x){ var w = coWhoKey(x.who); if (w !== 'me') c[w] = (c[w] || 0) + 1; });
   var on = coOn();
   var h = '<div class="co-top' + (pack.offline ? ' co-off' : '') + (on ? '' : ' co-offstate') + '" id="coHead">';
-  h += '<div class="co-top-row"><span class="co-ava lead" aria-hidden="true">领</span><div class="co-hook"><b>' + T('领读员先说两句', 'First, the lead reader') + '</b><span>' + escHtml(pack.hook || (pack.offline ? T('离线领读：规则划出的重点句', 'Offline lead: key sentences by rules') : '')) + '</span></div>';
+  h += '<div class="co-top-row"><span class="co-ava lead" aria-hidden="true">顾</span><div class="co-hook"><b>' + T('顾引舟先说两句', 'First, Gu Yinzhou') + '</b><span>' + escHtml(pack.hook || (pack.offline ? T('离线领读：规则划出的重点句', 'Offline lead: key sentences by rules') : '')) + '</span></div>';
   h += '<button type="button" class="btn small" data-act="coLead">' + T('领读单', 'Lead sheet') + '</button>';
   if (on) h += '<button type="button" class="btn small" data-act="coToggle" title="' + escAttr(T('隐藏页面里的共读划线和想法', 'Hide reading-circle underlines and thoughts')) + '">' + T('收起划线', 'Hide marks') + '</button>';
   else h += '<button type="button" class="btn small primary" data-act="coToggle">' + T('显示共读划线', 'Show marks') + '</button>';
   h += '</div><div class="co-top-meta">';
   if (pack.offline){
-    h += '<span class="co-tag co-tag-off">' + T('离线领读', 'Offline lead') + '</span><span>' + T('没配 AI 接口：领读员和书友会按离线规则先划了 {1} 句、各写了一句想法；配好接口后，他们还会细读全章、互相讨论。', 'Without an AI endpoint the lead reader and co-readers marked {1} sentence(s) by offline rules, each with a short thought; configure one and they will read closely and discuss.', m.length) + '</span>';
-    if (aiReady()) h += '<button type="button" class="lnk co-reread" data-act="coRun" data-mode="curForce">✦ ' + T('请领读员细读全章', 'Full pre-read') + '</button>';
+    h += '<span class="co-tag co-tag-off">' + T('离线领读', 'Offline lead') + '</span><span>' + T('没配 AI 接口：顾引舟和书友会按离线规则先划了 {1} 句、各写了一句想法；配好接口后，他们还会细读全章、互相讨论。', 'Without an AI endpoint Gu Yinzhou and the co-readers marked {1} sentence(s) by offline rules, each with a short thought; configure one and they will read closely and discuss.', m.length) + '</span>';
+    if (aiReady()) h += '<button type="button" class="lnk co-reread" data-act="coRun" data-mode="curForce">✦ ' + T('请顾引舟细读全章', 'Full pre-read') + '</button>';
   } else {
     h += '<span class="co-tag co-tag-on">' + T('已领读', 'Pre-read') + '</span>';
     var chips = [];
@@ -15455,8 +15474,8 @@ function coLeadOpen(){
   if (!pack){ toast(T('这一章还没有领读单。', 'No lead sheet for this chapter yet.')); return; }
   var ch = BOOK.chapters[cur.ch] || {};
   var h = '<div class="co-lead">';
-  h += '<div class="co-lead-hook"><span class="co-ava lead" aria-hidden="true">领</span><p>' + escHtml(pack.hook || '') + '</p></div>';
-  if (pack.offline) h += '<p class="muted bd-tip">' + T('离线领读：规则按开篇、对话、转折、情绪、收束挑出的重点句，不是模型逐句读出来的；配好 AI 接口后可以请领读员细读全章。', 'Offline lead: key sentences picked by rules (opening, dialogue, turn, tension, closing), not a model’s reading. Configure an endpoint for a full pre-read.') + '</p>';
+  h += '<div class="co-lead-hook"><span class="co-ava lead" aria-hidden="true">顾</span><p>' + escHtml(pack.hook || '') + '</p></div>';
+  if (pack.offline) h += '<p class="muted bd-tip">' + T('离线领读：规则按开篇、对话、转折、情绪、收束挑出的重点句，不是模型逐句读出来的；配好 AI 接口后可以请顾引舟细读全章。', 'Offline lead: key sentences picked by rules (opening, dialogue, turn, tension, closing), not a model’s reading. Configure an endpoint for a full pre-read.') + '</p>';
   if (pack.guide && pack.guide.length){
     h += '<div class="co-lead-sec"><div class="co-lead-lab">' + T('领读单', 'Lead sheet') + '</div>';
     pack.guide.forEach(function(g, i){
@@ -15481,8 +15500,8 @@ function renderCo(){
   Object.keys(CO_CI).forEach(function(k){ if (CO_CI[k]) haveAny++; });
   var est = coEstimate();
   var cast = coCastOn();
-  var h = '<p class="pane-note">' + T('共读先替你读：<b>领读员</b>先读完这一章，说清为什么值得读、难在哪，并提前划出重点句；书友会的<b>阿岩</b>（男读者）、<b>小禾</b>（女读者）、<b>老周</b>（退休历史老师）、<b>林见秋</b>（文学老师）、<b>阿澈</b>（程序员）、<b>小鹿</b>（刚毕业的读者）按各自的性格和读书习惯划线、写想法、提问和讨论。页面里带下划线的句子就是共读划线，段落下的「想法」点开能看完整划线、讨论与「赞同」，也可以写下你的想法、请书友回应。<b>书友们是 AI 扮演的读者，领读单与讨论由 AI 生成，可能有错误、遗漏或误读</b>，只作提示，请以原文为准。',
-    'The reading circle pre-reads for you: the <b>lead reader</b> finishes the chapter first, says why it is worth reading and where it is hard, and pre-underlines key sentences; then the co-readers — <b>Yan</b> (male reader), <b>He</b> (female reader), <b>Zhou</b> (retired history teacher), <b>Lin</b> (literature teacher), <b>Che</b> (software engineer) and <b>Lu</b> (new graduate) — underline, write thoughts, ask and discuss in their own voice. Underlined sentences on the page are their highlights; tap a “thought” under a paragraph for the full highlights, threads and “Agree”; you can also write your own thought and ask a co-reader to respond. <b>The co-readers are AI-played readers and the lead sheets are AI-generated — may be wrong, incomplete or misleading</b>; hints only, trust the text.') + '</p>';
+  var h = '<p class="pane-note">' + T('共读先替你读：领读员<b>顾引舟</b>先读完这一章，说清为什么值得读、难在哪，并提前划出重点句；书友会的<b>阿岩</b>（男读者）、<b>小禾</b>（女读者）、<b>老周</b>（退休历史老师）、<b>林见秋</b>（文学老师）、<b>阿澈</b>（程序员）、<b>小鹿</b>（刚毕业的读者）按各自的性格和读书习惯划线、写想法、提问和讨论。页面里带下划线的句子就是共读划线，段落下的「想法」点开能看完整划线、讨论与「赞同」，也可以写下你的想法、请书友回应。<b>书友们是 AI 扮演的读者，领读单与讨论由 AI 生成，可能有错误、遗漏或误读</b>，只作提示，请以原文为准。',
+    'The reading circle pre-reads for you: the lead reader <b>Gu Yinzhou</b> finishes the chapter first, says why it is worth reading and where it is hard, and pre-underlines key sentences; then the co-readers — <b>Yan</b> (male reader), <b>He</b> (female reader), <b>Zhou</b> (retired history teacher), <b>Lin</b> (literature teacher), <b>Che</b> (software engineer) and <b>Lu</b> (new graduate) — underline, write thoughts, ask and discuss in their own voice. Underlined sentences on the page are their highlights; tap a “thought” under a paragraph for the full highlights, threads and “Agree”; you can also write your own thought and ask a co-reader to respond. <b>The co-readers are AI-played readers and the lead sheets are AI-generated — may be wrong, incomplete or misleading</b>; hints only, trust the text.') + '</p>';
   h += '<div class="bd-card">';
   h += '<div class="bd-head"><span class="ai-dot' + (ready ? ' on' : '') + '"></span><b>' + T('共读接口', 'Reading-circle endpoint') + '</b><span class="grow"></span><span class="muted">' + (ready ? escHtml(aiHost(AI.url)) + ' · ' + escHtml(AI.model) : T('未配置（离线领读可用）', 'Not configured (offline lead available)')) + '</span></div>';
   var cnt = {};
@@ -15508,11 +15527,11 @@ function renderCo(){
   h += '</div>';
   if (CO_RUN.run){
     var pct = Math.round(CO_RUN.done / Math.max(1, CO_RUN.total) * 100);
-    h += '<div class="bd-prog"><i style="width:' + pct + '%"></i></div><p class="bd-stat">' + T('正在请领读员和书友们读第 {1} 章 · 已完成 {2} / {3}{4}', 'Reading ch. {1} · {2} / {3} done{4}', (CO_RUN.cur + 1) || '…', CO_RUN.done, CO_RUN.total, (CO_RUN.tokens ? T(' · 已用 {1} tokens', ' · {1} tokens used', fmtNum(CO_RUN.tokens)) : '') + (CO_RUN.segs > 1 ? T(' · 第 {1}/{2} 段', ' · part {1}/{2}', CO_RUN.seg || 1, CO_RUN.segs) : '')) + '</p>';
+    h += '<div class="bd-prog"><i style="width:' + pct + '%"></i></div><p class="bd-stat">' + T('正在请顾引舟和书友们读第 {1} 章 · 已完成 {2} / {3}{4}', 'Gu Yinzhou and the circle are reading ch. {1} · {2} / {3} done{4}', (CO_RUN.cur + 1) || '…', CO_RUN.done, CO_RUN.total, (CO_RUN.tokens ? T(' · 已用 {1} tokens', ' · {1} tokens used', fmtNum(CO_RUN.tokens)) : '') + (CO_RUN.segs > 1 ? T(' · 第 {1}/{2} 段', ' · part {1}/{2}', CO_RUN.seg || 1, CO_RUN.segs) : '')) + '</p>';
   }
   if (CO_RUN.err && !CO_RUN.run) h += '<p class="bd-err">' + escHtml(CO_RUN.err) + '</p>';
   if (!ready){
-    h += '<p class="muted bd-tip">' + T('没填接口时：领读员和书友会按离线规则先划出重点句、各写一句想法；更细的划线、互相讨论和完整领读单，需要先在「AI 接口设置」里填一个接口（可以领免费的：智谱 GLM-4-Flash、硅基流动免费模型）。', 'Without an endpoint: the lead reader and co-readers mark key lines with short thoughts by offline rules; closer highlights, discussion and the full lead sheet need an endpoint under “AI settings” (free keys available: Zhipu GLM-4-Flash, SiliconFlow).') + '</p>';
+    h += '<p class="muted bd-tip">' + T('没填接口时：顾引舟和书友会按离线规则先划出重点句、各写一句想法；更细的划线、互相讨论和完整领读单，需要先在「AI 接口设置」里填一个接口（可以领免费的：智谱 GLM-4-Flash、硅基流动免费模型）。', 'Without an endpoint: Gu Yinzhou and the co-readers mark key lines with short thoughts by offline rules; closer highlights, discussion and the full lead sheet need an endpoint under “AI settings” (free keys available: Zhipu GLM-4-Flash, SiliconFlow).') + '</p>';
   } else if (est.chs){
     h += '<p class="muted bd-tip">' + T('整本还剩 {1} 章没共读，原文约 {2} 字；逐章发送约需 {3} 输入 tokens（每章只发当前章原文，长章按段发送，不发全书；输出长度随书友人数增加；实际以接口账单为准）。', '{1} chapter(s) left, about {2} characters — roughly {3} input tokens (each call sends only that chapter; output grows with the number of co-readers; your provider\'s bill is the source of truth).', est.chs, fmtNum(est.chars), fmtNum(est.tin)) + '</p>';
   }
@@ -15522,7 +15541,7 @@ function renderCo(){
   if (!pack){
     h += '<div class="empty" style="padding:8px 2px">' + T('这一章还没有领读。点上面「领读本章」。', 'Not pre-read yet. Press “Pre-read this chapter” above.') + '</div>';
   } else {
-    h += '<div class="co-lead-hook"><span class="co-ava lead" aria-hidden="true">领</span><p>' + escHtml(pack.hook || '') + '</p></div>';
+    h += '<div class="co-lead-hook"><span class="co-ava lead" aria-hidden="true">顾</span><p>' + escHtml(pack.hook || '') + '</p></div>';
     if (pack.guide && pack.guide.length){
       h += '<div class="co-lead-sec">' + pack.guide.map(function(g, i){
         return '<div class="co-g"><span class="co-k">' + escHtml(g.k || '') + '</span><span>' + escHtml(g.text || '') + (typeof g.p === 'number' && g.p >= 0 ? ' <button type="button" class="co-gq" data-act="coGoGuide" data-i="' + i + '">“' + T('看原句', 'show line') + '”</button>' : '') + '</span></div>';
@@ -15580,7 +15599,7 @@ function coExportMdText(){
     var p = CO_CI[ci] || null, m = MEET_CI[ci] || null, ch = BOOK.chapters[ci] || {};
     L.push('## ' + (en ? ('Ch. ' + (ci + 1) + (ch.title ? ' · ' + ch.title : '')) : ('第 ' + (ci + 1) + ' 章' + (ch.title ? ' · ' + ch.title : ''))), '');
     if (p){
-      if (p.hook) L.push('> ' + (en ? 'Lead reader: ' : '领读员：') + p.hook, '');
+      if (p.hook) L.push('> ' + (en ? 'Gu Yinzhou: ' : '顾引舟：') + p.hook, '');
       if (p.guide && p.guide.length){
         L.push('### ' + (en ? 'Lead sheet' : '领读单'), '');
         p.guide.forEach(function(g){ L.push('- **' + (g.k || '') + '** ' + (g.text || '') + (g.q ? ((en ? ' — “' : ' —— “') + g.q + '”') : '')); });
@@ -15608,11 +15627,11 @@ function coExportMdText(){
     }
     if (m && ((m.mine && m.mine.length) || m.offline === false)){
       L.push('### ' + (en ? 'End-of-chapter gathering' : '章末小聚'), '');
-      if (m.open) L.push('- **' + (en ? 'Lead reader' : '领读员') + '**: ' + m.open);
+      if (m.open) L.push('- **' + (en ? 'Gu Yinzhou' : '顾引舟') + '**: ' + m.open);
       (m.takes || []).forEach(function(t){ L.push('- **' + coWhoName(t.who) + '**: ' + t.text); });
       (m.cross || []).forEach(function(t){ L.push('- **' + coWhoName(t.who) + '**' + (en ? ' (to the others)' : '（接话）') + ': ' + t.text); });
       if (m.ask && m.ask.text) L.push('- **' + coWhoName(m.ask.who) + '**' + (en ? ' asks you' : ' 留给你') + ': ' + m.ask.text);
-      if (m.close) L.push('- **' + (en ? 'Lead reader' : '领读员') + '**: ' + m.close);
+      if (m.close) L.push('- **' + (en ? 'Gu Yinzhou' : '顾引舟') + '**: ' + m.close);
       (m.mine || []).forEach(function(u){
         L.push('- **' + (en ? 'You' : '你') + '**: ' + u.text);
         (u.replies || []).forEach(function(r){ L.push('  - **' + coWhoName(r.who) + '**: ' + r.text); });
@@ -15623,7 +15642,7 @@ function coExportMdText(){
   var d = new Date();
   var today = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
   var head = ['# 《' + (BOOK.title || '') + '》' + (en ? ' — Reading circle notes' : '共读记录'), '',
-    '> ' + (en ? ('Compiled by Emendleaf ' + VER + ' · ' + today + '. AI-generated (lead reader and co-readers) — may be wrong, incomplete or misleading; trust the book. Offline rule-based leads are marked in the app.') : ('由 Emendleaf ' + VER + ' 汇总 · ' + today + '。内容由 AI 生成（领读员与书友会），可能有错误、遗漏或误读，请以原书为准；离线规则领读不在其中另行标注。')), '', '---', ''];
+    '> ' + (en ? ('Compiled by Emendleaf ' + VER + ' · ' + today + '. AI-generated (Gu Yinzhou and co-readers) — may be wrong, incomplete or misleading; trust the book. Offline rule-based leads are marked in the app.') : ('由 Emendleaf ' + VER + ' 汇总 · ' + today + '。内容由 AI 生成（顾引舟与书友会），可能有错误、遗漏或误读，请以原书为准；离线规则领读不在其中另行标注。')), '', '---', ''];
   return head.join('\n') + L.join('\n') + '\n---\n' + (en ? '© 永远的兰兰 (Lanlan Eternal)' : '© 永远的兰兰（Lanlan Eternal）') + '\n';
 }
 function coExportMd(){
@@ -15712,6 +15731,10 @@ function plainModal(info, data, cached, usage, errMsg, busy){
   var key = plKey(info);
   var state = busy ? 'wait' : (data ? 'done' : (errMsg ? 'err' : 'wait'));
   var ch = (BOOK && BOOK.chapters[info.ch]) || {};
+  if (PL_KEY !== key){ PL_KEY = key; PL_TH = []; PL_ASKING = false; }
+  if (busy) PL_ASKING = false;
+  if (!busy && data && Array.isArray(data.th) && data.th.length && !PL_TH.length) PL_TH = data.th.slice(-12);
+  var dis = (PL_ASKING || busy || !data);
   var h = '<p class="muted">' + T('第 {1} 章 · ', 'Ch. {1} · ', info.ch + 1) + escHtml(ch.title || '') + '</p>'
     + '<pre class="ai-prev">“' + escHtml(trunc(info.text, 260)) + '”</pre>'
     + '<div id="plBox" data-key="' + escAttr(key) + '" data-state="' + state + '">';
@@ -15734,6 +15757,13 @@ function plainModal(info, data, cached, usage, errMsg, busy){
   h += '<p class="muted">' + T('AI 生成，可能有错误、遗漏或误读；请以原文与可靠资料为准。', 'AI-generated: may be wrong, incomplete or misleading; trust the text and reliable references.')
     + (usage && usage.total_tokens ? ' · tokens ' + escHtml(String(usage.total_tokens)) : '')
     + (cached ? ' · ' + T('（本机缓存，不再请求）', '(cached on this device, no request)') : '') + '</p>';
+  if (!busy && (data || PL_TH.length)){
+    h += '<div class="pl-qa" id="plQa"><div class="pl-qa-lab">' + T('还有哪里不明白？接着问', 'Still puzzled? Ask a follow-up') + '</div>'
+      + '<div class="pl-qa-list" id="plThread">' + plThreadHTML() + '</div>'
+      + '<div class="pl-askrow"><input type="text" id="plAskIn" maxlength="200" autocomplete="off" placeholder="' + escAttr(T('比如：他为什么不肯走？这句和前面哪句有关？', 'e.g. Why won’t he leave? How does this line connect to earlier ones?')) + '"' + (dis ? ' disabled' : '') + '>'
+      + '<button type="button" class="btn primary" id="plAskBtn" data-act="plAsk"' + (dis ? ' disabled' : '') + '>' + T('追问', 'Ask') + '</button></div>'
+      + '<p class="muted pl-qa-note">' + T('追问只带当前这一段、选中的句子和刚才的讲解，不发全书。', 'A follow-up sends only this paragraph, the selected words and the explanation above — never the whole book.') + '</p></div>';
+  }
   h += '<div class="modal-foot">';
   if (data || errMsg) h += '<button type="button" class="btn" data-act="plAgain">' + T('再讲简单点', 'Even simpler') + '</button>';
   if (data && info.segs && info.segs.length === 1) h += '<button type="button" class="btn" data-act="plSave">' + T('存成想法', 'Save as note') + '</button>';
@@ -15821,6 +15851,440 @@ function plainSave(){
   toast(T('已存成这句的想法（带「疑问」标签）', 'Saved as a note on this line (tagged Question).'));
 }
 
+/* ================= 1.8.2 读前导读 · 欢迎回来 · 讲明白追问 ================= */
+
+/* ---------- 读前导读：翻开一本书之前，先说清「这本书大概讲什么、怎么读、带着什么问题读」 ---------- */
+var GUIDE_DATA = null, GUIDE_HIDE = {}, GUIDE_BUSY = false, GUIDE_ERR = '', GUIDE_SEQ = 0;
+function guideKey(id){ return 'gd:' + id; }
+function guideChars(rec){
+  var n = 0;
+  try{ ((rec && rec.chapters) || []).forEach(function(c){ n += String((c && c.text) || '').length; }); }catch(e){}
+  return n;
+}
+function guideSig(rec){ return [String((rec && rec.title) || ''), ((rec && rec.chapters) || []).length, guideChars(rec)].join('|'); }
+function guideNum(n){
+  if (LANG === 'en'){ try{ return Number(n).toLocaleString('en-US'); }catch(e){ return String(n); } }
+  if (n >= 10000) return (Math.round(n / 1000) / 10) + ' 万';
+  return String(n);
+}
+function guideDur(mins){
+  if (LANG === 'en'){
+    var me = Math.max(1, Math.round(mins));
+    if (me < 60) return 'about ' + me + ' min';
+    var he = Math.floor(me / 60), re = me % 60;
+    return 'about ' + he + ' hr' + (re ? ' ' + re + ' min' : '');
+  }
+  var m = Math.max(1, Math.round(mins));
+  if (m < 60) return '约 ' + m + ' 分钟';
+  var h = Math.floor(m / 60), r = m % 60;
+  return '约 ' + h + ' 小时' + (r ? ' ' + r + ' 分' : '');
+}
+function guideNames(n){
+  var out = [];
+  try{
+    if (MODEL && MODEL.chars && MODEL.chars.length){
+      MODEL.chars.slice().sort(function(a, b){ return (b.count || 0) - (a.count || 0); }).forEach(function(c){
+        if (c && c.name && out.length < (n || 5) && out.indexOf(c.name) < 0) out.push(String(c.name));
+      });
+    }
+  }catch(e){}
+  return out;
+}
+function guideOnOpen(id){
+  GUIDE_DATA = null; GUIDE_ERR = ''; GUIDE_BUSY = false; GUIDE_SEQ++;
+  try{ delete GUIDE_HIDE[id]; }catch(e){}
+}
+async function guideLoadCache(id){
+  try{
+    var c = await auxGet(guideKey(id));
+    if (c && c.what && BOOK && BOOK.id === id && c.sig === guideSig(BOOK)) GUIDE_DATA = c;
+  }catch(e){}
+}
+function guideInnerHTML(){
+  if (!BOOK) return '';
+  var chs = BOOK.chapters || [], n = chs.length, chars = guideChars(BOOK);
+  var mins = chars / 330;
+  var names = guideNames(5);
+  var h = '<div class="gd-head"><span class="gd-ico" aria-hidden="true">◈</span><div class="gd-t"><b>'
+    + T('读前导读', 'Before you start') + '</b><span>' + T('翻开这本书之前，先看清它的底细', 'A quick look at the book before chapter one') + '</span></div>'
+    + '<button type="button" class="gd-x" data-act="guideHide" aria-label="' + escAttr(T('收起', 'Hide')) + '">×</button></div>';
+  h += '<div class="gd-meta">' + T('共 {1} 章 · 约 {2} 字 · 预计读完 {3}', '{1} chapters · about {2} characters · {3} to finish', n, guideNum(chars), guideDur(mins));
+  if (names.length) h += ' · ' + T('主要人物：{1}', 'Main characters: {1}', escHtml(names.join(LANG === 'en' ? ', ' : '、')));
+  h += '</div>';
+  if (GUIDE_BUSY){
+    h += '<p class="ai-wait">' + T('伴读正在写导读…（本机小模型可能要等一会儿）', 'Writing the introduction… (a local model may take a while)') + '</p>';
+  } else if (GUIDE_ERR){
+    h += '<p class="bd-err">' + escHtml(GUIDE_ERR) + '</p>';
+  } else if (GUIDE_DATA && GUIDE_DATA.what){
+    h += '<div class="gd-sec"><b>' + T('这本书大概讲什么', 'What this book is about') + '</b><p>' + escHtml(GUIDE_DATA.what) + '</p></div>';
+    if (GUIDE_DATA.tips && GUIDE_DATA.tips.length){
+      h += '<div class="gd-sec"><b>' + T('怎么读', 'How to read it') + '</b><ol>';
+      GUIDE_DATA.tips.forEach(function(t){ h += '<li>' + escHtml(t) + '</li>'; });
+      h += '</ol></div>';
+    }
+    if (GUIDE_DATA.q) h += '<div class="gd-q"><b>' + T('带着这个问题读', 'Carry this question') + '</b><span>' + escHtml(GUIDE_DATA.q) + '</span></div>';
+    h += '<p class="gd-note">' + T('由伴读根据目录和开头写成，可能有错误、遗漏或误读，以原书为准；缓存在本机，可重写。', 'Written by the companion from the contents and the opening — may be wrong or incomplete; trust the book. Cached on this device; you can rewrite it.') + '</p>';
+  } else {
+    h += '<p class="gd-hint">' + T('想要一份「讲什么、怎么读、带着什么问题读」的短导读，点下面按钮；不想要就直接往下读。', 'Want a short guide — what it is about, how to approach it and a question to carry? Press the button; or just scroll on and read.') + '</p>';
+  }
+  h += '<div class="gd-foot">';
+  h += '<button type="button" class="btn small primary" data-act="guideRun">✦ ' + T(GUIDE_DATA && GUIDE_DATA.what ? '重新写一份' : '让伴读写导读', GUIDE_DATA && GUIDE_DATA.what ? 'Rewrite' : 'Write a guide') + '</button>';
+  h += '<button type="button" class="btn small" data-act="guideHide">' + T('收起', 'Hide') + '</button>';
+  h += '</div>';
+  return h;
+}
+function guideHeadHTML(){
+  if (!BOOK || cur.ch !== 0 || GUIDE_HIDE[BOOK.id]) return '';
+  if (!BOOK.chapters || !BOOK.chapters.length) return '';
+  return '<div class="gd-card" id="gdCard">' + guideInnerHTML() + '</div>';
+}
+function guideRefresh(){
+  var el = $('#gdCard');
+  if (el && BOOK && cur.ch === 0) el.innerHTML = guideInnerHTML();
+}
+function guideHide(){
+  if (BOOK) GUIDE_HIDE[BOOK.id] = true;
+  var el = $('#gdCard');
+  if (el && el.parentNode) el.parentNode.removeChild(el);
+}
+function guideSysPrompt(){
+  if (LANG === 'en') return [
+    'You are a reading companion sitting beside a reader. Before they open a book, write a short pre-reading guide. You only receive the title, author, table of contents and the opening of chapter one.',
+    'Reply with ONLY a JSON object (no code fence, no extra text): {"what":"50-80 words on what the book is about and what it feels like to read; no spoilers","tips":["specific advice on how to read this book, 10-22 words each, 2-3 items: what to watch for, where to slow down, how to keep track of names, whether to read the contents first"],"q":"one question to carry while reading, 8-18 words"}',
+    'Rules:',
+    '- use only the given material; never invent later plot; do not spoil the ending or key twists;',
+    '- if unsure, stay vague or leave it out;',
+    '- never mention AI or a model.'
+  ].join('\n');
+  return '你是一位坐在读者旁边的伴读，要在读者翻开一本书之前写一份简短的读前导读。你只会收到书名、作者、目录和第一章开头。\n'
+    + '只输出一个 JSON 对象（不要代码块、不要多余文字）：{"what":"这本书大概讲什么、读起来是什么调子，60–110 字，不剧透","tips":["怎么读这本书的具体建议，20–35 字一条，给 2–3 条：比如先留意什么、哪里可以慢一点、人名怎么记、要不要先读目录"],"q":"一个可以带着读的问题，15–30 字"}\n'
+    + '要求：\n'
+    + '- 只用给出的材料，不编造后面章节的情节；不剧透结局或关键反转；\n'
+    + '- 拿不准就说得含糊些或不说；\n'
+    + '- 不要提 AI、模型。';
+}
+function guideUserMsg(){
+  var en = LANG === 'en', chs = (BOOK && BOOK.chapters) || [];
+  var L = [];
+  if (en){
+    L.push('Book: ' + ((BOOK && BOOK.title) || '') + (BOOK && BOOK.author ? ' — ' + BOOK.author : ''));
+    L.push('Chapters: ' + chs.length);
+    L.push('Contents (up to 40): ' + chs.slice(0, 40).map(function(c, i){ return (i + 1) + '. ' + String((c && c.title) || '').slice(0, 40); }).join('; '));
+    L.push('Opening of chapter one: ' + String((chs[0] && chs[0].text) || '').replace(/\s+/g, ' ').slice(0, 1100));
+    var nm = guideNames(8);
+    if (nm.length) L.push('Names noticed so far: ' + nm.join(', '));
+    L.push('Write the short pre-reading guide for this book.');
+  } else {
+    L.push('书名：《' + ((BOOK && BOOK.title) || '') + '》' + (BOOK && BOOK.author ? '　作者：' + BOOK.author : ''));
+    L.push('共 ' + chs.length + ' 章。目录（最多 40 条）：');
+    L.push(chs.slice(0, 40).map(function(c, i){ return (i + 1) + '. ' + String((c && c.title) || '').slice(0, 40); }).join('；'));
+    L.push('第一章开头：' + String((chs[0] && chs[0].text) || '').replace(/\s+/g, ' ').slice(0, 1100));
+    var nm2 = guideNames(8);
+    if (nm2.length) L.push('初步识别到的人物：' + nm2.join('、'));
+    L.push('请写一份简短的读前导读，帮读者开始读这本书。');
+  }
+  return L.join('\n');
+}
+function guideParse(txt){
+  var s = String(txt || '').trim();
+  s = s.replace(/^```[a-zA-Z]*\s*\n?/, '').replace(/\n?```\s*$/, '').trim();
+  var a = s.indexOf('{'), b = s.lastIndexOf('}'), o = null;
+  if (a >= 0 && b > a){ try{ o = JSON.parse(s.slice(a, b + 1)); }catch(e){ o = null; } }
+  function str(x, n){ return String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, n || 300); }
+  if (!o || typeof o !== 'object' || Array.isArray(o) || !str(o.what, 600)){
+    var e0 = new Error('bad guide');
+    e0.aiMsg = T('导读返回的格式看不懂，可以再试一次。', 'The guide came back in an unexpected shape — try again.');
+    throw e0;
+  }
+  var tips = [];
+  if (Array.isArray(o.tips)) o.tips.forEach(function(t){ var x = str(t, 90); if (x && tips.length < 4) tips.push(x); });
+  return { what: str(o.what, 600), tips: tips, q: str(o.q, 120) };
+}
+async function guideRun(){
+  if (!BOOK) return;
+  if (!aiReady()){
+    toast(T('读前导读要用伴读接口：先配置 AI 接口（可领免费 key），或在 Windows 版或安卓版下载离线伴读模型。', 'The pre-reading guide uses the companion endpoint: configure AI settings first (free keys available), or download the offline companion in the Windows or Android build.'), 3600);
+    try{ aiConfigModal(false); }catch(e){}
+    return;
+  }
+  if (GUIDE_BUSY) return;
+  var bid = BOOK.id, seq = ++GUIDE_SEQ;
+  GUIDE_BUSY = true; GUIDE_ERR = ''; guideRefresh();
+  try{
+    var r = await aiChat([{ role: 'system', content: guideSysPrompt() }, { role: 'user', content: guideUserMsg() }], { temperature: 0.45, timeout: 120000 });
+    var d = guideParse(r && r.text);
+    if (seq !== GUIDE_SEQ || !BOOK || BOOK.id !== bid) return;
+    GUIDE_DATA = { what: d.what, tips: d.tips, q: d.q, ts: Date.now(), usage: (r && r.usage) || null, sig: guideSig(BOOK) };
+    try{ await auxPut(guideKey(bid), GUIDE_DATA); }catch(e){}
+    GUIDE_BUSY = false; guideRefresh();
+  }catch(err){
+    if (seq !== GUIDE_SEQ || !BOOK || BOOK.id !== bid) return;
+    GUIDE_BUSY = false; GUIDE_ERR = aiErrText(err); guideRefresh();
+  }
+}
+
+/* ---------- 欢迎回来：隔了几天再翻开，先给「上次读到哪」和一段前情提要，别让人因为忘了前文而放弃 ---------- */
+var WB_SHOW = false, WB_INFO = null, WB_DATA = null, WB_BUSY = false, WB_ERR = '', WB_SEQ = 0;
+function wbKey(bid, ci){ return 'rc:' + bid + ':' + ci; }
+function wbOnOpen(id, pr){
+  WB_SHOW = false; WB_INFO = null; WB_DATA = null; WB_BUSY = false; WB_ERR = ''; WB_SEQ++;
+  try{
+    if (!BOOK || !pr || !pr.ts) return;
+    if (!(cur.ch > 0 || (pr.frac || 0) > 0.03)) return;
+    var days = (Date.now() - pr.ts) / 86400000;
+    if (days < 2) return;
+    WB_SHOW = true;
+    WB_INFO = { bid: id, ch: cur.ch, days: Math.floor(days) };
+  }catch(e){}
+}
+async function wbLoadCache(id){
+  try{
+    if (!WB_SHOW || !WB_INFO || WB_INFO.bid !== id) return;
+    var c = await auxGet(wbKey(id, WB_INFO.ch));
+    if (c && c.summary && BOOK && BOOK.id === id && WB_INFO && WB_INFO.bid === id && (c.ch == null || c.ch === WB_INFO.ch)) WB_DATA = c;
+  }catch(e){}
+}
+function wbInnerHTML(){
+  if (!BOOK || !WB_INFO) return '';
+  var ci = WB_INFO.ch, chs = BOOK.chapters || [], ch = chs[ci] || {};
+  var h = '<div class="wb-head"><span class="wb-ico" aria-hidden="true">✦</span><div class="wb-t"><b>' + T('欢迎回来', 'Welcome back') + '</b><span>'
+    + T('上次读到第 {1} 章《{2}》· {3} 天前', 'Last time you were on ch. {1} “{2}” · {3} days ago', ci + 1, escHtml(String(ch.title || '').slice(0, 24)), WB_INFO.days)
+    + '</span></div><button type="button" class="gd-x" data-act="wbHide" aria-label="' + escAttr(T('收起', 'Hide')) + '">×</button></div>';
+  var mk = 0, nt = 0, bk = 0;
+  try{ (MARKS || []).forEach(function(m){ if (m.ch < ci){ mk++; if (m.note) nt++; } }); }catch(e){}
+  try{ (BMARKS || []).forEach(function(b){ if (b.ch < ci) bk++; }); }catch(e){}
+  var meta = [];
+  if (ci > 0) meta.push(T('前面读了 {1} 章：划线 {2} 条 · 想法 {3} 条 · 书签 {4} 个', '{1} chapters behind you: {2} highlights · {3} notes · {4} bookmarks', ci, mk, nt, bk));
+  var names = guideNames(5);
+  if (names.length) meta.push(T('已出场人物：{1}', 'Characters so far: {1}', escHtml(names.join(LANG === 'en' ? ', ' : '、'))));
+  if (meta.length) h += '<div class="gd-meta">' + meta.join(' · ') + '</div>';
+  if (ci > 0){
+    var from = Math.max(0, ci - 3);
+    var chips = '';
+    for (var k = from; k < ci; k++){
+      chips += '<span class="wb-chip">' + T('第 {1} 章', 'Ch. {1}', k + 1) + ' · ' + escHtml(String((chs[k] && chs[k].title) || '').slice(0, 16)) + '</span>';
+    }
+    h += '<div class="wb-chips">' + chips + '</div>';
+  }
+  if (WB_BUSY){
+    h += '<p class="ai-wait">' + T('伴读正在想前面发生了什么…（本机小模型可能要等一会儿）', 'Recalling what happened so far… (a local model may take a while)') + '</p>';
+  } else if (WB_ERR){
+    h += '<p class="bd-err">' + escHtml(WB_ERR) + '</p>';
+  } else if (WB_DATA && WB_DATA.summary){
+    h += '<div class="gd-sec"><b>' + T('前情提要', 'Story so far') + '</b><p>' + escHtml(WB_DATA.summary) + '</p></div>';
+    if (WB_DATA.hook) h += '<div class="gd-q"><b>' + T('接着读的由头', 'A reason to read on') + '</b><span>' + escHtml(WB_DATA.hook) + '</span></div>';
+    h += '<p class="gd-note">' + T('由伴读根据前面各章的标题和开头写成，可能有错误、遗漏或误读，以原书为准。', 'Written by the companion from the titles and openings of earlier chapters — may be wrong or incomplete; trust the book.') + '</p>';
+  } else {
+    h += '<p class="gd-hint">' + T('隔了几天，前面的人物和情节可能有点模糊。可以让伴读用几句话帮你想起来；也可以直接接着读。', 'A few days away — names and plot may be a little fuzzy. Let the companion sum up what happened, or just read on.') + '</p>';
+  }
+  h += '<div class="gd-foot">';
+  h += '<button type="button" class="btn small primary" data-act="wbRun">✦ ' + T(WB_DATA && WB_DATA.summary ? '重新写前情提要' : '写一段前情提要', WB_DATA && WB_DATA.summary ? 'Rewrite recap' : 'Recap what happened') + '</button>';
+  h += '<button type="button" class="btn small" data-act="wbHide">' + T('接着读', 'Read on') + '</button>';
+  h += '</div>';
+  return h;
+}
+function wbHeadHTML(){
+  if (!BOOK || !WB_SHOW || !WB_INFO || WB_INFO.bid !== BOOK.id || cur.ch !== WB_INFO.ch) return '';
+  return '<div class="wb-card" id="wbCard">' + wbInnerHTML() + '</div>';
+}
+function wbRefresh(){
+  var el = $('#wbCard');
+  if (el && BOOK && WB_INFO && cur.ch === WB_INFO.ch) el.innerHTML = wbInnerHTML();
+}
+function wbHide(){
+  WB_SHOW = false;
+  var el = $('#wbCard');
+  if (el && el.parentNode) el.parentNode.removeChild(el);
+}
+function wbSysPrompt(){
+  if (LANG === 'en') return [
+    'You are a reading companion sitting beside a reader. The reader has come back to this book after a few days off. From the titles of the chapters already read, the opening of each and the names given, write a short recap to remind them where they were.',
+    'Use only the given material; do not invent details; stay vague when unsure; never mention AI or a model; do not spoil the current chapter or anything after it.',
+    'Reply with ONLY a JSON object (no code fence, no extra text): {"summary":"80-120 words: what has happened so far, which relationships have shifted, what is still unresolved","hook":"one line, 10-20 words, that makes the reader want to read on"}'
+  ].join('\n');
+  return '你是一位坐在读者旁边的伴读。读者隔了几天才回到这本书，请根据给出的已读章节标题、各章开头和人物名单，写一段前情提要，帮 TA 想起读到哪了、前面发生了什么。\n'
+    + '只用给出的材料，不编造没写的细节；拿不准就说得含糊些；不要提 AI、模型；不剧透当前章及之后的内容。\n'
+    + '只输出一个 JSON 对象（不要代码块、不要多余文字）：{"summary":"120–180 字：到目前为止发生了什么、谁和谁的关系有变化、还悬着什么","hook":"一句让人想接着读的话或问题，20–40 字"}';
+}
+function wbUserMsg(){
+  var en = LANG === 'en', ci = WB_INFO.ch, chs = (BOOK && BOOK.chapters) || [];
+  var L = [];
+  if (en){
+    L.push('Book: ' + ((BOOK && BOOK.title) || '') + (BOOK && BOOK.author ? ' — ' + BOOK.author : '') + ' (chapter ' + (ci + 1) + ' of ' + chs.length + ')');
+    L.push('Chapters already read — titles and a short opening of each:');
+  } else {
+    L.push('书名：《' + ((BOOK && BOOK.title) || '') + '》' + (BOOK && BOOK.author ? '　作者：' + BOOK.author : ''));
+    L.push('读者已经读到第 ' + (ci + 1) + ' 章《' + String((chs[ci] && chs[ci].title) || '') + '》，共 ' + chs.length + ' 章。');
+    L.push('前面已读章节的标题与开头（每章只给开头一小段）：');
+  }
+  var idxs = [];
+  if (ci <= 14){ for (var i = 0; i < ci; i++) idxs.push(i); }
+  else { idxs = [0, 1]; for (var j = ci - 10; j < ci; j++) idxs.push(j); }
+  var budget = 5200;
+  idxs.forEach(function(i){
+    var c = chs[i] || {};
+    var t = String(c.text || '').replace(/\s+/g, ' ').trim();
+    var seg = en
+      ? ('Ch. ' + (i + 1) + ' “' + String(c.title || '').slice(0, 34) + '”: ' + t.slice(0, 190))
+      : ('第 ' + (i + 1) + ' 章《' + String(c.title || '').slice(0, 34) + '》：' + t.slice(0, 190));
+    if (seg.length > budget) return;
+    L.push(seg); budget -= seg.length;
+  });
+  var nm = guideNames(8);
+  if (nm.length) L.push(en ? ('Names so far: ' + nm.join(', ')) : ('已出场人物：' + nm.join('、')));
+  L.push(en ? 'Write the recap for this reader.' : '请写一段前情提要，帮读者想起读到哪里了。');
+  return L.join('\n');
+}
+function wbParse(txt){
+  var s = String(txt || '').trim();
+  s = s.replace(/^```[a-zA-Z]*\s*\n?/, '').replace(/\n?```\s*$/, '').trim();
+  var a = s.indexOf('{'), b = s.lastIndexOf('}'), o = null;
+  if (a >= 0 && b > a){ try{ o = JSON.parse(s.slice(a, b + 1)); }catch(e){ o = null; } }
+  function str(x, n){ return String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, n || 400); }
+  if (!o || typeof o !== 'object' || Array.isArray(o) || !str(o.summary, 700)){
+    var e0 = new Error('bad recap');
+    e0.aiMsg = T('前情提要返回的格式看不懂，可以再试一次。', 'The recap came back in an unexpected shape — try again.');
+    throw e0;
+  }
+  return { summary: str(o.summary, 700), hook: str(o.hook, 140) };
+}
+async function wbRun(){
+  if (!BOOK || !WB_INFO) return;
+  if (!aiReady()){
+    toast(T('前情提要要用伴读接口：先配置 AI 接口（可领免费 key），或在 Windows 版或安卓版下载离线伴读模型。', 'The recap uses the companion endpoint: configure AI settings first (free keys available), or download the offline companion in the Windows or Android build.'), 3600);
+    try{ aiConfigModal(false); }catch(e){}
+    return;
+  }
+  if (WB_BUSY) return;
+  var bid = BOOK.id, ci = WB_INFO.ch, seq = ++WB_SEQ;
+  WB_BUSY = true; WB_ERR = ''; wbRefresh();
+  try{
+    var r = await aiChat([{ role: 'system', content: wbSysPrompt() }, { role: 'user', content: wbUserMsg() }], { temperature: 0.4, timeout: 120000 });
+    var d = wbParse(r && r.text);
+    if (seq !== WB_SEQ || !BOOK || BOOK.id !== bid || !WB_INFO || WB_INFO.ch !== ci) return;
+    WB_DATA = { summary: d.summary, hook: d.hook, ts: Date.now(), usage: (r && r.usage) || null, ch: ci };
+    try{ await auxPut(wbKey(bid, ci), WB_DATA); }catch(e){}
+    WB_BUSY = false; wbRefresh();
+  }catch(err){
+    if (seq !== WB_SEQ || !BOOK || BOOK.id !== bid || !WB_INFO || WB_INFO.ch !== ci) return;
+    WB_BUSY = false; WB_ERR = aiErrText(err); wbRefresh();
+  }
+}
+
+/* ---------- 讲明白 · 连续追问：带着原文和刚才的讲解，接着问下去 ---------- */
+var PL_KEY = '', PL_TH = [], PL_ASKING = false, PL_ASEQ = 0;
+function plThreadHTML(){
+  var h = '';
+  for (var i = 0; i < PL_TH.length; i++){
+    var t = PL_TH[i];
+    h += '<div class="pl-qa-item"><div class="pl-qa-q">' + escHtml(t.q) + '</div>';
+    if (t.a) h += '<div class="pl-qa-a">' + escHtml(t.a) + '</div>';
+    else if (t.err) h += '<div class="bd-err">' + escHtml(t.err) + '</div>';
+    else h += '<div class="ai-wait">' + T('伴读在想…', 'Thinking…') + '</div>';
+    h += '</div>';
+  }
+  return h;
+}
+function plThreadRefresh(){
+  var box = $('#plThread');
+  if (box) box.innerHTML = plThreadHTML();
+  var b = $('#plAskBtn'), inp = $('#plAskIn');
+  if (b) b.disabled = !!PL_ASKING;
+  if (inp) inp.disabled = !!PL_ASKING;
+}
+function plFollowSys(){
+  if (LANG === 'en') return [
+    'You are a reading companion sitting beside the reader. You have already explained the selected lines in plain words; now the reader has a follow-up about those lines or the paragraph.',
+    'Answer only from the given paragraph, the selected words and the earlier explanation; if the text does not say, say plainly that the book does not say so — never invent plot; never mention AI or a model.',
+    'Answer in plain everyday English, 40-110 words, direct. Plain text only: no headings, no JSON, no bullet symbols.'
+  ].join('\n');
+  return '你是坐在读者旁边的伴读。刚才你已经把选中的句子讲明白了，现在读者对这句话或这一段还有追问。\n'
+    + '只根据给出的原文、选中的句子和刚才的讲解回答；原文没写的就直说「书里没写」，不要编造情节；不要提 AI 或模型。\n'
+    + '用大白话直接回答，80–180 字以内；只输出纯文本：不要标题、不要 JSON、不要用 Markdown 符号。';
+}
+function plFollowUserMsg(info, q){
+  var en = LANG === 'en', ch = (BOOK && BOOK.chapters[info.ch]) || {};
+  var lines = String(ch.text || '').split('\n');
+  var sg = (info.segs && info.segs[0]) || {};
+  var full = lines[sg.p] || '';
+  var para = full;
+  if (para.length > 1400){
+    var a = Math.max(0, (sg.s || 0) - 320), b = Math.min(full.length, (sg.e || 0) + 320);
+    para = (a > 0 ? '…' : '') + full.slice(a, b) + (b < full.length ? '…' : '');
+  }
+  var sel = String(info.text || '').slice(0, 900);
+  var L = [];
+  if (en){
+    L.push('Book: ' + ((BOOK && BOOK.title) || '') + (BOOK && BOOK.author ? ' — ' + BOOK.author : ''));
+    L.push('Chapter ' + (info.ch + 1) + (ch.title ? ': ' + ch.title : ''));
+    L.push('Paragraph: ' + para);
+    L.push('Text the reader selected: "' + sel + '"');
+    if (PL_DATA && PL_DATA.plain) L.push('Your earlier explanation: ' + String(PL_DATA.plain).slice(0, 700));
+  } else {
+    L.push('书名：《' + ((BOOK && BOOK.title) || '') + '》' + (BOOK && BOOK.author ? '　作者：' + BOOK.author : ''));
+    L.push('章节：第 ' + (info.ch + 1) + ' 章' + (ch.title ? ' · ' + ch.title : ''));
+    L.push('这一段原文：' + para);
+    L.push('读者选中的文字：“' + sel + '”');
+    if (PL_DATA && PL_DATA.plain) L.push('刚才的讲解：' + String(PL_DATA.plain).slice(0, 700));
+  }
+  var hist = [];
+  for (var i = 0; i < PL_TH.length - 1; i++){ if (PL_TH[i] && PL_TH[i].a) hist.push(PL_TH[i]); }
+  hist = hist.slice(-4);
+  if (hist.length){
+    L.push(en ? 'Earlier follow-ups (Q & A):' : '前面的追问和回答：');
+    hist.forEach(function(t){ L.push((en ? 'Q: ' : '问：') + t.q + '\n' + (en ? 'A: ' : '答：') + t.a); });
+  }
+  L.push((en ? 'The reader’s new follow-up: ' : '读者新的追问：') + q);
+  L.push(en ? 'Answer the follow-up directly in plain words.' : '请直接用大白话回答这个追问。');
+  return L.join('\n');
+}
+function plSaveThread(){
+  if (!PL_SEL || !PL_DATA) return;
+  var key = plKey(PL_SEL);
+  var th = [];
+  PL_TH.forEach(function(t){ if (t && (t.a || t.err)) th.push({ q: String(t.q || ''), a: String(t.a || ''), err: String(t.err || '') }); });
+  th = th.slice(-12);
+  try{ PL_DATA.th = th; }catch(e){}
+  try{
+    auxGet(key).then(function(c){
+      if (!c || typeof c !== 'object') return;
+      c.th = th;
+      return auxPut(key, c);
+    }).catch(function(){});
+  }catch(e){}
+}
+async function plainAsk(){
+  if (!BOOK || !PL_SEL || !PL_DATA || PL_ASKING) return;
+  var inp = $('#plAskIn');
+  var q = String((inp && inp.value) || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  if (!q){
+    toast(T('先写下你想问的。', 'Type your question first.'));
+    if (inp) try{ inp.focus(); }catch(e){}
+    return;
+  }
+  if (!aiReady()){ toast(T('追问要用伴读接口：先配置 AI 接口，或下载离线伴读模型。', 'A follow-up uses the companion endpoint: configure AI settings first, or download the offline companion.'), 3400); return; }
+  if (inp) inp.value = '';
+  PL_ASKING = true;
+  var item = { q: q, a: '' };
+  PL_TH.push(item);
+  var seq = ++PL_ASEQ;
+  plThreadRefresh();
+  try{
+    var r = await aiChat([{ role: 'system', content: plFollowSys() }, { role: 'user', content: plFollowUserMsg(PL_SEL, q) }], { temperature: 0.4, timeout: 120000 });
+    var a = String((r && r.text) || '').replace(/^```[a-zA-Z]*\s*\n?/, '').replace(/\n?```\s*$/, '').trim().slice(0, 1200);
+    if (!a) throw new Error('empty');
+    item.a = a;
+  }catch(err){
+    item.err = aiErrText(err);
+  }
+  if (PL_ASEQ !== seq) return;
+  PL_ASKING = false;
+  plThreadRefresh();
+  plSaveThread();
+  var i2 = $('#plAskIn');
+  if (i2 && !item.err) try{ i2.focus(); }catch(e){}
+}
+
 /* ---------- 章末小聚：读完一章，书友会围着这章聊几句，你也能留下所得、让书友接话 ---------- */
 var MEET_CI = {}, MEET_SEEN = {}, MEET_BID = '', MEET_BUSY = false, MEET_ERR = '', MEET_REACT = '', MEET_DRAFT = '';
 function meetKey(ci){ return 'cm:' + ((BOOK && BOOK.id) || '') + ':' + ci; }
@@ -15872,7 +16336,7 @@ function meetInnerHTML(ci){
   var mineN = (rec && Array.isArray(rec.mine)) ? rec.mine.length : 0;
   var h = '';
   if (!rec || (!hasChat && !mineN)){
-    h += '<div class="cm-h"><span class="cm-ico" aria-hidden="true">☕</span><div class="cm-t"><b>' + T('这一章读完了？和书友会小聚一下', 'Finished this chapter? A quick gathering with the club') + '</b><span>' + T('领读员和阿岩、小禾他们会各说一句这一章最大的收获、哪里看法不同，再留一个问题给你；你也可以留下自己的所得。', 'The lead reader and the club share one takeaway each, where they disagree, and leave you a question. You can add your own takeaway too.') + '</span></div></div>';
+    h += '<div class="cm-h"><span class="cm-ico" aria-hidden="true">☕</span><div class="cm-t"><b>' + T('这一章读完了？和书友会小聚一下', 'Finished this chapter? A quick gathering with the club') + '</b><span>' + T('顾引舟和阿岩、小禾他们会各说一句这一章最大的收获、哪里看法不同，再留一个问题给你；你也可以留下自己的所得。', 'Gu Yinzhou and the club share one takeaway each, where they disagree, and leave you a question. You can add your own takeaway too.') + '</span></div></div>';
     h += '<div class="cm-acts"><button type="button" class="btn small primary" data-act="meetOpen">☕ ' + T('进入章末小聚', 'Open the gathering') + '</button></div>';
     return h;
   }
@@ -15985,7 +16449,7 @@ function meetSysPrompt(){
   if (en) return [
     'You are the book club in a reader app at the end of a chapter. These are ordinary readers (not mentors) who have just finished the same chapter with the reader ("me").',
     'Co-readers:', coCastLine(cast, true),
-    'Reply with ONLY a JSON object (no code fence, no extra text): {"open":"25-50 words: the lead reader opens — what is most worth talking about in this chapter","takes":[{"who":"one of: ' + others.join('|') + '","text":"40-80 words: this co-reader\'s biggest takeaway or the line that stayed with them, in their own personality, job and reading habit"}],"cross":[{"who":"one of: ' + pool.join('|') + '","text":"25-60 words: replying to another co-reader — agree and add, or gently disagree; at least one should differ"}],"ask":{"who":"one of: ' + pool.join('|') + '","text":"30-70 words: one question this co-reader genuinely wants the reader to answer"},"close":"25-55 words: the lead reader closes — keep the disagreement open, do not settle it"}}',
+    'Reply with ONLY a JSON object (no code fence, no extra text): {"open":"25-50 words: Gu Yinzhou opens — what is most worth talking about in this chapter","takes":[{"who":"one of: ' + others.join('|') + '","text":"40-80 words: this co-reader\'s biggest takeaway or the line that stayed with them, in their own personality, job and reading habit"}],"cross":[{"who":"one of: ' + pool.join('|') + '","text":"25-60 words: replying to another co-reader — agree and add, or gently disagree; at least one should differ"}],"ask":{"who":"one of: ' + pool.join('|') + '","text":"30-70 words: one question this co-reader genuinely wants the reader to answer"},"close":"25-55 words: Gu Yinzhou closes — keep the disagreement open, do not settle it"}}',
     'Rules:',
     '- takes: exactly one per non-lead co-reader, each in their own voice; who must be one of: ' + others.join('|') + ';',
     '- cross: 1-2 lines from different co-readers (agreeing with and disagreeing with someone);',
@@ -15995,9 +16459,9 @@ function meetSysPrompt(){
   ].join('\n');
   return '你在阅读器的「章末小聚」里扮演书友会（不是导师，是和你一起读完这一章的普通读者）。读者（“我”）刚读完这一章，书友会围着这一章聊几句。\n'
     + '书友：\n' + coCastLine(cast, false) + '\n'
-    + '只输出一个 JSON 对象（不要代码块、不要多余文字）：{"open":"领读员开场一句：这一章最值得聊的是什么，25–50 字","takes":[{"who":"' + others.join('|') + ' 中的一位","text":"这一章我最大的收获 / 最记得的一处，40–80 字"}],"cross":[{"who":"' + pool.join('|') + ' 中的一位","text":"接另一位书友的话：同意并补充，或温和地不同意，25–60 字"}],"ask":{"who":"' + pool.join('|') + ' 中的一位","text":"留给读者的一个问题，30–70 字，真好奇读者怎么看"},"close":"领读员收束一句：把分歧留住，不急着下结论，25–55 字"}\n'
+    + '只输出一个 JSON 对象（不要代码块、不要多余文字）：{"open":"顾引舟开场一句：这一章最值得聊的是什么，25–50 字","takes":[{"who":"' + others.join('|') + ' 中的一位","text":"这一章我最大的收获 / 最记得的一处，40–80 字"}],"cross":[{"who":"' + pool.join('|') + ' 中的一位","text":"接另一位书友的话：同意并补充，或温和地不同意，25–60 字"}],"ask":{"who":"' + pool.join('|') + ' 中的一位","text":"留给读者的一个问题，30–70 字，真好奇读者怎么看"},"close":"顾引舟收束一句：把分歧留住，不急着下结论，25–55 字"}\n'
     + '要求：\n'
-    + '- takes 每位非领读员书友恰好一条，用各自的性格、职业和读书习惯说话，who 只能从这些 key 里选：' + others.join('|') + '；\n'
+    + '- takes 每位顾引舟以外的书友恰好一条，用各自的性格、职业和读书习惯说话，who 只能从这些 key 里选：' + others.join('|') + '；\n'
     + '- cross 给 1–2 条（不同人，最好有同意也有不同意，可以点名接某人的话）；\n'
     + '- ask 只由一位书友提问，who 从这些 key 里选：' + pool.join('|') + '；\n'
     + '- 只根据这一章原文说话，不剧透后文，不编造情节；不要写成论文或教材，不用「受益匪浅」「灵魂震撼」这类套话；\n'
@@ -16449,7 +16913,7 @@ function afterChapterRender(){
 
 
 window.EL = {
-  VERSION: '1.8.1',
+  VERSION: '1.8.2',
   ocrPdfBook: ocrPdfBook,
   ocrPackMissing: ocrPackMissing,
   ocrFileBytes: ocrFileBytes,
